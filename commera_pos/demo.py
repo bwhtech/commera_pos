@@ -260,36 +260,67 @@ def save_pos_settings():
 
 
 def add_opening_stock(price_list: str):
-	items = frappe.get_all(
+	stocked_items = set(
+		frappe.get_all("Bin", filters={"warehouse": WAREHOUSE, "actual_qty": [">", 0]}, pluck="item_code")
+	)
+	receive_stock(
+		{item.name: OPENING_QTY for item in get_stock_items() if item.name not in stocked_items}, price_list
+	)
+
+
+def restock_demo():
+	stock_levels = {
+		stock_bin.item_code: flt(stock_bin.actual_qty)
+		for stock_bin in frappe.get_all(
+			"Bin", filters={"warehouse": WAREHOUSE}, fields=["item_code", "actual_qty"]
+		)
+	}
+	receive_stock(
+		{
+			item.name: OPENING_QTY - stock_levels.get(item.name, 0)
+			for item in get_stock_items()
+			if stock_levels.get(item.name, 0) < OPENING_QTY
+		},
+		get_selling_price_list(),
+	)
+	frappe.db.commit()
+
+
+def get_stock_items() -> list:
+	return frappe.get_all(
 		"Item",
 		filters={"is_stock_item": 1, "has_variants": 0, "disabled": 0, "is_fixed_asset": 0},
 		fields=["name", "stock_uom", "valuation_rate"],
 	)
-	stocked_items = set(
-		frappe.get_all("Bin", filters={"warehouse": WAREHOUSE, "actual_qty": [">", 0]}, pluck="item_code")
-	)
+
+
+def receive_stock(quantities: dict, price_list: str):
+	if not quantities:
+		return
+
 	selling_rates = {
 		price.item_code: price.price_list_rate
 		for price in frappe.get_all(
-			"Item Price", filters={"price_list": price_list}, fields=["item_code", "price_list_rate"]
+			"Item Price",
+			filters={"price_list": price_list, "item_code": ["in", list(quantities)]},
+			fields=["item_code", "price_list_rate"],
 		)
 	}
-	items_to_receive = [item for item in items if item.name not in stocked_items]
-	if not items_to_receive:
-		return
+	items = {item.name: item for item in get_stock_items() if item.name in quantities}
 
 	stock_entry = frappe.new_doc("Stock Entry")
 	stock_entry.stock_entry_type = "Material Receipt"
 	stock_entry.company = COMPANY
-	for item in items_to_receive:
+	for item_code, qty in quantities.items():
+		item = items[item_code]
 		stock_entry.append(
 			"items",
 			{
-				"item_code": item.name,
-				"qty": OPENING_QTY,
+				"item_code": item_code,
+				"qty": qty,
 				"uom": item.stock_uom,
 				"t_warehouse": WAREHOUSE,
-				"basic_rate": flt(item.valuation_rate) or flt(selling_rates.get(item.name)) * 0.7 or 100,
+				"basic_rate": flt(item.valuation_rate) or flt(selling_rates.get(item_code)) * 0.7 or 100,
 			},
 		)
 	stock_entry.insert()
