@@ -1,14 +1,22 @@
 <script setup>
-import { ref } from 'vue'
-import { Button, TextInput } from 'frappe-ui'
+import { computed, ref } from 'vue'
+import { Button, KeyboardShortcut, TextInput } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { useMediaQuery } from '../shared/motion'
-import { ICON_BUTTON } from '../shared/sizes'
+import { HIT_AREA, useControlSize } from '../shared/sizes'
 
 const search = defineModel({ type: String, default: '' })
+const props = defineProps({
+	scanning: { type: Boolean, default: false },
+	scope: { type: String, default: '' },
+})
 const emit = defineEmits(['submit', 'camera'])
 const input = ref(null)
 const hasKeyboardHint = useMediaQuery('(pointer: fine)')
+const controlSize = useControlSize()
+const placeholder = computed(() => {
+	return props.scope ? __('Search in {0}', [props.scope]) : __('Search or scan')
+})
 
 function focus() {
 	input.value?.inputElement?.focus()
@@ -36,11 +44,11 @@ defineExpose({ focus, clear })
 		<TextInput
 			ref="input"
 			v-model="search"
-			class="flex-1 [&_input]:h-9 [&_input]:rounded-4 [@media(pointer:coarse)]:[&_input]:h-11"
+			class="min-w-0 flex-1"
 			type="search"
-			size="lg"
+			:size="controlSize"
 			:debounce="250"
-			:placeholder="hasKeyboardHint ? __('Search name, code or barcode  (F4)') : __('Search name, code or barcode')"
+			:placeholder="placeholder"
 			enterkeyhint="search"
 			autocomplete="off"
 			@keydown.enter="submit"
@@ -48,13 +56,31 @@ defineExpose({ focus, clear })
 			<template #prefix>
 				<span class="lucide-search size-4 text-ink-gray-5" aria-hidden="true" />
 			</template>
+			<template v-if="hasKeyboardHint" #suffix>
+				<KeyboardShortcut combo="F4" />
+			</template>
 		</TextInput>
 		<Button
-			icon="lucide-scan-barcode"
-			:class="ICON_BUTTON"
-			:tooltip="__('Scan with camera')"
-			:aria-label="__('Scan with camera')"
+			:theme="scanning ? 'green' : 'gray'"
+			variant="subtle"
+			:size="controlSize"
+			:class="HIT_AREA"
+			:tooltip="scanning ? __('Stop camera scanning') : __('Scan with camera')"
+			:aria-label="scanning ? __('Stop camera scanning') : __('Scan with camera')"
+			:aria-pressed="scanning"
 			@click="emit('camera')"
-		/>
+		>
+			<template #icon>
+				<span class="relative flex">
+					<span class="lucide-scan-barcode size-4" aria-hidden="true" />
+					<span
+						v-if="scanning"
+						class="absolute -end-1 -top-1 size-2 animate-pulse rounded-full bg-surface-green-6"
+						aria-hidden="true"
+					/>
+				</span>
+			</template>
+		</Button>
+		<slot />
 	</div>
 </template>

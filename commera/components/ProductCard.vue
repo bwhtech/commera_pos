@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { __ } from '@commera/admin'
 import { formatQty } from '../shared/format'
 import { useLongPress } from '../shared/gestures'
+import { displayUnitOf, initialsTone, isLowStock, productInitials } from '../shared/product'
 
 const props = defineProps({
 	product: { type: Object, required: true },
@@ -11,15 +12,6 @@ const props = defineProps({
 })
 const emit = defineEmits(['select', 'hold'])
 const longPress = useLongPress(() => emit('hold', props.product))
-
-const initialsTones = [
-	'bg-surface-blue-3 text-ink-blue-7',
-	'bg-surface-green-3 text-ink-green-7',
-	'bg-surface-amber-3 text-ink-amber-7',
-	'bg-surface-violet-3 text-ink-violet-7',
-	'bg-surface-pink-3 text-ink-pink-7',
-	'bg-surface-cyan-3 text-ink-cyan-7',
-]
 
 const imageLoaded = ref(false)
 const imageFailed = ref(false)
@@ -35,36 +27,18 @@ watch(
 const outOfStock = computed(() => props.product.stock_qty <= 0)
 const hasUnits = computed(() => props.product.uoms?.length > 1)
 const showImage = computed(() => Boolean(props.product.image) && !imageFailed.value)
-const price = computed(() => props.formatMoney(props.product.rate))
-
-const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-
-function firstGraphemes(word, count) {
-	return Array.from(graphemes.segment(word), (part) => part.segment)
-		.slice(0, count)
-		.join('')
-}
-
-const initials = computed(() => {
-	const words = props.product.item_name.split(/\s+/).filter((word) => /^\p{L}/u.test(word))
-	if (!words.length) return firstGraphemes(props.product.item_name.trim(), 1)
-	if (words.length === 1) return firstGraphemes(words[0], 2).toUpperCase()
-	return (firstGraphemes(words[0], 1) + firstGraphemes(words[words.length - 1], 1)).toUpperCase()
-})
-
-const initialsTone = computed(() => {
-	let hash = 0
-	for (const character of props.product.item_name) {
-		hash = (character.charCodeAt(0) + ((hash << 5) - hash)) | 0
-	}
-	return initialsTones[Math.abs(hash) % initialsTones.length]
-})
-
-const stockLabel = computed(() =>
-	outOfStock.value
-		? __('Out of stock')
-		: __('{0} {1} in stock', [formatQty(props.product.stock_qty), props.product.stock_uom]),
+const unit = computed(() => displayUnitOf(props.product))
+const price = computed(() => props.formatMoney(unit.value.rate))
+const initials = computed(() => productInitials(props.product.item_name))
+const tone = computed(() => initialsTone(props.product.item_name))
+const detail = computed(() =>
+	[hasUnits.value ? __('per {0}', [unit.value.uom]) : '', stockLabel.value].filter(Boolean).join(' · ')
 )
+const stockLabel = computed(() => {
+	if (outOfStock.value) return __('Out of stock')
+	if (!isLowStock(props.product.stock_qty)) return ''
+	return __('{0} {1} left', [formatQty(props.product.stock_qty), props.product.stock_uom])
+})
 </script>
 
 <template>
@@ -72,11 +46,9 @@ const stockLabel = computed(() =>
 		type="button"
 		class="group relative block aspect-square w-full touch-manipulation select-none overflow-hidden rounded-6 border p-0 text-left transition-[transform,box-shadow,border-color] ease-out motion-reduce:transition-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4 disabled:cursor-not-allowed disabled:opacity-50"
 		:class="
-			flashed
-				? 'z-10 scale-[1.03] border-outline-gray-9 ring-2 ring-outline-gray-9 duration-200'
-				: longPress.pressing.value
-					? 'scale-[0.94] border-outline-gray-3 duration-[450ms]'
-					: 'border-outline-gray-2 duration-200 active:scale-[0.97] [@media(hover:hover)]:enabled:hover:-translate-y-1 [@media(hover:hover)]:enabled:hover:border-outline-gray-3 [@media(hover:hover)]:enabled:hover:shadow-xl'
+			longPress.pressing.value
+				? 'scale-[0.94] border-outline-gray-3 duration-[450ms]'
+				: 'border-outline-gray-2 duration-200 active:scale-[0.97] [@media(hover:hover)]:enabled:hover:-translate-y-1 [@media(hover:hover)]:enabled:hover:border-outline-gray-3 [@media(hover:hover)]:enabled:hover:shadow-xl'
 		"
 		:disabled="outOfStock"
 		:aria-label="`${product.item_name}, ${price}`"
@@ -100,36 +72,44 @@ const stockLabel = computed(() =>
 					@error="imageFailed = true"
 				/>
 			</template>
-			<div v-else class="flex size-full items-center justify-center pb-10" :class="initialsTone">
+			<div v-else class="flex size-full items-center justify-center" :class="tone">
 				<span class="text-2xl font-semibold tracking-tight" aria-hidden="true">{{ initials }}</span>
 			</div>
 		</div>
 
-		<div class="absolute inset-x-0 top-0 flex items-start justify-between gap-1 p-1.5">
+		<div class="absolute inset-x-0 top-0 flex items-start justify-end p-1.5">
 			<span
-				v-if="hasUnits"
-				class="rounded-4 border border-outline-gray-2/60 bg-surface-base/85 px-1.5 py-1 text-xs font-medium leading-tight text-ink-gray-7 backdrop-blur-sm"
-			>
-				{{ __('{0} units', [product.uoms.length]) }}
-			</span>
-			<span
-				class="ms-auto shrink-0 rounded-4 border border-outline-gray-2/60 bg-surface-base/85 px-1.5 py-1 text-xs font-medium leading-tight tabular-nums text-ink-gray-9 backdrop-blur-sm"
+				class="max-w-full truncate rounded-4 bg-surface-base/90 px-1.5 py-0.5 text-sm font-semibold tabular-nums text-ink-gray-9 backdrop-blur-sm"
 			>
 				{{ price }}
 			</span>
 		</div>
 
 		<div
+			v-if="showImage"
 			class="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/75 via-black/35 to-transparent"
 		/>
 
-		<div class="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 p-2.5">
-			<span class="line-clamp-2 text-base font-semibold leading-tight text-white drop-shadow-sm">
+		<div class="absolute inset-x-0 bottom-0 flex flex-col p-2">
+			<span
+				class="line-clamp-2 text-sm font-semibold leading-tight xl:text-base"
+				:class="showImage ? 'text-white drop-shadow-sm' : 'text-ink-gray-9'"
+			>
 				{{ product.item_name }}
 			</span>
-			<span class="truncate text-xs tabular-nums text-white/80 drop-shadow-sm">
-				{{ stockLabel }}
+			<span
+				v-if="detail"
+				class="truncate text-sm tabular-nums"
+				:class="showImage ? 'text-white/85 drop-shadow-sm' : 'text-ink-gray-6'"
+			>
+				{{ detail }}
 			</span>
 		</div>
+
+		<span
+			class="pointer-events-none absolute inset-0 rounded-6 ring-inset transition-shadow duration-200"
+			:class="flashed ? 'ring-[3px] ring-outline-gray-5' : 'ring-0'"
+			aria-hidden="true"
+		/>
 	</button>
 </template>

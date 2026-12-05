@@ -1,5 +1,7 @@
 import { onBeforeUnmount, ref } from 'vue'
 
+export const PHONE_QUERY = '(max-width: 639.98px)'
+
 export function prefersReducedMotion() {
 	return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 }
@@ -23,4 +25,8 @@ export function useMediaQuery(query) {
 	list.addEventListener('change', update)
 	onBeforeUnmount(() => list.removeEventListener('change', update))
 	return matches
+}
+
+export function usePhone() {
+	return useMediaQuery(PHONE_QUERY)
 }

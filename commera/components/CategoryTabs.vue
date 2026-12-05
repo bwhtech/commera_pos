@@ -1,8 +1,8 @@
 <script setup>
 import { computed } from 'vue'
 import { Skeleton, TabButtons } from 'frappe-ui'
-import { __ } from '@commera/admin'
-import { TAB_HEIGHT } from '../shared/sizes'
+import { categoryOptions } from '../shared/product'
+import { useControlSize } from '../shared/sizes'
 
 const props = defineProps({
 	itemGroups: { type: Array, default: () => [] },
@@ -11,22 +11,18 @@ const props = defineProps({
 })
 const category = defineModel({ type: String, default: 'all' })
 
-const options = computed(() => [
-	...(props.hasFavorites ? [{ label: __('Favorites'), value: 'favorites', iconLeft: 'lucide-star' }] : []),
-	{ label: __('All'), value: 'all' },
-	...props.itemGroups.map((group) => ({ label: group.label, value: group.name })),
-])
+const controlSize = useControlSize()
+const options = computed(() => categoryOptions(props.itemGroups, props.hasFavorites))
 </script>
 
 <template>
-	<Skeleton v-if="loading" class="h-8 w-96 max-w-full rounded-4 [@media(pointer:coarse)]:h-[2.875rem]" />
+	<Skeleton v-if="loading" class="h-8 w-96 max-w-full rounded-4 [@media(pointer:coarse)]:h-10" />
 	<div v-else class="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
 		<TabButtons
 			v-model="category"
 			:options="options"
-			size="md"
+			:size="controlSize"
 			class="[&_[data-slot=tab-button]]:items-center"
-			:class="TAB_HEIGHT"
 		/>
 	</div>
 </template>

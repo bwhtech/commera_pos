@@ -1,5 +1,5 @@
 <script>
-export const plugin = { label: 'Point of Sale', icon: 'shopping-cart', order: 1 }
+export const plugin = { label: 'Point of Sale', icon: 'shopping-cart', order: 1, fullscreen: 'mobile' }
 </script>
 
 <script setup>

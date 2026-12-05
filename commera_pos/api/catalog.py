@@ -9,6 +9,7 @@ MAX_PAGE_LENGTH = 200
 MAX_CUSTOMER_LIMIT = 50
 CUSTOMER_FIELDS = ["name", "customer_name", "mobile_no", "email_id"]
 SELLABLE_ITEM_FILTERS = {"disabled": 0, "is_sales_item": 1, "has_variants": 0}
+COMMERA_ROLES = {"POS Manager", "System Manager"}
 
 
 @frappe.whitelist(methods=["GET"])
@@ -34,6 +35,7 @@ def get_pos_context() -> dict:
 		"number_format": str(get_number_format()),
 		"user": frappe.session.user,
 		"user_fullname": get_fullname(frappe.session.user),
+		"can_open_commera": bool(COMMERA_ROLES.intersection(frappe.get_roles())),
 	}
 
 
