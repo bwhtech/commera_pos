@@ -454,6 +454,7 @@ class TestBill(IntegrationTestCase):
 		self.assertIn(f"1.5 {self.counter.kg}", estimate)
 		self.assertIn(f"1 {self.counter.bag}", estimate)
 		self.assertIn("INR 755.00", estimate)
+		self.assertNotIn("Qty 2.5", estimate)
 		self.assertIn(f"{PREFIX} Regular", estimate)
 		for receipt_word in ("Paid", "Change", "TAX INVOICE", "Cash"):
 			self.assertNotIn(receipt_word, estimate)
