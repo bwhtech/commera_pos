@@ -1,5 +1,5 @@
 import { computed } from 'vue'
-import { useMediaQuery } from './motion'
+import { useMediaQuery } from './layout'
 
 export const HIT_AREA =
 	"relative [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-0.5 [@media(pointer:coarse)]:after:content-['']"

@@ -1,8 +1,4 @@
-import { onBeforeUnmount, ref } from 'vue'
-
-export const PHONE_QUERY = '(max-width: 639.98px)'
-
-export function prefersReducedMotion() {
+function prefersReducedMotion() {
 	return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 }
 
@@ -16,17 +12,4 @@ export function bump(element) {
 		duration: 260,
 		easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
 	})
-}
-
-export function useMediaQuery(query) {
-	const list = window.matchMedia(query)
-	const matches = ref(list.matches)
-	const update = (event) => (matches.value = event.matches)
-	list.addEventListener('change', update)
-	onBeforeUnmount(() => list.removeEventListener('change', update))
-	return matches
-}
-
-export function usePhone() {
-	return useMediaQuery(PHONE_QUERY)
 }

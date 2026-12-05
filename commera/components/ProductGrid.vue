@@ -1,7 +1,7 @@
 <script setup>
 import { Button, Skeleton } from 'frappe-ui'
 import { EmptyState, __ } from '@commera/admin'
-import { usePhone } from '../shared/motion'
+import { usePhone } from '../shared/layout'
 import { HIT_AREA, useControlSize } from '../shared/sizes'
 import ProductCard from './ProductCard.vue'
 import ProductRow from './ProductRow.vue'

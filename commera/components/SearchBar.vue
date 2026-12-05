@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { Button, KeyboardShortcut, TextInput } from 'frappe-ui'
 import { __ } from '@commera/admin'
-import { useMediaQuery } from '../shared/motion'
+import { useMediaQuery } from '../shared/layout'
 import { HIT_AREA, useControlSize } from '../shared/sizes'
 
 const search = defineModel({ type: String, default: '' })

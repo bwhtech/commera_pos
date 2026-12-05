@@ -1,0 +1,194 @@
+import { onBeforeUnmount, ref } from 'vue'
+import { toast as notify } from 'frappe-ui'
+import { __, useMethodRead, usePlugin } from '@commera/admin'
+import { CATALOG_API } from './api'
+import { lineKey, useBill } from './bill'
+import { beep, rememberUnit, useFlash } from './feedback'
+import { errorText } from './format'
+import { displayUnitOf, rememberedUnitOf } from './product'
+
+export function useCartActions({ views, catalog, isBusy, onAdded }) {
+	const { toast } = usePlugin()
+	const { bill, addProduct, setQty, removeLine, restoreLine, setRate, setUnit, setCustomer, attachUnits, findLine } =
+		useBill()
+	const barcodeRequest = useMethodRead(`${CATALOG_API}get_product_by_barcode`, { immediate: false, quiet: true })
+	const { flashedKey: flashedLine, flash: flashLine } = useFlash()
+	const { flashedKey: flashedItem, flash: flashItem } = useFlash()
+	const { navigation, view } = views
+	const removedLine = ref(null)
+	let removedTimer = null
+	onBeforeUnmount(() => clearTimeout(removedTimer))
+
+	function addToBill(product, uom, qty = 1) {
+		if (isBusy()) return null
+		const key = addProduct(product, uom, qty)
+		flashLine(key)
+		flashItem(product.item_code)
+		onAdded()
+		return key
+	}
+
+	function selectProduct(product) {
+		if (product.uoms.length < 2) return addToBill(product, product.default_uom)
+		const remembered = rememberedUnitOf(product)
+		if (remembered) return addToBill(product, remembered.uom)
+		views.showView({ name: 'unit', product }, { fromBrowsing: true })
+	}
+
+	function pickUnit(uom) {
+		const product = view.value.product
+		rememberUnit(product.item_code, uom)
+		addToBill(product, uom)
+		views.finishView()
+	}
+
+	async function scan(barcode, fallbackProduct = null) {
+		try {
+			const product = await barcodeRequest.submit({ barcode })
+			if (!product) throw barcodeRequest.error
+			if (product.stock_qty <= 0) {
+				beep('error')
+				toast.error(__('{0} is out of stock', [product.item_name]))
+				return null
+			}
+			const uom = product.scanned_uom || rememberedUnitOf(product)?.uom
+			if (!uom && product.uoms.length > 1) {
+				beep('success')
+				views.showView({ name: 'unit', product }, { fromBrowsing: true })
+				return null
+			}
+			if (!addToBill(product, uom || product.default_uom)) return null
+			beep('success')
+			return product
+		} catch (error) {
+			if (fallbackProduct) return selectProduct(fallbackProduct)
+			beep('error')
+			toast.error(errorText(error) || __('No item for barcode {0}', [barcode]))
+		}
+	}
+
+	async function submitSearch(text, clearSearch) {
+		if (!text) return
+		const matches = await catalog.searchMatches(text)
+		if (matches.length > 1) return document.activeElement?.blur()
+		clearSearch()
+		await scan(text, matches[0])
+	}
+
+	async function withUnits(key) {
+		const line = findLine(key)
+		if (!line || line.uoms) return line
+		const product = await catalog.findProduct(line.item_code)
+		if (product) attachUnits(line.item_code, product)
+		return findLine(key)
+	}
+
+	async function openLine(line) {
+		await withUnits(line.key)
+		views.showView({ name: 'line', key: line.key })
+	}
+
+	async function openPrice(line) {
+		await withUnits(line.key)
+		navigation.reset(
+			views.makeView({ name: 'line', key: line.key }),
+			views.makeView({ name: 'price', key: line.key })
+		)
+	}
+
+	function holdProduct(product) {
+		if (product.stock_qty <= 0) return
+		const uom = displayUnitOf(product).uom
+		const existing = findLine(lineKey(product.item_code, uom))
+		if (existing) return views.showView({ name: 'line', key: existing.key }, { fromBrowsing: true })
+		views.showView({ name: 'add', product, uom }, { fromBrowsing: true })
+	}
+
+	function changeViewUnit(uom) {
+		const current = view.value
+		if (current.name === 'add') return navigation.replace({ ...current, uom })
+		const line = findLine(current.key)
+		if (!line) return
+		rememberUnit(line.item_code, uom)
+		setUnit(line.key, uom)
+		const key = lineKey(line.item_code, uom)
+		flashLine(key)
+		navigation.replace({ ...current, key })
+	}
+
+	function applyQuantity(qty) {
+		const current = view.value
+		if (current.name === 'add') {
+			if (current.product.uoms.length > 1) rememberUnit(current.product.item_code, current.uom)
+			addToBill(current.product, current.uom, qty)
+		} else {
+			setQty(current.key, qty)
+		}
+		views.finishView()
+	}
+
+	function removeFromView() {
+		if (view.value.name === 'line') removeLine(view.value.key)
+		views.finishView()
+	}
+
+	function applyPrice(rate) {
+		setRate(view.value.key, rate)
+		navigation.back()
+	}
+
+	function pickCustomer(customer) {
+		setCustomer(customer)
+		navigation.reset()
+	}
+
+	function swipeRemove(line) {
+		const index = bill.lines.findIndex((candidate) => candidate.key === line.key)
+		const removed = { ...line }
+		removeLine(line.key)
+		if (views.cartOpen.value) {
+			clearTimeout(removedTimer)
+			removedLine.value = { line: removed, index }
+			removedTimer = setTimeout(() => (removedLine.value = null), 5000)
+			return
+		}
+		notify.success(__('{0} removed', [line.item_name]), {
+			id: 'commera-pos-line-removed',
+			action: { label: __('Undo'), onClick: () => restoreLine(removed, index) },
+		})
+	}
+
+	function undoRemove() {
+		if (!removedLine.value) return
+		restoreLine(removedLine.value.line, removedLine.value.index)
+		removedLine.value = null
+	}
+
+	function stepLine(line, delta) {
+		setQty(line.key, line.qty + delta)
+		flashLine(line.key)
+	}
+
+	return {
+		flashedLine,
+		flashedItem,
+		removedLine,
+		selectProduct,
+		pickUnit,
+		scan,
+		submitSearch,
+		openLine,
+		openPrice,
+		holdProduct,
+		changeViewUnit,
+		applyQuantity,
+		removeFromView,
+		applyPrice,
+		pickCustomer,
+		swipeRemove,
+		undoRemove,
+		stepLine,
+		removeLine: (line) => removeLine(line.key),
+		clearCustomer: () => setCustomer(null),
+	}
+}

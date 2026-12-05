@@ -1,6 +1,6 @@
 <script setup>
 import { BottomSheet, Dialog } from 'frappe-ui'
-import { usePhone } from '../shared/motion'
+import { usePhone } from '../shared/layout'
 
 defineProps({
 	title: { type: String, required: true },
