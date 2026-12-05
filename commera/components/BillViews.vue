@@ -46,6 +46,19 @@ const emit = defineEmits([
 		:class="compact ? 'h-[calc(90dvh-5.5rem)]' : 'min-h-0 flex-1'"
 		:bill-name="view.billName"
 	/>
+	<PaymentPanel
+		v-else-if="view.name === 'payment'"
+		v-model:result="paymentResult"
+		:total="payableTotal"
+		:payment-modes="posContext?.payment_modes ?? []"
+		:format-money="formatMoney"
+		:save="saveForPayment"
+		:active="active"
+		@busy="emit('payment-busy', $event)"
+		@new-sale="emit('new-sale')"
+		@outdated-shift="emit('outdated-shift')"
+		@reload="emit('reload')"
+	/>
 	<div v-else class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
 		<CustomerPicker
 			v-if="view.name === 'customer' || view.name === 'new-customer'"
@@ -82,19 +95,6 @@ const emit = defineEmits([
 			:stock-uom="view.product.stock_uom"
 			:format-money="formatMoney"
 			@pick="emit('pick-unit', $event)"
-		/>
-		<PaymentPanel
-			v-else-if="view.name === 'payment'"
-			v-model:result="paymentResult"
-			:total="payableTotal"
-			:payment-modes="posContext?.payment_modes ?? []"
-			:format-money="formatMoney"
-			:save="saveForPayment"
-			:active="active"
-			@busy="emit('payment-busy', $event)"
-			@new-sale="emit('new-sale')"
-			@outdated-shift="emit('outdated-shift')"
-			@reload="emit('reload')"
 		/>
 	</div>
 </template>

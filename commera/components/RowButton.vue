@@ -8,7 +8,7 @@ defineProps({
 <template>
 	<button
 		type="button"
-		class="flex min-h-9 w-full min-w-0 items-center gap-3 rounded-6 px-3 py-1.5 text-left text-base font-medium text-ink-gray-8 transition-colors touch-manipulation select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4 disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:min-h-12"
+		class="flex min-h-9 w-full min-w-0 items-center gap-3 rounded-6 px-3 py-1.5 text-left text-base font-medium text-ink-gray-8 transition-colors touch-manipulation select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4 disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)_and_(min-height:700px)]:min-h-12 [@media(pointer:coarse)_and_(max-height:699.98px)]:min-h-10"
 		:class="[
 			variant === 'outline'
 				? selected

@@ -5,7 +5,7 @@ import { __, useMethodAction } from '@commera/admin'
 import { errorText } from '../shared/format'
 import { isConflict } from '../shared/bill'
 import { roundMoney, useAmountEntry, useKeypadKeys } from '../shared/keypad'
-import { HIT_AREA, KEYPAD_KEY, useControlSize } from '../shared/sizes'
+import { HIT_AREA, KEYPAD_KEY, SHORT_SCREEN_GAP, useControlSize } from '../shared/sizes'
 import AmountRow from './AmountRow.vue'
 import Keypad from './Keypad.vue'
 import ReceiptView from './ReceiptView.vue'
@@ -22,6 +22,7 @@ const emit = defineEmits(['new-sale', 'outdated-shift', 'reload', 'busy'])
 
 const QUICK_CASH_STEPS = [50, 100, 500]
 const TAP_GUARD_MS = 400
+const WHOLE_CENTS = /[.,]00(?=\D*$)/
 const controlSize = useControlSize()
 const payRequest = useMethodAction('commera_pos.api.bill.pay_bill', { quiet: true })
 const entry = useAmountEntry()
@@ -55,7 +56,7 @@ const quickCash = computed(() => {
 	const amounts = [due, ...QUICK_CASH_STEPS.map((step) => Math.ceil(due / step) * step)]
 	return [...new Set(amounts)].map((amount, index) => ({
 		amount,
-		label: index === 0 ? __('Exact') : props.formatMoney(amount),
+		label: index === 0 ? __('Exact') : props.formatMoney(amount).replace(WHOLE_CENTS, ''),
 	}))
 })
 
@@ -169,71 +170,78 @@ useKeypadKeys(() => props.active && !paying.value, {
 </script>
 
 <template>
-	<ReceiptView v-if="result" :result="result" :format-money="formatMoney" @new-sale="emit('new-sale')" />
+	<div
+		v-if="result"
+		class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+	>
+		<ReceiptView :result="result" :format-money="formatMoney" @new-sale="emit('new-sale')" />
+	</div>
 
-	<div v-else class="flex flex-col gap-3">
-		<div class="flex items-baseline justify-between gap-3 px-1">
-			<span class="text-base text-ink-gray-6">{{ __('Total') }}</span>
-			<span class="text-2xl font-semibold tabular-nums text-ink-gray-9">{{ formatMoney(required) }}</span>
-		</div>
+	<div v-else class="flex min-h-0 flex-1 flex-col">
+		<div class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-3" :class="SHORT_SCREEN_GAP">
+			<div class="flex items-baseline justify-between gap-3 px-1">
+				<span class="text-base text-ink-gray-6">{{ __('Total') }}</span>
+				<span class="text-2xl font-semibold tabular-nums text-ink-gray-9">{{ formatMoney(required) }}</span>
+			</div>
 
-		<div class="flex flex-col gap-2" role="group" :aria-label="__('Payment modes')">
-			<AmountRow
-				v-for="mode in modes"
-				:key="mode.mode_of_payment"
-				:label="mode.mode_of_payment"
-				:amount="amountText(mode.mode_of_payment)"
-				:placeholder="formatMoney(0)"
-				:selected="entry.selected.value === mode.mode_of_payment"
-				@select="selectMode(mode)"
-			/>
-		</div>
+			<div class="flex flex-col gap-2" role="group" :aria-label="__('Payment modes')">
+				<AmountRow
+					v-for="mode in modes"
+					:key="mode.mode_of_payment"
+					:label="mode.mode_of_payment"
+					:amount="amountText(mode.mode_of_payment)"
+					:placeholder="formatMoney(0)"
+					:selected="entry.selected.value === mode.mode_of_payment"
+					@select="selectMode(mode)"
+				/>
+			</div>
 
-		<div v-if="quickCash.length" class="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+			<div v-if="quickCash.length" class="grid grid-cols-4 gap-2">
+				<Button
+					v-for="option in quickCash"
+					:key="option.amount"
+					variant="subtle"
+					:size="controlSize"
+					class="min-w-0 px-1 tabular-nums"
+					:class="HIT_AREA"
+					:label="option.label"
+					@click="payQuickCash(option.amount)"
+				/>
+			</div>
+
+			<div class="flex items-baseline justify-between gap-3 px-1 text-base" aria-live="polite">
+				<span class="text-ink-gray-6">
+					{{ __('Paid') }}
+					<span class="font-semibold tabular-nums text-ink-gray-9">{{ formatMoney(paidTotal) }}</span>
+				</span>
+				<span
+					class="rounded-4 px-2 py-0.5"
+					:class="
+						change > 0
+							? 'bg-surface-green-2 text-ink-green-7'
+							: remaining > 0
+								? 'bg-surface-amber-2 text-ink-amber-8'
+								: 'text-ink-gray-6'
+					"
+				>
+					{{ change > 0 ? __('Change') : __('Remaining') }}
+					<span class="font-semibold tabular-nums">{{ formatMoney(change > 0 ? change : Math.max(remaining, 0)) }}</span>
+				</span>
+			</div>
+
+			<Keypad @press="press" />
+			<ErrorMessage v-if="payError || nonCashTotal > required" :message="payError || blockReason" />
 			<Button
-				v-for="option in quickCash"
-				:key="option.amount"
+				v-if="payConflict"
 				variant="subtle"
 				:size="controlSize"
-				class="shrink-0 tabular-nums"
 				:class="HIT_AREA"
-				:label="option.label"
-				@click="payQuickCash(option.amount)"
+				icon-left="lucide-refresh-cw"
+				:label="__('Reload')"
+				@click="emit('reload')"
 			/>
 		</div>
-
-		<div class="flex items-baseline justify-between gap-3 px-1 text-base" aria-live="polite">
-			<span class="text-ink-gray-6">
-				{{ __('Paid') }}
-				<span class="font-semibold tabular-nums text-ink-gray-9">{{ formatMoney(paidTotal) }}</span>
-			</span>
-			<span
-				class="rounded-4 px-2 py-0.5"
-				:class="
-					change > 0
-						? 'bg-surface-green-2 text-ink-green-7'
-						: remaining > 0
-							? 'bg-surface-amber-2 text-ink-amber-8'
-							: 'text-ink-gray-6'
-				"
-			>
-				{{ change > 0 ? __('Change') : __('Remaining') }}
-				<span class="font-semibold tabular-nums">{{ formatMoney(change > 0 ? change : Math.max(remaining, 0)) }}</span>
-			</span>
-		</div>
-
-		<Keypad @press="press" />
-		<ErrorMessage v-if="payError || nonCashTotal > required" :message="payError || blockReason" />
-		<Button
-			v-if="payConflict"
-			variant="subtle"
-			:size="controlSize"
-			:class="HIT_AREA"
-			icon-left="lucide-refresh-cw"
-			:label="__('Reload')"
-			@click="emit('reload')"
-		/>
-		<div data-toast-above class="sticky bottom-0 -mx-3 -mb-3 bg-surface-base px-3 pb-3 pt-1">
+		<div data-toast-above class="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1">
 			<Button
 				variant="solid"
 				size="lg"
