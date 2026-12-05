@@ -1,11 +1,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Button, Dialog, Skeleton } from 'frappe-ui'
+import { Button, ErrorMessage, Skeleton } from 'frappe-ui'
 import { __, useMethodAction, useMethodRead } from '@commera/admin'
 import { errorText } from '../shared/format'
 import { roundMoney, useAmountEntry, useKeypadKeys } from '../shared/keypad'
 import Keypad from './Keypad.vue'
-import { PAY } from '../shared/sizes'
+import { FILL_LABEL, KEYPAD_KEY } from '../shared/sizes'
+import ResponsiveSheet from './ResponsiveSheet.vue'
 import SummaryBox from './SummaryBox.vue'
 
 const props = defineProps({
@@ -91,86 +92,119 @@ useKeypadKeys(() => open.value && !closeRequest.loading, { press: entry.press, e
 </script>
 
 <template>
-	<Dialog v-model:open="open" :title="__('Close shift')" size="4xl" :dismissible="!closeRequest.loading">
-		<div class="grid gap-6 max-md:flex max-md:h-[calc(100dvh-11rem)] max-md:flex-col max-md:gap-3 md:grid-cols-[1fr_16rem]">
-			<div class="flex min-w-0 flex-col gap-3 max-md:-mx-1 max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-1">
-				<template v-if="summaryRequest.loading && !summary">
-					<Skeleton v-for="index in 3" :key="index" class="h-16 rounded-6" />
-				</template>
-				<template v-else-if="summary">
-					<div class="grid grid-cols-[1fr_6.5rem_6.5rem_6.5rem] gap-3 px-4 text-sm text-ink-gray-5 max-md:hidden">
+	<ResponsiveSheet v-model:open="open" :title="__('Close shift')" :dismissible="!closeRequest.loading">
+		<template #default="{ phone }">
+			<template v-if="summaryRequest.loading && !summary">
+				<Skeleton v-for="index in 3" :key="index" class="h-16 rounded-6" />
+			</template>
+			<template v-else-if="summary && phone">
+				<Button
+					:class="FILL_LABEL"
+					v-for="row in rows"
+					:key="row.mode_of_payment"
+					size="lg"
+					class="h-auto w-full py-2"
+					:variant="entry.selected.value === row.mode_of_payment ? 'subtle' : 'outline'"
+					:aria-pressed="entry.selected.value === row.mode_of_payment"
+					@click="entry.select(row.mode_of_payment)"
+				>
+					<span class="flex w-full flex-col gap-0.5 text-left">
+						<span class="flex items-baseline justify-between gap-3">
+							<span class="truncate">{{ row.mode_of_payment }}</span>
+							<span v-if="row.counted === ''" class="shrink-0 font-normal text-ink-gray-4">
+								{{ __('Count') }}
+							</span>
+							<span v-else class="shrink-0 text-xl font-semibold tabular-nums text-ink-gray-9">
+								{{ formatMoney(entry.amountOf(row.mode_of_payment)) }}
+							</span>
+						</span>
+						<span class="flex items-baseline justify-between gap-3 text-sm font-normal tabular-nums">
+							<span class="truncate text-ink-gray-6">{{ __('Expected {0}', [formatMoney(row.expected)]) }}</span>
+							<span
+								v-if="row.difference !== null"
+								class="shrink-0 font-medium"
+								:class="differenceClass(row.difference)"
+							>
+								{{ formatDifference(row.difference) }}
+							</span>
+						</span>
+						<span class="truncate text-sm font-normal tabular-nums text-ink-gray-5">
+							{{ __('Opening {0}', [formatMoney(row.opening)]) }} · {{ __('Sales {0}', [formatMoney(row.sales)]) }}
+						</span>
+					</span>
+				</Button>
+				<p class="flex justify-between gap-3 px-1 text-base text-ink-gray-6">
+					{{ summary.invoice_count === 1 ? __('1 bill') : __('{0} bills', [summary.invoice_count]) }}
+					<span class="font-semibold tabular-nums text-ink-gray-9">{{ formatMoney(summary.grand_total) }}</span>
+				</p>
+			</template>
+			<template v-else-if="summary">
+				<div class="flex flex-col gap-3">
+					<div class="grid grid-cols-[1fr_6.5rem_6.5rem_6.5rem] gap-3 px-4 text-sm text-ink-gray-5">
 						<span>{{ __('Mode') }}</span>
 						<span class="text-right">{{ __('Expected') }}</span>
 						<span class="text-right">{{ __('Counted') }}</span>
 						<span class="text-right">{{ __('Difference') }}</span>
 					</div>
-					<button
+					<Button
+						:class="FILL_LABEL"
 						v-for="row in rows"
 						:key="row.mode_of_payment"
-						type="button"
-						class="grid min-h-16 items-center gap-x-3 gap-y-0.5 rounded-4 max-md:grid-cols-[1fr_auto] md:grid-cols-[1fr_6.5rem_6.5rem_6.5rem] border px-4 py-2 text-left touch-manipulation transition-transform duration-150 ease-out active:scale-[0.99]"
-						:class="
-							entry.selected.value === row.mode_of_payment
-								? 'border-outline-gray-9 bg-surface-base'
-								: 'border-outline-gray-2 bg-surface-gray-1'
-						"
+						size="lg"
+						class="h-auto min-h-16 w-full py-2"
+						:variant="entry.selected.value === row.mode_of_payment ? 'subtle' : 'outline'"
 						:aria-pressed="entry.selected.value === row.mode_of_payment"
 						@click="entry.select(row.mode_of_payment)"
 					>
-						<span class="flex min-w-0 flex-col max-md:row-span-2">
-							<span class="truncate text-base font-medium text-ink-gray-9">{{ row.mode_of_payment }}</span>
-							<span class="truncate text-sm tabular-nums text-ink-gray-5 md:hidden">
-								{{ __('Expected {0}', [formatMoney(row.expected)]) }}
+						<span class="grid w-full grid-cols-[1fr_6.5rem_6.5rem_6.5rem] items-center gap-x-3 text-left">
+							<span class="flex min-w-0 flex-col">
+								<span class="truncate">{{ row.mode_of_payment }}</span>
+								<span class="truncate text-sm font-normal tabular-nums text-ink-gray-5">
+									{{ __('Opening {0}', [formatMoney(row.opening)]) }}
+								</span>
+								<span class="truncate text-sm font-normal tabular-nums text-ink-gray-5">
+									{{ __('Sales {0}', [formatMoney(row.sales)]) }}
+								</span>
 							</span>
-							<span class="truncate text-sm tabular-nums text-ink-gray-5">
-								{{ __('Opening {0}', [formatMoney(row.opening)]) }}
+							<span class="text-right text-base font-normal tabular-nums text-ink-gray-7">
+								{{ formatMoney(row.expected) }}
 							</span>
-							<span class="truncate text-sm tabular-nums text-ink-gray-5">
-								{{ __('Sales {0}', [formatMoney(row.sales)]) }}
+							<span
+								class="text-right text-xl font-semibold tabular-nums"
+								:class="row.counted === '' ? 'text-ink-gray-4' : 'text-ink-gray-9'"
+							>
+								{{ row.counted === '' ? __('Count') : formatMoney(entry.amountOf(row.mode_of_payment)) }}
+							</span>
+							<span class="text-right text-base font-medium tabular-nums" :class="differenceClass(row.difference)">
+								{{ formatDifference(row.difference) }}
 							</span>
 						</span>
-						<span class="text-right text-base tabular-nums text-ink-gray-7 max-md:hidden">{{ formatMoney(row.expected) }}</span>
-						<span
-							class="text-right text-xl font-semibold tabular-nums"
-							:class="row.counted === '' ? 'text-ink-gray-4' : 'text-ink-gray-9'"
-						>
-							{{ row.counted === '' ? __('Count') : row.counted }}
-						</span>
-						<span class="text-right text-base font-medium tabular-nums" :class="differenceClass(row.difference)">
-							{{ formatDifference(row.difference) }}
-						</span>
-					</button>
-					<SummaryBox
-						class="mt-auto"
-						:label="summary.invoice_count === 1 ? __('1 bill') : __('{0} bills', [summary.invoice_count])"
-					>
-						<span class="text-2xl font-semibold tabular-nums text-ink-gray-9">
-							{{ formatMoney(summary.grand_total) }}
-						</span>
-					</SummaryBox>
-				</template>
-			</div>
-			<div class="flex shrink-0 flex-col gap-3">
-				<Keypad @press="entry.press" />
-				<p
-					v-if="closeError || blockReason"
-					class="text-center text-base"
-					:class="closeError ? 'text-ink-red-6' : 'text-ink-gray-6'"
-					role="alert"
+					</Button>
+				</div>
+				<SummaryBox
+					class="mt-auto"
+					:label="summary.invoice_count === 1 ? __('1 bill') : __('{0} bills', [summary.invoice_count])"
 				>
-					{{ closeError || blockReason }}
-				</p>
-				<Button
-					size="lg"
-					variant="solid"
-					class="mt-auto w-full text-lg"
-					:class="PAY"
-					:label="__('Close shift')"
-					:disabled="Boolean(blockReason) || !summary"
-					:loading="closeRequest.loading"
-					@click="closeShift"
-				/>
-			</div>
-		</div>
-	</Dialog>
+					<span class="text-2xl font-semibold tabular-nums text-ink-gray-9">
+						{{ formatMoney(summary.grand_total) }}
+					</span>
+				</SummaryBox>
+			</template>
+		</template>
+		<template #actions>
+			<Keypad @press="entry.press" />
+			<ErrorMessage v-if="closeError" :message="closeError" />
+			<p v-else-if="blockReason" class="text-center text-base text-ink-gray-6">{{ blockReason }}</p>
+			<Button
+				size="lg"
+				variant="solid"
+				class="mt-auto w-full"
+				:class="KEYPAD_KEY"
+				:label="__('Close shift')"
+				:disabled="Boolean(blockReason) || !summary"
+				:loading="closeRequest.loading"
+				@click="closeShift"
+			/>
+		</template>
+	</ResponsiveSheet>
 </template>

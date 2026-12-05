@@ -1,12 +1,13 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Button, Dialog } from 'frappe-ui'
+import { Button, ErrorMessage } from 'frappe-ui'
 import { __, useMethodAction } from '@commera/admin'
 import { errorText } from '../shared/format'
 import { useAmountEntry, useKeypadKeys } from '../shared/keypad'
 import AmountRow from './AmountRow.vue'
 import Keypad from './Keypad.vue'
-import { PAY } from '../shared/sizes'
+import { KEYPAD_KEY } from '../shared/sizes'
+import ResponsiveSheet from './ResponsiveSheet.vue'
 import SummaryBox from './SummaryBox.vue'
 
 const props = defineProps({
@@ -53,36 +54,38 @@ useKeypadKeys(() => open.value && !openRequest.loading, { press: entry.press, en
 </script>
 
 <template>
-	<Dialog v-model:open="open" :title="__('Open shift')" size="2xl" :dismissible="!openRequest.loading">
-		<div class="grid gap-6 max-md:gap-4 md:grid-cols-[1fr_16rem]">
-			<div class="flex min-w-0 flex-col gap-3">
-				<AmountRow
-					v-for="mode in cashModes"
-					:key="mode.mode_of_payment"
-					:label="mode.mode_of_payment"
-					:amount="entry.entries[mode.mode_of_payment] ?? ''"
-					:selected="entry.selected.value === mode.mode_of_payment"
-					@select="entry.select(mode.mode_of_payment)"
-				/>
-				<SummaryBox class="mt-auto" :label="__('Opening cash')">
-					<span class="text-2xl font-semibold tabular-nums text-ink-gray-9">
-						{{ formatMoney(openingTotal) }}
-					</span>
-				</SummaryBox>
-			</div>
-			<div class="flex flex-col gap-3">
-				<Keypad @press="entry.press" />
-				<p v-if="openError" class="text-center text-base text-ink-red-6" role="alert">{{ openError }}</p>
-				<Button
-					size="lg"
-					variant="solid"
-					class="mt-auto w-full text-lg"
-					:class="PAY"
-					:label="__('Open shift')"
-					:loading="openRequest.loading"
-					@click="openShift"
-				/>
-			</div>
-		</div>
-	</Dialog>
+	<ResponsiveSheet
+		v-model:open="open"
+		:title="__('Open shift')"
+		size="2xl"
+		:dismissible="!openRequest.loading"
+	>
+		<AmountRow
+			v-for="mode in cashModes"
+			:key="mode.mode_of_payment"
+			:label="mode.mode_of_payment"
+			:amount="entry.entries[mode.mode_of_payment] ? formatMoney(entry.amountOf(mode.mode_of_payment)) : ''"
+			:placeholder="formatMoney(0)"
+			:selected="entry.selected.value === mode.mode_of_payment"
+			@select="entry.select(mode.mode_of_payment)"
+		/>
+		<SummaryBox class="mt-auto" :label="__('Opening cash')">
+			<span class="text-2xl font-semibold tabular-nums text-ink-gray-9">
+				{{ formatMoney(openingTotal) }}
+			</span>
+		</SummaryBox>
+		<template #actions>
+			<Keypad @press="entry.press" />
+			<ErrorMessage v-if="openError" :message="openError" />
+			<Button
+				size="lg"
+				variant="solid"
+				class="mt-auto w-full"
+				:class="KEYPAD_KEY"
+				:label="__('Open shift')"
+				:loading="openRequest.loading"
+				@click="openShift"
+			/>
+		</template>
+	</ResponsiveSheet>
 </template>
