@@ -186,7 +186,7 @@ def get_search_filters(search: str) -> list | None:
 
 
 def get_item_fields() -> list[str]:
-	fields = ["name", "item_name", "image", "item_group", "stock_uom", "sales_uom"]
+	fields = ["name", "item_name", "image", "variant_of", "item_group", "stock_uom", "sales_uom"]
 	if frappe.get_meta("Item").has_field("allow_manual_price"):
 		fields.append("allow_manual_price")
 	return fields
@@ -199,11 +199,12 @@ def build_products(items: list[dict], pos_profile) -> list[dict]:
 
 	units_map = get_item_units_map(items, get_price_list(pos_profile))
 	stock_map = get_stock_map(item_codes, pos_profile.warehouse)
+	image_map = get_image_map(items)
 	return [
 		{
 			"item_code": item.name,
 			"item_name": item.item_name,
-			"image": item.image,
+			"image": image_map.get(item.name),
 			"item_group": item.item_group,
 			"stock_qty": stock_map.get(item.name, 0.0),
 			"allow_manual_price": bool(item.get("allow_manual_price")),
@@ -211,6 +212,54 @@ def build_products(items: list[dict], pos_profile) -> list[dict]:
 		}
 		for item in items
 	]
+
+
+def get_image_map(items: list[dict]) -> dict[str, str | None]:
+	image_map = {item.name: item.image for item in items}
+	missing = [item for item in items if not item.image]
+	if not missing:
+		return image_map
+
+	templates = {item.variant_of for item in missing if item.get("variant_of")}
+	template_images = (
+		dict(
+			frappe.get_all(
+				"Item",
+				filters={"name": ["in", list(templates)], "image": ["is", "set"]},
+				fields=["name", "image"],
+				as_list=True,
+			)
+		)
+		if templates
+		else {}
+	)
+	commera_images = get_commera_variant_images([item.name for item in missing])
+	for item in missing:
+		image_map[item.name] = template_images.get(item.get("variant_of")) or commera_images.get(item.name)
+	return image_map
+
+
+def get_commera_variant_images(item_codes: list[str]) -> dict[str, str]:
+	size_row = frappe.qb.DocType("Color Size Item")
+	photo = frappe.qb.DocType("Website Slideshow Item")
+	rows = (
+		frappe.qb.from_(size_row)
+		.join(photo)
+		.on((photo.parent == size_row.parent) & (photo.parenttype == size_row.parenttype))
+		.select(size_row.item_code, photo.image)
+		.where(
+			(size_row.parenttype == "Style Attribute Variant")
+			& size_row.item_code.isin(item_codes)
+			& photo.image.isnotnull()
+			& (photo.image != "")
+		)
+		.orderby(photo.idx)
+		.run(as_dict=True)
+	)
+	images = {}
+	for row in rows:
+		images.setdefault(row.item_code, row.image)
+	return images
 
 
 def get_stock_map(item_codes: list[str], warehouse: str) -> dict[str, float]:

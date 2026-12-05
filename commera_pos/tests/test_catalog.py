@@ -1,4 +1,5 @@
 import frappe
+from erpnext.controllers.item_variant import create_variant
 from erpnext.stock.doctype.stock_entry.stock_entry_utils import make_stock_entry
 from frappe.tests import IntegrationTestCase
 from frappe.utils import random_string
@@ -177,6 +178,18 @@ class TestCatalog(IntegrationTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			catalog.create_customer(f"{PREFIX} Nobody")
 
+	def test_variant_image_falls_back_to_template_then_commera_photo(self):
+		size = add_item_attribute(f"{PREFIX} Size", ["S", "M"])
+		shirt = add_variant(add_template("TEE", self.item_group, size, image="/files/pos-tee.png"), size, "S")
+		cap = add_variant(add_template("CAP", self.item_group, size), size, "M")
+		color_option = f"{PREFIX} Cap - Red"
+		add_child_row("Color Size Item", color_option, "sizes", 1, item_code=cap, size="M")
+		add_child_row("Website Slideshow Item", color_option, "images", 2, image="/files/pos-cap-back.png")
+		add_child_row("Website Slideshow Item", color_option, "images", 1, image="/files/pos-cap-front.png")
+
+		self.assertEqual(get_product(shirt)["image"], "/files/pos-tee.png")
+		self.assertEqual(get_product(cap)["image"], "/files/pos-cap-front.png")
+
 	def test_missing_pos_profile_throws(self):
 		frappe.db.set_single_value(SETTINGS_DOCTYPE, "pos_profile", None)
 		frappe.clear_document_cache(SETTINGS_DOCTYPE, SETTINGS_DOCTYPE)
@@ -306,3 +319,44 @@ def add_user(email: str, roles: list[str]):
 	user = frappe.get_doc("User", email)
 	user.set("roles", [])
 	user.add_roles(*roles)
+
+
+def add_item_attribute(attribute_name: str, values: list[str]) -> str:
+	attribute = frappe.new_doc("Item Attribute")
+	attribute.attribute_name = attribute_name
+	for value in values:
+		attribute.append("item_attribute_values", {"attribute_value": value, "abbr": value})
+	attribute.insert()
+	return attribute.name
+
+
+def add_template(code: str, item_group: str, attribute: str, image: str | None = None) -> str:
+	template = frappe.new_doc("Item")
+	template.item_code = f"{PREFIX}-{code}"
+	template.item_group = item_group
+	template.stock_uom = "Nos"
+	template.has_variants = 1
+	template.image = image
+	template.append("attributes", {"attribute": attribute})
+	template.insert()
+	return template.name
+
+
+def add_variant(template: str, attribute: str, value: str) -> str:
+	variant = create_variant(template, {attribute: value})
+	variant.insert()
+	return variant.name
+
+
+def add_child_row(doctype: str, parent: str, parentfield: str, idx: int, **values):
+	row = frappe.new_doc(doctype)
+	row.update(
+		{
+			"parent": parent,
+			"parenttype": "Style Attribute Variant",
+			"parentfield": parentfield,
+			"idx": idx,
+			**values,
+		}
+	)
+	row.db_insert()
