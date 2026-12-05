@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue'
 import { Button, ErrorMessage } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { HIT_AREA, useControlSize } from '../shared/sizes'
@@ -10,6 +11,7 @@ defineProps({
 })
 const emit = defineEmits(['pick', 'dismiss', 'dismiss-problem'])
 const controlSize = useControlSize()
+const chipSize = computed(() => (controlSize.value === 'lg' ? 'md' : 'sm'))
 </script>
 
 <template>
@@ -33,16 +35,19 @@ const controlSize = useControlSize()
 			<div class="flex min-w-0 flex-1 flex-col gap-1 py-1">
 				<div v-if="picks.length" class="flex flex-wrap items-center gap-1.5">
 					<span class="text-sm font-medium text-ink-amber-8">{{ __('Not sure:') }}</span>
-					<button
+					<Button
 						v-for="(pick, index) in picks"
 						:key="index"
-						type="button"
-						class="max-w-full truncate rounded-4 border border-outline-amber-3 bg-surface-base px-2 py-0.5 text-sm text-ink-gray-9 touch-manipulation active:bg-surface-amber-3 [@media(pointer:coarse)]:py-1.5"
+						variant="outline"
+						:size="chipSize"
+						class="max-w-full touch-manipulation"
+						:class="HIT_AREA"
+						icon-left="lucide-search"
 						:aria-label="__('Search for {0}', [pick.suggestions?.[0]?.item_name || pick.heard])"
 						@click="emit('pick', pick)"
 					>
-						‘{{ pick.heard || pick.item_name }}’
-					</button>
+						{{ pick.heard || pick.item_name }}
+					</Button>
 				</div>
 				<p v-if="transcript" class="text-sm text-ink-amber-8 [overflow-wrap:anywhere]">
 					{{ __('Heard: {0}', [transcript]) }}

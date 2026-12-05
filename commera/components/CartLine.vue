@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { Button } from 'frappe-ui'
+import { Badge, Button } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { formatQty } from '../shared/format'
 import { useSwipeReveal } from '../shared/gestures'
@@ -59,10 +59,12 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 					<span class="text-base font-medium leading-snug text-ink-gray-9 [overflow-wrap:anywhere]">
 						{{ line.item_name }}
 					</span>
-					<span v-if="checkReason" class="flex items-center gap-1 text-sm text-ink-amber-8">
-						<span class="size-2 shrink-0 rounded-full bg-surface-amber-5" aria-hidden="true" />
-						<span class="[overflow-wrap:anywhere]">{{ checkReason }}</span>
-					</span>
+					<Badge v-if="checkReason" theme="amber" size="lg" class="mt-0.5 max-w-full self-start !h-auto py-0.5">
+						<template #prefix>
+							<span class="lucide-triangle-alert size-3" aria-hidden="true" />
+						</template>
+						<span class="whitespace-normal [overflow-wrap:anywhere]">{{ checkReason }}</span>
+					</Badge>
 				</span>
 				<span class="shrink-0 whitespace-nowrap text-base font-semibold tabular-nums text-ink-gray-9">
 					{{ formatMoney(line.qty * line.rate) }}

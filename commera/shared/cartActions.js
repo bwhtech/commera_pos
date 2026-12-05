@@ -6,6 +6,7 @@ import { lineKey, useBill } from './bill'
 import { beep, rememberUnit, useFlash } from './feedback'
 import { errorText, roundQty } from './format'
 import { displayUnitOf, rememberedUnitOf } from './product'
+import { usePickLearning } from './voiceOrder'
 
 const UNDO_MS = 10000
 
@@ -30,14 +31,16 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 	const { flashedKey: flashedLine, flash: flashLine } = useFlash()
 	const { flashedKey: flashedItem, flash: flashItem } = useFlash()
 	const { navigation, view } = views
+	const pickLearning = usePickLearning()
 	const removedLine = ref(null)
 	let removedTimer = null
 	onBeforeUnmount(() => clearTimeout(removedTimer))
 
-	function addToBill(product, uom, qty = 1) {
+	function addToBill(product, uom, qty = 1, { spoken = false } = {}) {
 		if (isBusy()) return null
 		dropUndo()
 		const key = addProduct(product, uom, qty)
+		if (!spoken) pickLearning.learn(product.item_code)
 		flashLine(key)
 		flashItem(product.item_code)
 		onAdded()
@@ -45,6 +48,7 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 	}
 
 	function selectProduct(product) {
+		pickLearning.arm(product.item_code, catalog.search.value)
 		if (product.uoms.length < 2) return addToBill(product, product.default_uom)
 		const remembered = rememberedUnitOf(product)
 		if (remembered) return addToBill(product, remembered.uom)
@@ -100,7 +104,7 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 			const uom = unit?.uom ?? product.default_uom
 			const spokenQty = Number(line.qty) || 1
 			const qty = roundQty(spokenQty, Boolean(unit?.must_be_whole_number)) || 1
-			const key = addToBill(product, uom, qty)
+			const key = addToBill(product, uom, qty, { spoken: true })
 			if (!key) {
 				unmatched.push(line)
 				continue
@@ -118,6 +122,7 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 		if (!text) return
 		const matches = await catalog.searchMatches(text)
 		if (matches.length > 1) return document.activeElement?.blur()
+		pickLearning.arm(matches[0]?.item_code, text)
 		clearSearch()
 		await scan(text, matches[0])
 	}
@@ -146,6 +151,7 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 
 	function holdProduct(product) {
 		if (product.stock_qty <= 0) return
+		pickLearning.arm(product.item_code, catalog.search.value)
 		const uom = displayUnitOf(product).uom
 		const existing = findLine(lineKey(product.item_code, uom))
 		if (existing) return views.showView({ name: 'line', key: existing.key }, { fromBrowsing: true })

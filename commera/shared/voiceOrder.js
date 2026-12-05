@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { __ } from '@commera/admin'
+import { __, useMethodAction } from '@commera/admin'
 import { VOICE_API } from './api'
 import { prepareRecording } from './voiceAudio'
 import { useVoiceRecorder } from './voiceRecorder'
@@ -11,6 +11,7 @@ const reading = ref(false)
 const problem = ref('')
 const transcript = ref('')
 const picks = ref([])
+const pickedSearch = ref(null)
 let transcriptTimer = null
 
 function plainText(html) {
@@ -87,7 +88,8 @@ export function useVoiceOrder({ addLines }) {
 			}
 			const order = await sendRecording(prepared.blob, prepared.recordedSeconds)
 			const unmatched = await addLines(order.lines ?? [])
-			picks.value = [...picks.value, ...unmatched]
+			const voiceLog = order.voice_log ?? null
+			picks.value = [...picks.value, ...unmatched.map((pick) => ({ ...pick, voice_log: voiceLog }))]
 			showTranscript(order.transcript ?? '')
 			if (!order.lines?.length) problem.value = __("Didn't catch that, try again")
 		} catch (error) {
@@ -105,7 +107,9 @@ export function useVoiceOrder({ addLines }) {
 
 	function takePick(pick) {
 		picks.value = picks.value.filter((candidate) => candidate !== pick)
-		return pick.suggestions?.[0]?.item_name || pick.heard || ''
+		const search = pick.suggestions?.[0]?.item_name || pick.heard || ''
+		pickedSearch.value = pick.heard ? { heard: pick.heard, voice_log: pick.voice_log, search, item_code: null } : null
+		return search
 	}
 
 	function dismiss() {
@@ -126,4 +130,24 @@ export function useVoiceOrder({ addLines }) {
 		takePick,
 		dismiss,
 	}
+}
+
+export function usePickLearning() {
+	const learnRequest = useMethodAction(`${VOICE_API}learn_alias`, { quiet: true })
+
+	function arm(itemCode, searchText) {
+		const picked = pickedSearch.value
+		if (picked && itemCode && picked.search === (searchText || '').trim()) picked.item_code = itemCode
+	}
+
+	function learn(itemCode) {
+		const picked = pickedSearch.value
+		pickedSearch.value = null
+		if (!picked?.item_code || picked.item_code !== itemCode) return
+		learnRequest
+			.submit({ heard: picked.heard, item_code: itemCode, voice_log: picked.voice_log })
+			.catch((error) => console.error('learn_alias failed', error))
+	}
+
+	return { arm, learn }
 }

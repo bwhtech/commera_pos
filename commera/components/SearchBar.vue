@@ -1,11 +1,11 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { Button, KeyboardShortcut, Spinner, TextInput } from 'frappe-ui'
+import { Button, KeyboardShortcut, LoadingIndicator, TextInput } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { useMediaQuery } from '../shared/layout'
 import { HIT_AREA, useControlSize } from '../shared/sizes'
 
-const LEVEL_BARS = ['h-1.5', 'h-2.5', 'h-3.5', 'h-2.5', 'h-1.5']
+const LEVEL_BARS = ['h-2.5', 'h-3.5', 'h-2.5']
 
 const search = defineModel({ type: String, default: '' })
 const props = defineProps({
@@ -44,28 +44,26 @@ defineExpose({ focus, clear })
 
 <template>
 	<div class="flex items-center gap-2">
-		<div
-			v-if="listening || reading"
-			class="flex min-w-0 flex-1 items-center gap-2 bg-surface-gray-2 text-ink-gray-7"
-			:class="controlSize === 'lg' ? 'h-10 rounded-5 px-3 text-lg' : 'h-8 rounded-4 px-2.5 text-base'"
-			role="status"
-			aria-live="polite"
-		>
-			<template v-if="listening">
-				<span class="flex h-4 shrink-0 items-center gap-0.5" aria-hidden="true">
-					<span
-						v-for="(height, index) in LEVEL_BARS"
-						:key="index"
-						class="w-1 rounded-full transition-colors"
-						:class="[height, index < litBars ? 'bg-surface-red-5' : 'bg-surface-gray-4']"
-					/>
-				</span>
-				<span class="truncate">{{ __('Listening…') }}</span>
-			</template>
-			<template v-else>
-				<Spinner class="size-4 shrink-0" />
-				<span class="truncate">{{ __('Reading order…') }}</span>
-			</template>
+		<div v-if="listening || reading" class="min-w-0 flex-1" role="status" aria-live="polite">
+			<TextInput
+				class="w-full"
+				:size="controlSize"
+				:model-value="listening ? __('Listening…') : __('Reading order…')"
+				readonly
+				tabindex="-1"
+			>
+				<template #prefix>
+					<span v-if="listening" class="flex size-4 items-center justify-center gap-0.5" aria-hidden="true">
+						<span
+							v-for="(height, index) in LEVEL_BARS"
+							:key="index"
+							class="w-1 rounded-full transition-colors"
+							:class="[height, index < litBars ? 'bg-surface-red-5' : 'bg-surface-gray-4']"
+						/>
+					</span>
+					<LoadingIndicator v-else class="size-4 text-ink-gray-5" />
+				</template>
+			</TextInput>
 		</div>
 		<TextInput
 			v-else
