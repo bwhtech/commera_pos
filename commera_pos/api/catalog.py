@@ -1,5 +1,6 @@
 import frappe
 from frappe import _
+from frappe.locale import get_number_format
 from frappe.utils import cint, cstr, flt, get_fullname, validate_phone_number
 
 from commera_pos.context import get_pos_profile, get_pos_settings, get_walk_in_customer
@@ -29,6 +30,7 @@ def get_pos_context() -> dict:
 		"payment_modes": get_payment_modes(pos_profile),
 		"item_groups": get_item_groups(),
 		"favorites_item_group": settings.favorites_item_group,
+		"number_format": str(get_number_format()),
 		"user": frappe.session.user,
 		"user_fullname": get_fullname(frappe.session.user),
 	}

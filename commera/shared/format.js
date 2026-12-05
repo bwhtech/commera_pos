@@ -1,5 +1,13 @@
-export function createMoneyFormatter(currency) {
-	const formatter = new Intl.NumberFormat(undefined, {
+const NUMBER_FORMAT_LOCALES = {
+	'#,##,###.##': 'en-IN',
+	'#.###,##': 'de-DE',
+	'#.###': 'de-DE',
+	'# ###,##': 'fr-FR',
+	"#'###.##": 'de-CH',
+}
+
+export function createMoneyFormatter(currency, numberFormat) {
+	const formatter = new Intl.NumberFormat(NUMBER_FORMAT_LOCALES[numberFormat] ?? 'en-US', {
 		style: 'currency',
 		currency: currency || 'INR',
 		minimumFractionDigits: 2,
