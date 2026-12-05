@@ -100,7 +100,10 @@ def build_voice_lexicon(price_list: str) -> dict:
 
 def get_keyterms(rows: list[dict]) -> list[str]:
 	sales_counts = get_recent_sales_counts()
-	ranked_rows = sorted(rows, key=lambda row: (-sales_counts.get(row["item_code"], 0), row["item_name"]))
+	ranked_rows = sorted(
+		rows,
+		key=lambda row: (-sales_counts.get(row["item_code"], 0), not row["aliases"], row["item_name"]),
+	)
 	terms_per_item = [
 		[row["item_name"], *(alias for alias in row["aliases"] if is_devanagari(alias))]
 		for row in ranked_rows
