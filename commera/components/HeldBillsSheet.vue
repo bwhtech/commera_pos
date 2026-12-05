@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { BottomSheet, Button, Dialog, Skeleton } from 'frappe-ui'
 import { EmptyState, __, shortDate } from '@commera/admin'
+import { itemCount } from '../shared/format'
 import { TAP_HEIGHT, TAP_SQUARE } from '../shared/sizes'
 
 defineProps({
@@ -68,7 +69,7 @@ function heldAt(modified) {
 								{{ heldBill.customer_name || __('Walk-in customer') }}
 							</span>
 							<span class="truncate text-sm tabular-nums text-ink-gray-5">
-								{{ heldBill.item_count === 1 ? __('1 item') : __('{0} items', [heldBill.item_count]) }} ·
+								{{ itemCount(heldBill.item_count) }} ·
 								{{ heldAt(heldBill.modified) }} · {{ heldBill.name }}
 							</span>
 						</span>

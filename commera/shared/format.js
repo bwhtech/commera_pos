@@ -1,3 +1,5 @@
+import { __ } from '@commera/admin'
+
 const NUMBER_FORMAT_LOCALES = {
 	'#,##,###.##': 'en-IN',
 	'#.###,##': 'de-DE',
@@ -28,4 +30,8 @@ export function errorText(error) {
 	const message = error?.messages?.[0] || error?.message || ''
 	const text = new DOMParser().parseFromString(message, 'text/html').body.textContent || ''
 	return text.replace(/^\w+Error: /, '').trim()
+}
+
+export function itemCount(count) {
+	return count === 1 ? __('1 item') : __('{0} items', [count])
 }

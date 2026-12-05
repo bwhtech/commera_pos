@@ -5,6 +5,7 @@ import { __, useMethodRead } from '@commera/admin'
 import { errorText } from '../shared/format'
 import { animate } from '../shared/motion'
 import { PAY, TAP_HEIGHT } from '../shared/sizes'
+import DetailRow from './DetailRow.vue'
 
 const props = defineProps({
 	result: { type: Object, required: true },
@@ -75,18 +76,9 @@ function print() {
 				</span>
 			</div>
 			<dl class="flex flex-col gap-2 text-base max-md:order-3 max-md:gap-1">
-				<div class="flex justify-between gap-3">
-					<dt class="text-ink-gray-6">{{ __('Bill total') }}</dt>
-					<dd class="tabular-nums text-ink-gray-9">{{ formatMoney(result.grand_total) }}</dd>
-				</div>
-				<div class="flex justify-between gap-3">
-					<dt class="text-ink-gray-6">{{ __('Received') }}</dt>
-					<dd class="tabular-nums text-ink-gray-9">{{ formatMoney(result.paid_amount) }}</dd>
-				</div>
-				<div class="flex justify-between gap-3">
-					<dt class="text-ink-gray-6">{{ __('Invoice') }}</dt>
-					<dd class="truncate tabular-nums text-ink-gray-9">{{ result.sales_invoice }}</dd>
-				</div>
+				<DetailRow :label="__('Bill total')">{{ formatMoney(result.grand_total) }}</DetailRow>
+				<DetailRow :label="__('Received')">{{ formatMoney(result.paid_amount) }}</DetailRow>
+				<DetailRow :label="__('Invoice')">{{ result.sales_invoice }}</DetailRow>
 			</dl>
 			<div class="mt-auto flex flex-col gap-2 max-md:order-4 max-md:shrink-0">
 				<Button

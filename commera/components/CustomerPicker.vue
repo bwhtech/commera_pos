@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { Button, Dialog, FormControl, Skeleton, TextInput } from 'frappe-ui'
 import { __, useMethodAction, useMethodRead } from '@commera/admin'
+import { CATALOG_API } from '../shared/api'
 import { TAP_HEIGHT } from '../shared/sizes'
 
 const props = defineProps({
@@ -11,7 +12,6 @@ const props = defineProps({
 const open = defineModel('open', { type: Boolean, default: false })
 const emit = defineEmits(['pick'])
 
-const CATALOG_API = 'commera_pos.api.catalog.'
 const searchRequest = useMethodRead(`${CATALOG_API}search_customers`, { immediate: false })
 const createRequest = useMethodAction(`${CATALOG_API}create_customer`)
 

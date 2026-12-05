@@ -7,6 +7,7 @@ import { useAmountEntry, useKeypadKeys } from '../shared/keypad'
 import AmountRow from './AmountRow.vue'
 import Keypad from './Keypad.vue'
 import { PAY } from '../shared/sizes'
+import SummaryBox from './SummaryBox.vue'
 
 const props = defineProps({
 	paymentModes: { type: Array, default: () => [] },
@@ -55,7 +56,6 @@ useKeypadKeys(() => open.value && !openRequest.loading, { press: entry.press, en
 	<Dialog v-model:open="open" :title="__('Open shift')" size="2xl" :dismissible="!openRequest.loading">
 		<div class="grid gap-6 max-md:gap-4 md:grid-cols-[1fr_16rem]">
 			<div class="flex min-w-0 flex-col gap-3">
-				<p class="text-base text-ink-gray-6">{{ __('Cash in the drawer') }}</p>
 				<AmountRow
 					v-for="mode in cashModes"
 					:key="mode.mode_of_payment"
@@ -64,12 +64,11 @@ useKeypadKeys(() => open.value && !openRequest.loading, { press: entry.press, en
 					:selected="entry.selected.value === mode.mode_of_payment"
 					@select="entry.select(mode.mode_of_payment)"
 				/>
-				<div class="mt-auto flex items-baseline justify-between gap-3 rounded-6 bg-surface-gray-2 px-4 py-3">
-					<span class="text-base text-ink-gray-6">{{ __('Opening cash') }}</span>
+				<SummaryBox class="mt-auto" :label="__('Opening cash')">
 					<span class="text-2xl font-semibold tabular-nums text-ink-gray-9">
 						{{ formatMoney(openingTotal) }}
 					</span>
-				</div>
+				</SummaryBox>
 			</div>
 			<div class="flex flex-col gap-3">
 				<Keypad @press="entry.press" />

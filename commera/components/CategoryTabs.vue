@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { Skeleton, TabButtons } from 'frappe-ui'
 import { __ } from '@commera/admin'
+import { TAB_HEIGHT } from '../shared/sizes'
 
 const props = defineProps({
 	itemGroups: { type: Array, default: () => [] },
@@ -24,7 +25,8 @@ const options = computed(() => [
 			v-model="category"
 			:options="options"
 			size="md"
-			class="[&_[data-slot=tab-button]]:items-center [@media(pointer:coarse)]:[&_[data-slot=tab-button]]:h-11"
+			class="[&_[data-slot=tab-button]]:items-center"
+			:class="TAB_HEIGHT"
 		/>
 	</div>
 </template>

@@ -6,6 +6,7 @@ import { errorText } from '../shared/format'
 import { roundMoney, useAmountEntry, useKeypadKeys } from '../shared/keypad'
 import Keypad from './Keypad.vue'
 import { PAY } from '../shared/sizes'
+import SummaryBox from './SummaryBox.vue'
 
 const props = defineProps({
 	paymentModes: { type: Array, default: () => [] },
@@ -139,14 +140,14 @@ useKeypadKeys(() => open.value && !closeRequest.loading, { press: entry.press, e
 							{{ formatDifference(row.difference) }}
 						</span>
 					</button>
-					<div class="mt-auto flex items-baseline justify-between gap-3 rounded-6 bg-surface-gray-2 px-4 py-3">
-						<span class="text-base text-ink-gray-6">
-							{{ summary.invoice_count === 1 ? __('1 bill') : __('{0} bills', [summary.invoice_count]) }}
-						</span>
+					<SummaryBox
+						class="mt-auto"
+						:label="summary.invoice_count === 1 ? __('1 bill') : __('{0} bills', [summary.invoice_count])"
+					>
 						<span class="text-2xl font-semibold tabular-nums text-ink-gray-9">
 							{{ formatMoney(summary.grand_total) }}
 						</span>
-					</div>
+					</SummaryBox>
 				</template>
 			</div>
 			<div class="flex shrink-0 flex-col gap-3">
