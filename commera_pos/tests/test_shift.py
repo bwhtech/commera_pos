@@ -61,7 +61,9 @@ class TestShift(IntegrationTestCase):
 			],
 		)
 
-		closed = shift.close_shift([{"mode_of_payment": "Cash", "amount": 1700}])
+		with self.assertRaisesRegex(frappe.ValidationError, "Count the cash"):
+			shift.close_shift([{"mode_of_payment": self.counter.upi, "amount": 300}])
+		closed = shift.close_shift([{"mode_of_payment": "Cash", "amount": 1700.004}])
 
 		closing_entry = frappe.get_doc("POS Closing Entry", closed["pos_closing_entry"])
 		self.assertEqual(closing_entry.docstatus, 1)

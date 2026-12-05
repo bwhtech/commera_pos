@@ -52,12 +52,14 @@ def close_shift(counted: list | str | None = None) -> dict:
 	frappe.has_permission("POS Closing Entry", "submit", throw=True)
 	shift = get_required_shift(pos_profile)
 	counted_amounts = get_amounts_by_mode(counted, pos_profile)
+	validate_cash_counted(counted_amounts, pos_profile)
 	summary = get_summary(shift, pos_profile)
+	precision = frappe.get_precision("POS Closing Entry Detail", "difference", currency=pos_profile.currency)
 
 	closing_entry = make_closing_entry_from_opening(shift)
 	closing_entry.set("payment_reconciliation", [])
 	for row in summary["rows"]:
-		closing_amount = counted_amounts.get(row["mode_of_payment"], row["expected"])
+		closing_amount = flt(counted_amounts.get(row["mode_of_payment"], row["expected"]), precision)
 		closing_entry.append(
 			"payment_reconciliation",
 			{
@@ -65,7 +67,7 @@ def close_shift(counted: list | str | None = None) -> dict:
 				"opening_amount": row["opening"],
 				"expected_amount": row["expected"],
 				"closing_amount": closing_amount,
-				"difference": flt(closing_amount - row["expected"]),
+				"difference": flt(closing_amount - row["expected"], precision),
 			},
 		)
 	closing_entry.insert()
@@ -88,6 +90,22 @@ def get_required_shift(pos_profile):
 	if not shift:
 		frappe.throw(_("No shift is open at this counter."), title=_("No open shift"))
 	return shift
+
+
+def validate_cash_counted(counted_amounts: dict[str, float], pos_profile):
+	cash_modes = frappe.get_all(
+		"Mode of Payment",
+		filters={"name": ["in", [row.mode_of_payment for row in pos_profile.payments]], "type": "Cash"},
+		pluck="name",
+	)
+	uncounted_modes = [
+		mode_of_payment for mode_of_payment in cash_modes if mode_of_payment not in counted_amounts
+	]
+	if uncounted_modes:
+		frappe.throw(
+			_("Count the cash in {0} before closing the shift.").format(", ".join(uncounted_modes)),
+			title=_("Cash not counted"),
+		)
 
 
 def get_amounts_by_mode(rows: list | str | None, pos_profile) -> dict[str, float]:
@@ -130,8 +148,19 @@ def get_summary(shift, pos_profile) -> dict:
 			for mode_of_payment in modes
 		],
 		"invoice_count": len(session["invoices"]),
-		"grand_total": flt(sum(flt(invoice.grand_total) for invoice in session["invoices"])),
+		"grand_total": get_bill_total([invoice.name for invoice in session["invoices"]]),
 	}
+
+
+def get_bill_total(sales_invoices: list[str]) -> float:
+	if not sales_invoices:
+		return 0.0
+	invoices = frappe.get_all(
+		"Sales Invoice",
+		filters={"name": ["in", sales_invoices]},
+		fields=["grand_total", "rounded_total"],
+	)
+	return flt(sum(flt(invoice.rounded_total) or flt(invoice.grand_total) for invoice in invoices))
 
 
 def format_shift(shift) -> dict:

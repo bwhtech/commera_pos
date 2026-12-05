@@ -33,16 +33,17 @@
 	}
 </style>
 
-{%- macro money(value) -%}{{ frappe.utils.fmt_money(value or 0, precision=2) }}{%- endmacro -%}
+{%- macro money(value) -%}{{ frappe.utils.fmt_money(value or 0, precision=doc.precision("grand_total")) }}{%- endmacro -%}
 {%- macro quantity(value) -%}{{ ("%.3f" | format(value or 0)).rstrip("0").rstrip(".") }}{%- endmacro -%}
 
-{%- set totals = namespace(list_amount=0, has_mrp=false) -%}
+{%- set totals = namespace(list_amount=0, item_amount=0, has_mrp=false) -%}
 {%- for item in doc.items -%}
 	{%- set totals.list_amount = totals.list_amount + ([item.price_list_rate or 0, item.rate or 0] | max) * item.qty -%}
+	{%- set totals.item_amount = totals.item_amount + (item.amount or 0) -%}
 	{%- if (item.price_list_rate or 0) > (item.rate or 0) -%}{%- set totals.has_mrp = true -%}{%- endif -%}
 {%- endfor -%}
 {%- set bill_amount = doc.rounded_total or doc.grand_total -%}
-{%- set you_saved = totals.list_amount - doc.net_total -%}
+{%- set you_saved = totals.list_amount - totals.item_amount -%}
 {%- set company = frappe.get_cached_doc("Company", doc.company) -%}
 {%- set tax_id = doc.get("company_gstin") or company.tax_id -%}
 
