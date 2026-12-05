@@ -1,0 +1,206 @@
+import io
+import wave
+from unittest.mock import patch
+
+import frappe
+from frappe.tests import IntegrationTestCase
+from frappe.utils import random_string
+from frappe.utils.password import set_encrypted_password
+from werkzeug.test import EnvironBuilder
+
+from commera_pos.api import shift, voice
+from commera_pos.context import SETTINGS_DOCTYPE
+from commera_pos.install import SPOKEN_NAMES_FIELD
+from commera_pos.tests.test_bill import add_counter, add_stock_item
+from commera_pos.tests.test_catalog import add_item_price, add_uom
+from commera_pos.voice import speech
+from commera_pos.voice.catalog import clear_voice_catalog, get_voice_catalog
+
+PREFIX = f"TVOI{random_string(4).upper()}"
+SUGAR_NAMES = "चीनी\nशक्कर\ncheeni"
+KG_UOM = "Kg"
+BAG_UOM = "Bag"
+TRANSCRIPT = "2 किलो चीनी, 1 बोरी शक्कर, 1 किलो तोर दाल"
+
+
+class FakeResponse:
+	def __init__(self, status_code: int, body: dict):
+		self.status_code = status_code
+		self.body = body
+		self.text = frappe.as_json(body)
+
+	def json(self):
+		return self.body
+
+
+class TestVoice(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		cls.counter = add_counter(PREFIX)
+		for item_code in frappe.get_all(
+			"Item", filters={SPOKEN_NAMES_FIELD: ["like", "%चीनी%"]}, pluck="name"
+		):
+			frappe.db.set_value("Item", item_code, "disabled", 1)
+		for uom_name, whole_number in ((KG_UOM, 0), (BAG_UOM, 1)):
+			if not frappe.db.exists("UOM", uom_name):
+				add_uom(uom_name, whole_number)
+		cls.sugar = add_stock_item(
+			f"{PREFIX}-SUGAR",
+			f"{PREFIX} Loose Sugar",
+			"All Item Groups",
+			KG_UOM,
+			[(BAG_UOM, 50)],
+		)
+		frappe.db.set_value("Item", cls.sugar, SPOKEN_NAMES_FIELD, SUGAR_NAMES)
+		add_item_price(cls.counter.price_list, cls.sugar, KG_UOM, 60)
+		add_item_price(cls.counter.price_list, cls.sugar, BAG_UOM, 2900)
+		frappe.db.set_single_value(SETTINGS_DOCTYPE, "enable_voice_billing", 1)
+		frappe.set_user(cls.counter.cashier)
+		shift.open_shift([{"mode_of_payment": "Cash", "amount": 0}])
+		frappe.set_user("Administrator")
+
+	@classmethod
+	def tearDownClass(cls):
+		frappe.set_user("Administrator")
+		super().tearDownClass()
+		frappe.clear_document_cache(SETTINGS_DOCTYPE, SETTINGS_DOCTYPE)
+		clear_voice_catalog()
+
+	def setUp(self):
+		clear_voice_catalog()
+		set_encrypted_password(SETTINGS_DOCTYPE, SETTINGS_DOCTYPE, "test-key", "sarvam_api_key")
+		frappe.clear_document_cache(SETTINGS_DOCTYPE, SETTINGS_DOCTYPE)
+		frappe.set_user(self.counter.cashier)
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.local.request = None
+
+	def test_spoken_names_reach_the_lexicon(self):
+		catalog = get_voice_catalog(self.counter.price_list)
+		[sugar] = [item for item in catalog["lexicon"]["items"] if item["item_code"] == self.sugar]
+		self.assertTrue({"चीनी", "शक्कर", "cheeni"} <= {form["text"] for form in sugar["spoken_forms"]})
+		self.assertEqual(sugar["uom_rates"], {KG_UOM: 60, BAG_UOM: 2900})
+		self.assertIn("चीनी", catalog["keyterms"])
+		self.assertLessEqual(len(catalog["keyterms"]), speech.MAX_KEYTERMS)
+
+	def test_typed_order_prices_kilo_and_bag_from_the_price_list(self):
+		result = voice.parse_order_text("2 किलो चीनी, 1 बोरी शक्कर")
+
+		self.assertIsNone(result["voice_log"])
+		self.assertEqual(
+			[(line["item_code"], line["uom"], line["qty"], line["rate"]) for line in result["lines"]],
+			[(self.sugar, KG_UOM, 2, 60), (self.sugar, BAG_UOM, 1, 2900)],
+		)
+		self.assertFalse(any(line["amber"] for line in result["lines"]))
+
+	def test_spoken_rate_is_returned_and_flagged_not_charged_without_rate_change(self):
+		frappe.db.set_value("POS Profile", self.counter.pos_profile, "allow_rate_change", 0)
+		frappe.clear_document_cache("POS Profile", self.counter.pos_profile)
+		[line] = voice.parse_order_text("1 किलो चीनी 70 रुपये किलो")["lines"]
+
+		self.assertEqual((line["rate"], line["spoken_rate"]), (60, 70))
+		self.assertTrue(line["amber"])
+		self.assertEqual(line["reasons"], ["Spoken rate ₹70 differs from list ₹60"])
+
+	def test_read_order_transcribes_logs_and_returns_the_contract(self):
+		self.set_audio_request(seconds=3)
+		with patch.object(
+			speech.requests,
+			"post",
+			return_value=FakeResponse(200, {"transcript": TRANSCRIPT, "request_id": "r-1"}),
+		) as post:
+			result = voice.read_order(recorded_seconds=4.2)
+
+		sent = post.call_args.kwargs
+		self.assertEqual(sent["headers"], {"api-subscription-key": "test-key"})
+		self.assertEqual(sent["data"]["model"], speech.SARVAM_MODEL)
+		self.assertIn("चीनी", frappe.parse_json(sent["data"]["keyterms"]))
+		self.assertEqual(result["transcript"], TRANSCRIPT)
+		kilo, bag, pick = result["lines"]
+		self.assertEqual(
+			(kilo["item_code"], kilo["uom"], kilo["qty"], kilo["rate"]), (self.sugar, KG_UOM, 2, 60)
+		)
+		self.assertEqual(
+			(bag["item_code"], bag["uom"], bag["qty"], bag["rate"]), (self.sugar, BAG_UOM, 1, 2900)
+		)
+		self.assertEqual(
+			set(kilo),
+			{
+				"item_code",
+				"item_name",
+				"uom",
+				"qty",
+				"rate",
+				"spoken_rate",
+				"amber",
+				"reasons",
+				"heard",
+				"suggestions",
+			},
+		)
+		self.assertIsNone(pick["item_code"])
+		self.assertIsNone(pick["rate"])
+		self.assertTrue(pick["amber"])
+		self.assertEqual(pick["reasons"], ["Heard 'दाल' — more than one item fits, pick one"])
+
+		voice_log = frappe.get_doc(voice.VOICE_LOG_DOCTYPE, result["voice_log"])
+		self.assertEqual(voice_log.user, self.counter.cashier)
+		self.assertEqual(voice_log.pos_profile, self.counter.pos_profile)
+		self.assertEqual((voice_log.recorded_seconds, voice_log.sent_seconds), (4.2, 3))
+		self.assertAlmostEqual(voice_log.cost_inr, 3 / 60 * speech.SARVAM_INR_PER_MINUTE, places=4)
+		self.assertEqual(voice_log.request_id, "r-1")
+		self.assertEqual(frappe.parse_json(voice_log.lines), result["lines"])
+		self.assertTrue(frappe.db.get_value("File", {"file_url": voice_log.audio}, "is_private"))
+
+	def test_disabled_voice_or_missing_key_throws_before_any_call(self):
+		self.set_audio_request(seconds=1)
+		with patch.object(speech.requests, "post") as post:
+			frappe.db.set_single_value(SETTINGS_DOCTYPE, "enable_voice_billing", 0)
+			frappe.clear_document_cache(SETTINGS_DOCTYPE, SETTINGS_DOCTYPE)
+			with self.assertRaisesRegex(frappe.ValidationError, "Voice billing is off"):
+				voice.read_order()
+			with self.assertRaisesRegex(frappe.ValidationError, "Voice billing is off"):
+				voice.parse_order_text("1 किलो चीनी")
+
+			frappe.db.set_single_value(SETTINGS_DOCTYPE, "enable_voice_billing", 1)
+			frappe.db.delete("__Auth", {"doctype": SETTINGS_DOCTYPE, "fieldname": "sarvam_api_key"})
+			frappe.clear_document_cache(SETTINGS_DOCTYPE, SETTINGS_DOCTYPE)
+			with self.assertRaisesRegex(frappe.ValidationError, "Sarvam API key"):
+				voice.read_order()
+		post.assert_not_called()
+
+	def test_oversize_or_long_audio_is_rejected_without_a_call(self):
+		with patch.object(speech.requests, "post") as post:
+			with self.assertRaisesRegex(frappe.ValidationError, "larger than 5 MB"):
+				speech.transcribe(b"0" * (speech.MAX_AUDIO_BYTES + 1), "order.wav")
+			with self.assertRaisesRegex(frappe.ValidationError, "Keep an order under 30 seconds"):
+				speech.transcribe(make_wav(31), "order.wav")
+			with self.assertRaisesRegex(frappe.ValidationError, "WAV"):
+				speech.transcribe(b"not audio", "order.wav")
+		post.assert_not_called()
+
+	def test_service_error_is_a_clear_message(self):
+		with patch.object(speech.requests, "post", return_value=FakeResponse(500, {"error": "boom"})):
+			with self.assertRaisesRegex(speech.SpeechServiceError, r"returned an error \(500\)"):
+				speech.transcribe(make_wav(1), "order.wav")
+		with patch.object(speech.requests, "post", side_effect=speech.requests.ConnectionError("down")):
+			with self.assertRaisesRegex(speech.SpeechServiceError, "Could not reach"):
+				speech.transcribe(make_wav(1), "order.wav")
+
+	def set_audio_request(self, seconds: float):
+		builder = EnvironBuilder(
+			method="POST", data={"audio": (io.BytesIO(make_wav(seconds)), "order.wav", "audio/wav")}
+		)
+		frappe.local.request = builder.get_request()
+
+
+def make_wav(seconds: float) -> bytes:
+	buffer = io.BytesIO()
+	with wave.open(buffer, "wb") as recording:
+		recording.setnchannels(1)
+		recording.setsampwidth(2)
+		recording.setframerate(16000)
+		recording.writeframes(b"\x00\x00" * int(16000 * seconds))
+	return buffer.getvalue()

@@ -11,3 +11,13 @@ commera_plugin_title = "Commera POS"
 
 after_install = "commera_pos.install.after_install"
 after_migrate = "commera_pos.install.after_install"
+
+clear_voice_catalog = "commera_pos.voice.catalog.clear_voice_catalog"
+doc_events = {
+	"Item": {
+		"on_update": clear_voice_catalog,
+		"on_trash": clear_voice_catalog,
+		"after_rename": clear_voice_catalog,
+	},
+	"Item Price": {"on_update": clear_voice_catalog, "on_trash": clear_voice_catalog},
+}
