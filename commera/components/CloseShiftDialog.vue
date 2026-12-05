@@ -13,6 +13,7 @@ import SummaryBox from './SummaryBox.vue'
 const props = defineProps({
 	paymentModes: { type: Array, default: () => [] },
 	formatMoney: { type: Function, required: true },
+	unpaidBills: { type: Number, default: 0 },
 })
 const open = defineModel('open', { type: Boolean, default: false })
 const emit = defineEmits(['closed'])
@@ -24,6 +25,7 @@ const summaryRequest = useMethodRead('commera_pos.api.shift.get_shift_summary', 
 const closeRequest = useMethodAction('commera_pos.api.shift.close_shift', { quiet: true })
 const entry = useAmountEntry()
 const closeError = ref('')
+const confirmingUnpaid = ref(false)
 
 const summary = computed(() => summaryRequest.data)
 const cashModeNames = computed(
@@ -49,6 +51,7 @@ const blockReason = computed(() => {
 watch(open, async (isOpen) => {
 	if (!isOpen) return
 	closeError.value = ''
+	confirmingUnpaid.value = false
 	entry.clear()
 	try {
 		await summaryRequest.submit()
@@ -65,6 +68,10 @@ watch(open, async (isOpen) => {
 
 async function closeShift() {
 	if (blockReason.value || closeRequest.loading || !summary.value) return
+	if (props.unpaidBills && !confirmingUnpaid.value) {
+		confirmingUnpaid.value = true
+		return
+	}
 	closeError.value = ''
 	try {
 		await closeRequest.submit({
@@ -132,12 +139,21 @@ useKeypadKeys(() => open.value && !closeRequest.loading, { press: entry.press, e
 			<Keypad @press="entry.press" />
 			<ErrorMessage v-if="closeError" :message="closeError" />
 			<p v-else-if="blockReason" class="text-center text-base text-ink-gray-6">{{ blockReason }}</p>
+			<p
+				v-if="unpaidBills"
+				class="flex items-center gap-2 rounded-6 bg-surface-amber-2 px-3 py-2 text-base text-ink-amber-8"
+				role="alert"
+			>
+				<span class="lucide-triangle-alert size-4 shrink-0" aria-hidden="true" />
+				{{ unpaidBills === 1 ? __('1 unpaid bill stays open') : __('{0} unpaid bills stay open', [unpaidBills]) }}
+			</p>
 			<Button
 				size="lg"
 				variant="solid"
 				class="mt-auto w-full"
 				:class="KEYPAD_KEY"
-				:label="__('Close shift')"
+				:theme="confirmingUnpaid ? 'red' : 'gray'"
+				:label="confirmingUnpaid ? __('Close anyway') : __('Close shift')"
 				:disabled="Boolean(blockReason) || !summary"
 				:loading="closeRequest.loading"
 				@click="closeShift"

@@ -254,6 +254,7 @@ const cartEvents = {
 	reload: reloadBill,
 }
 
+watch(closeShiftOpen, (isOpen) => isOpen && held.heldRequest.reload())
 watch(
 	() => bill.name,
 	(name, previousName) => {
@@ -425,6 +426,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 			v-model:open="closeShiftOpen"
 			:payment-modes="paymentModes"
 			:format-money="formatMoney"
+			:unpaid-bills="held.heldBills.value.length + (bill.lines.length ? 1 : 0)"
 			@closed="shiftClosed"
 		/>
 	</div>
