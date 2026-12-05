@@ -10,7 +10,7 @@ import { useCartActions } from '../shared/cartActions'
 import { createMoneyFormatter, errorText, saveProblemText } from '../shared/format'
 import { useHeldBills } from '../shared/heldBills'
 import { useKeyReader } from '../shared/keys'
-import { useCompact, usePhone } from '../shared/layout'
+import { useCompact, useContainedOverscroll, usePhone } from '../shared/layout'
 import { useProductSearch } from '../shared/productSearch'
 import { useShift } from '../shared/shift'
 import { useToastPlacement } from '../shared/toastPlacement'
@@ -141,6 +141,7 @@ function closeTopLayer() {
 
 useBackHistory({ depth: layerDepth, closeTop: closeTopLayer })
 useToastPlacement()
+useContainedOverscroll()
 
 function sheetClosed() {
 	if (paymentResult.value) startNewSale()
