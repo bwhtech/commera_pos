@@ -10,6 +10,7 @@ defineProps({
 	products: { type: Array, default: () => [] },
 	total: { type: Number, default: 0 },
 	loading: { type: Boolean, default: false },
+	loadingMore: { type: Boolean, default: false },
 	formatMoney: { type: Function, required: true },
 	flashedItem: { type: String, default: null },
 	emptyTitle: { type: String, default: '' },
@@ -77,7 +78,7 @@ const controlSize = useControlSize()
 					:size="controlSize"
 					:class="HIT_AREA"
 					:label="__('Load more ({0} of {1})', [products.length, total])"
-					:loading="loading"
+					:loading="loadingMore"
 					@click="$emit('load-more')"
 				/>
 			</div>

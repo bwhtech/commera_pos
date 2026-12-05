@@ -63,7 +63,7 @@ defineExpose({
 				v-model="catalog.search.value"
 				class="max-sm:px-3 max-sm:py-1.5"
 				:scanning="cameraScanning"
-								@submit="emit('submit', $event)"
+				@submit="emit('submit', $event)"
 				@camera="cameraScanning = !cameraScanning"
 			>
 				<Button
@@ -116,6 +116,7 @@ defineExpose({
 				:products="catalog.products.value"
 				:total="catalog.productsRequest.data?.total ?? 0"
 				:loading="catalog.productsRequest.loading"
+				:loading-more="catalog.moreRequest.loading"
 				:failed="Boolean(catalog.productsRequest.error)"
 				:format-money="formatMoney"
 				:flashed-item="flashedItem"
@@ -123,7 +124,7 @@ defineExpose({
 				@select="emit('select', $event)"
 				@hold="emit('hold', $event)"
 				@load-more="catalog.loadMore"
-				@retry="catalog.productsRequest.reload()"
+				@retry="catalog.reload()"
 			/>
 		</div>
 	</div>

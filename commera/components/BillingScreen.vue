@@ -223,7 +223,7 @@ function retryContext() {
 	contextRequest.reload()
 	shiftRequest.reload()
 	held.heldRequest.reload()
-	catalog.productsRequest.reload()
+	catalog.reload()
 }
 
 function openCommera() {
