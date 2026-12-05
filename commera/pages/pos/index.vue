@@ -6,7 +6,9 @@ export const plugin = { label: 'Point of Sale', icon: 'shopping-cart', order: 1 
 import { __, usePage } from '@commera/admin'
 import BillingScreen from '../../components/BillingScreen.vue'
 
-usePage().setTitle(__('Point of Sale'))
+const pageHeader = usePage()
+pageHeader.setTitle(__('Point of Sale'))
+pageHeader.setBreadcrumbs([])
 </script>
 
 <template>

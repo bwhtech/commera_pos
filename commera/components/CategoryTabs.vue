@@ -1,11 +1,12 @@
 <script setup>
 import { computed } from 'vue'
-import { TabButtons } from 'frappe-ui'
+import { Skeleton, TabButtons } from 'frappe-ui'
 import { __ } from '@commera/admin'
 
 const props = defineProps({
 	itemGroups: { type: Array, default: () => [] },
 	hasFavorites: { type: Boolean, default: false },
+	loading: { type: Boolean, default: false },
 })
 const category = defineModel({ type: String, default: 'all' })
 
@@ -17,7 +18,8 @@ const options = computed(() => [
 </script>
 
 <template>
-	<div class="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
+	<Skeleton v-if="loading" class="h-8 w-96 max-w-full rounded-4 [@media(pointer:coarse)]:h-[2.875rem]" />
+	<div v-else class="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
 		<TabButtons
 			v-model="category"
 			:options="options"

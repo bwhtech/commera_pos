@@ -10,8 +10,10 @@ defineProps({
 	loading: { type: Boolean, default: false },
 	formatMoney: { type: Function, required: true },
 	flashedItem: { type: String, default: null },
+	emptyTitle: { type: String, default: '' },
+	failed: { type: Boolean, default: false },
 })
-defineEmits(['select', 'hold', 'load-more'])
+defineEmits(['select', 'hold', 'load-more', 'retry'])
 </script>
 
 <template>
@@ -24,9 +26,17 @@ defineEmits(['select', 'hold', 'load-more'])
 		</div>
 
 		<EmptyState
+			v-else-if="failed && !products.length"
+			icon="lucide-cloud-off"
+			:title="__('Products could not load')"
+		>
+			<Button :class="TAP_HEIGHT" :label="__('Retry')" @click="$emit('retry')" />
+		</EmptyState>
+
+		<EmptyState
 			v-else-if="!products.length"
 			icon="lucide-package-search"
-			:title="__('No products found')"
+			:title="emptyTitle || __('No products found')"
 		/>
 
 		<template v-else>

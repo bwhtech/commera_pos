@@ -29,9 +29,9 @@ const CATALOG_API = 'commera_pos.api.catalog.'
 const PAGE_LENGTH = 40
 const { navigate, toast } = usePlugin()
 
-const contextRequest = useMethodRead(`${CATALOG_API}get_pos_context`)
-const shiftRequest = useMethodRead('commera_pos.api.shift.get_shift')
-const heldRequest = useMethodRead('commera_pos.api.bill.get_held_bills')
+const contextRequest = useMethodRead(`${CATALOG_API}get_pos_context`, { quiet: true })
+const shiftRequest = useMethodRead('commera_pos.api.shift.get_shift', { quiet: true })
+const heldRequest = useMethodRead('commera_pos.api.bill.get_held_bills', { quiet: true })
 const discardRequest = useMethodAction('commera_pos.api.bill.discard_bill')
 const barcodeRequest = useMethodRead(`${CATALOG_API}get_product_by_barcode`, { immediate: false, quiet: true })
 const productLookup = useMethodRead(`${CATALOG_API}get_products`, { immediate: false })
@@ -48,6 +48,7 @@ const productsRequest = useMethodRead(`${CATALOG_API}get_products`, {
 		page_length: pageLength.value,
 	}),
 	refetch: true,
+	quiet: true,
 })
 watch([search, category], () => (pageLength.value = PAGE_LENGTH))
 
@@ -73,11 +74,18 @@ const { flashedKey: flashedLine, flash: flashLine } = useFlash()
 const { flashedKey: flashedItem, flash: flashItem } = useFlash()
 
 const posContext = computed(() => contextRequest.data)
-const formatMoney = computed(() => createMoneyFormatter(posContext.value?.currency))
+const formatMoney = computed(() => createMoneyFormatter(posContext.value?.currency, posContext.value?.number_format))
 const products = computed(() => productsRequest.data?.products ?? [])
+const contextFailed = computed(() => Boolean(contextRequest.error) && !posContext.value)
 const shiftMissing = computed(() => shiftRequest.data === null && !shiftRequest.loading && !shiftRequest.error)
 const shiftOutdated = computed(() => Boolean(shiftRequest.data?.is_outdated))
 const paymentModes = computed(() => posContext.value?.payment_modes ?? [])
+const emptyProductsTitle = computed(() => {
+	if (search.value.trim()) return __('No products match “{0}”', [search.value.trim()])
+	if (category.value === 'favorites') return __('No favorites yet')
+	const group = posContext.value?.item_groups?.find((itemGroup) => itemGroup.name === category.value)
+	return group ? __('No products in {0}', [group.label]) : __('No products yet')
+})
 const heldBills = computed(() => (heldRequest.data ?? []).filter((heldBill) => heldBill.name !== bill.name))
 const billLoadFailed = ref(false)
 const holding = ref(false)
@@ -324,6 +332,13 @@ async function saveForPayment() {
 	return (await save()) ? bill.name : null
 }
 
+function retryContext() {
+	contextRequest.reload()
+	shiftRequest.reload()
+	heldRequest.reload()
+	productsRequest.reload()
+}
+
 function startNewSale() {
 	heldRequest.reload()
 	if (props.billName) return navigate('pos')
@@ -404,7 +419,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 		class="-mb-32 flex h-[calc(100dvh-5.5rem)] min-h-[32rem] gap-4 max-lg:flex-col max-lg:gap-3 max-sm:h-[calc(100dvh-8rem-env(safe-area-inset-bottom,0px))] max-sm:min-h-0 sm:max-lg:pb-[env(safe-area-inset-bottom,0px)]"
 	>
 		<EmptyState
-			v-if="shiftMissing"
+			v-if="contextFailed"
+			class="m-auto"
+			icon="lucide-store"
+			:title="errorText(contextRequest.error) || __('The POS could not load')"
+		>
+			<Button size="lg" variant="solid" :label="__('Retry')" @click="retryContext" />
+		</EmptyState>
+
+		<EmptyState
+			v-else-if="shiftMissing"
 			class="m-auto"
 			icon="lucide-lock"
 			:title="__('Open a shift to start selling')"
@@ -445,16 +469,20 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 					v-model="category"
 					:item-groups="posContext?.item_groups ?? []"
 					:has-favorites="Boolean(posContext?.favorites_item_group)"
+					:loading="!posContext && contextRequest.loading"
 				/>
 				<ProductGrid
 					:products="products"
 					:total="productsRequest.data?.total ?? 0"
 					:loading="productsRequest.loading"
+					:failed="Boolean(productsRequest.error)"
 					:format-money="formatMoney"
 					:flashed-item="flashedItem"
+					:empty-title="emptyProductsTitle"
 					@select="selectProduct"
 					@hold="holdProduct"
 					@load-more="pageLength += PAGE_LENGTH"
+					@retry="productsRequest.reload()"
 				/>
 			</div>
 
@@ -478,10 +506,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 						{{ bill.lines.length }}
 					</span>
 					<span class="flex min-w-0 flex-col">
-						<span class="truncate text-sm text-ink-gray-5">
-							{{ bill.lines.length === 1 ? __('1 item') : __('{0} items', [bill.lines.length]) }}
+						<span
+							class="truncate text-sm"
+							:class="saveState === 'error' ? 'text-ink-red-4' : 'text-ink-gray-5'"
+						>
+							{{
+								saveState === 'error'
+									? __('Not saved')
+									: bill.lines.length === 1
+										? __('1 item')
+										: __('{0} items', [bill.lines.length])
+							}}
 						</span>
-						<span class="truncate text-lg font-semibold tabular-nums text-ink-gray-9">
+						<span class="whitespace-nowrap text-lg font-semibold tabular-nums text-ink-gray-9">
 							{{ formatMoney(payableTotal) }}
 						</span>
 					</span>
@@ -490,7 +527,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 				<Button
 					size="lg"
 					variant="solid"
-					class="px-8 text-lg"
+					class="px-6 text-lg"
 					:class="PAY"
 					:label="__('Pay')"
 					:disabled="!bill.lines.length"

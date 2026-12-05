@@ -26,3 +26,7 @@ The hooks in `apps/commera/commera/hooks.py:325-532` for Quotation, Sales Order 
 - `refuse_cart_quotation_invoice` blocks only "Shopping Cart" quotations.
 
 `test_pay_completes_order_moves_stock_and_gives_change` checks that paying a bill adds no Email Queue rows.
+
+## Plugin breadcrumbs outlive their page
+
+`clear()` in `apps/commera/dashboard/src/components/PluginPageFrame.vue:24` is never called, so breadcrumbs set by `pos/<bill>` stay in the header after the route goes back to `pos`. The new-bill page sets empty breadcrumbs itself.
