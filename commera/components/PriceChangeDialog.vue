@@ -34,12 +34,12 @@ function reset() {
 <template>
 	<Dialog v-model:open="open" :title="__('Change price')" size="sm">
 		<form v-if="line" class="flex flex-col gap-4" @submit.prevent="apply">
-			<p class="text-base text-ink-gray-7">
-				{{ line.item_name }} · {{ line.uom }}
-				<span class="block text-sm text-ink-gray-5">
-					{{ __('List price {0}. This changes the price on this bill only.', [formatMoney(line.price_list_rate)]) }}
+			<div class="flex items-baseline justify-between gap-3 text-base">
+				<span class="truncate text-ink-gray-9">{{ line.item_name }} · {{ line.uom }}</span>
+				<span class="shrink-0 tabular-nums text-ink-gray-6">
+					{{ __('List price {0}', [formatMoney(line.price_list_rate)]) }}
 				</span>
-			</p>
+			</div>
 			<FormControl
 				v-model="rate"
 				type="number"

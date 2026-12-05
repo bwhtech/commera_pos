@@ -98,7 +98,6 @@ const saveLabel = computed(
 				>
 					<span class="lucide-scan-barcode size-8 text-ink-gray-4" aria-hidden="true" />
 					<span class="text-base font-medium text-ink-gray-7">{{ __('No items yet') }}</span>
-					<span class="text-sm text-ink-gray-5">{{ __('Tap a product or scan a barcode.') }}</span>
 				</li>
 			</ul>
 		</ContextMenu>

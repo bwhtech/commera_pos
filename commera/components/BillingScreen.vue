@@ -331,7 +331,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 				>
 					<span class="lucide-triangle-alert size-5 shrink-0 text-ink-amber-8" aria-hidden="true" />
 					<span class="flex-1 text-base font-medium text-ink-amber-8">
-						{{ __('This shift is from an earlier day. Close it and open a new one to take payment.') }}
+						{{ __('This shift is from an earlier day') }}
 					</span>
 					<Button size="lg" variant="solid" :label="__('Close shift')" @click="closeShiftOpen = true" />
 				</div>

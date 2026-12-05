@@ -59,7 +59,7 @@ const stockLabel = computed(() =>
 <template>
 	<button
 		type="button"
-		class="group relative block aspect-square w-full touch-manipulation select-none overflow-hidden rounded-lg border p-0 text-left transition-[transform,box-shadow,border-color] duration-200 ease-out [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4 disabled:cursor-not-allowed disabled:opacity-40"
+		class="group relative block aspect-square w-full touch-manipulation select-none overflow-hidden rounded-6 border p-0 text-left transition-[transform,box-shadow,border-color] duration-200 ease-out [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4 disabled:cursor-not-allowed disabled:opacity-40"
 		:class="
 			flashed
 				? 'z-10 scale-[1.03] border-outline-gray-9 ring-2 ring-outline-gray-9'
@@ -94,19 +94,19 @@ const stockLabel = computed(() =>
 		<div class="absolute inset-x-0 top-0 flex items-start gap-1 p-1.5">
 			<div class="flex min-w-0 flex-1 flex-col items-start gap-1">
 				<span
-					class="max-w-full truncate rounded-md border border-outline-gray-2/60 bg-surface-base/85 px-1.5 py-1 text-xs font-medium leading-tight text-ink-gray-9 backdrop-blur-sm"
+					class="max-w-full truncate rounded-4 border border-outline-gray-2/60 bg-surface-base/85 px-1.5 py-1 text-xs font-medium leading-tight text-ink-gray-9 backdrop-blur-sm"
 				>
 					{{ product.item_name }}
 				</span>
 				<span
 					v-if="hasUnits"
-					class="rounded-md border border-outline-gray-2/60 bg-surface-base/85 px-1.5 py-0.5 text-xs font-medium leading-tight text-ink-gray-7 backdrop-blur-sm"
+					class="rounded-4 border border-outline-gray-2/60 bg-surface-base/85 px-1.5 py-0.5 text-xs font-medium leading-tight text-ink-gray-7 backdrop-blur-sm"
 				>
 					{{ __('{0} units', [product.uoms.length]) }}
 				</span>
 			</div>
 			<span
-				class="shrink-0 rounded-md border border-outline-gray-2/60 bg-surface-base/85 px-1.5 py-1 text-xs font-medium leading-tight tabular-nums text-ink-gray-9 backdrop-blur-sm"
+				class="shrink-0 rounded-4 border border-outline-gray-2/60 bg-surface-base/85 px-1.5 py-1 text-xs font-medium leading-tight tabular-nums text-ink-gray-9 backdrop-blur-sm"
 			>
 				{{ price }}
 			</span>
@@ -125,7 +125,7 @@ const stockLabel = computed(() =>
 
 		<span
 			v-if="!outOfStock"
-			class="absolute bottom-2 right-2 flex size-7 items-center justify-center rounded-lg border border-outline-gray-2/70 bg-surface-base/60 text-ink-gray-9 backdrop-blur-sm transition-[transform,opacity] duration-200 ease-out [@media(hover:hover)]:scale-90 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:scale-100 [@media(hover:hover)]:group-hover:opacity-100"
+			class="absolute bottom-2 right-2 flex size-7 items-center justify-center rounded-6 border border-outline-gray-2/70 bg-surface-base/60 text-ink-gray-9 backdrop-blur-sm transition-[transform,opacity] duration-200 ease-out [@media(hover:hover)]:scale-90 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:scale-100 [@media(hover:hover)]:group-hover:opacity-100"
 			aria-hidden="true"
 		>
 			<span class="lucide-plus size-3.5" />
