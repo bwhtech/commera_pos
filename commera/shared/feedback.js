@@ -1,7 +1,10 @@
-import { onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, reactive, ref } from 'vue'
 
 const TONES = { success: { frequency: 1320, duration: 0.08 }, error: { frequency: 220, duration: 0.25 } }
 let audioContext = null
+
+// Module scope: a new bill remounts the billing screen, and scanning must stay on across it.
+export const cameraScanning = ref(false)
 
 export function beep(kind = 'success') {
 	try {
@@ -33,19 +36,29 @@ export function useFlash(duration = 700) {
 }
 
 const UNIT_KEY_PREFIX = 'commera_pos:unit:'
+const rememberedUnits = reactive(readRememberedUnits())
 
-export function getRememberedUnit(itemCode) {
+function readRememberedUnits() {
 	try {
-		return localStorage.getItem(UNIT_KEY_PREFIX + itemCode)
+		return Object.fromEntries(
+			Object.keys(localStorage)
+				.filter((key) => key.startsWith(UNIT_KEY_PREFIX))
+				.map((key) => [key.slice(UNIT_KEY_PREFIX.length), localStorage.getItem(key)])
+		)
 	} catch {
-		return null
+		return {}
 	}
 }
 
+export function getRememberedUnit(itemCode) {
+	return rememberedUnits[itemCode] ?? null
+}
+
 export function rememberUnit(itemCode, uom) {
+	rememberedUnits[itemCode] = uom
 	try {
 		localStorage.setItem(UNIT_KEY_PREFIX + itemCode, uom)
 	} catch {
-		// Private mode or blocked storage: the picker just won't preselect next time.
+		// Private mode or blocked storage: the unit is remembered until the page reloads.
 	}
 }

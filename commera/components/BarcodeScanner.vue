@@ -1,24 +1,59 @@
+<script>
+const RESCAN_DELAY = 2000
+const ADDED_VISIBLE = 1600
+
+// Module scope so the lock survives the remount when a new bill gets its own route.
+let lastBarcode = ''
+let lastScanAt = -Infinity
+</script>
+
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
-import { Dialog, ErrorMessage } from 'frappe-ui'
+import { onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { Button, ErrorMessage } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { Html5Qrcode } from 'html5-qrcode'
+import { HIT_AREA, useControlSize } from '../shared/sizes'
 
-const open = defineModel('open', { type: Boolean, default: false })
-const emit = defineEmits(['scan'])
+const props = defineProps({
+	scan: { type: Function, required: true },
+	paused: { type: Boolean, default: false },
+})
+const emit = defineEmits(['close'])
+const controlSize = useControlSize()
 const readerId = `pos-barcode-reader-${useId()}`
 const cameraError = ref('')
-let scanner = null
-let handled = false
+const addedText = ref('')
+const pageVisible = ref(document.visibilityState === 'visible')
+let camera = null
+let cameraTask = Promise.resolve()
+let scanning = false
 let unmounted = false
+let addedTimer = null
 
-async function startScanner() {
-	const starting = new Html5Qrcode(readerId)
-	scanner = starting
+function shouldRun() {
+	return !unmounted && !props.paused && pageVisible.value
+}
+
+// Start and stop are queued so a quick pause/resume never overlaps two camera sessions.
+function syncCamera() {
+	cameraTask = cameraTask.then(applyCameraState)
+	return cameraTask
+}
+
+async function applyCameraState() {
+	if (shouldRun() && !camera) await startCamera()
+	else if (!shouldRun() && camera) await stopCamera()
+}
+
+async function startCamera() {
+	const starting = new Html5Qrcode(readerId, { verbose: false })
+	camera = starting
+	cameraError.value = ''
 	try {
-		await starting.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 260, height: 140 } }, readBarcode)
-		if (unmounted || handled) await stopCamera(starting)
+		await starting.start({ facingMode: 'environment' }, { fps: 10 }, readBarcode)
 	} catch {
+		camera = null
+		clearReader(starting)
 		if (unmounted) return
 		cameraError.value = window.isSecureContext
 			? __('The camera could not be started. Allow camera access and try again.')
@@ -26,45 +61,89 @@ async function startScanner() {
 	}
 }
 
-async function readBarcode(barcode) {
-	if (handled) return
-	handled = true
-	await stopScanner()
-	open.value = false
-	emit('scan', barcode)
+async function stopCamera() {
+	const running = camera
+	camera = null
+	if (running.isScanning) await running.stop().catch(() => null)
+	clearReader(running)
 }
 
-async function stopScanner() {
-	if (scanner) await stopCamera(scanner)
-}
-
-async function stopCamera(camera) {
-	if (scanner === camera) scanner = null
+function clearReader(reader) {
 	try {
-		if (camera.isScanning) await camera.stop()
-		camera.clear()
+		reader.clear()
 	} catch {
 		return
 	}
 }
 
-// The dialog body mounts in a portal after this component, so the reader element appears a frame later.
-onMounted(async () => {
-	await nextTick()
-	await new Promise((resolve) => requestAnimationFrame(resolve))
-	if (!unmounted) await startScanner()
+async function readBarcode(text) {
+	const barcode = text.trim()
+	const now = performance.now()
+	if (!barcode || scanning || !camera) return
+	if (barcode === lastBarcode && now - lastScanAt < RESCAN_DELAY) return
+	lastBarcode = barcode
+	lastScanAt = now
+	scanning = true
+	try {
+		const product = await props.scan(barcode)
+		if (product && !unmounted) showAdded(product.item_name)
+	} finally {
+		scanning = false
+	}
+}
+
+function showAdded(itemName) {
+	clearTimeout(addedTimer)
+	addedText.value = `${itemName} +1`
+	addedTimer = setTimeout(() => (addedText.value = ''), ADDED_VISIBLE)
+}
+
+function readVisibility() {
+	pageVisible.value = document.visibilityState === 'visible'
+}
+
+watch([() => props.paused, pageVisible], syncCamera)
+onMounted(() => {
+	document.addEventListener('visibilitychange', readVisibility)
+	syncCamera()
 })
 onBeforeUnmount(() => {
 	unmounted = true
-	stopScanner()
+	clearTimeout(addedTimer)
+	document.removeEventListener('visibilitychange', readVisibility)
+	syncCamera()
 })
 </script>
 
 <template>
-	<Dialog v-model:open="open" :title="__('Scan barcode')" size="md">
-		<div class="flex flex-col gap-3">
-			<div :id="readerId" class="min-h-48 overflow-hidden rounded-5 bg-surface-gray-2" />
-			<ErrorMessage v-if="cameraError" :message="cameraError" />
+	<div
+		v-show="!paused"
+		class="relative h-[120px] shrink-0 overflow-hidden rounded-6 bg-surface-gray-2 sm:h-40"
+		role="region"
+		:aria-label="__('Camera scanner')"
+	>
+		<div
+			:id="readerId"
+			class="h-full [&_video]:!h-full [&_video]:!w-full [&_video]:!object-cover"
+		/>
+		<div v-if="cameraError" class="absolute inset-0 flex items-center bg-surface-base p-3 pe-12">
+			<ErrorMessage :message="cameraError" />
 		</div>
-	</Dialog>
+		<Button
+			class="absolute end-2 top-2 rounded-full bg-surface-base/80"
+			:class="HIT_AREA"
+			variant="ghost"
+			:size="controlSize"
+			icon="lucide-x"
+			:aria-label="__('Close camera')"
+			@click="emit('close')"
+		/>
+		<div
+			v-if="addedText"
+			class="absolute start-2 top-2 max-w-[calc(100%-4rem)] truncate rounded-4 bg-surface-base/90 px-2 py-1 text-sm font-medium text-ink-gray-9"
+			role="status"
+		>
+			{{ addedText }}
+		</div>
+	</div>
 </template>
