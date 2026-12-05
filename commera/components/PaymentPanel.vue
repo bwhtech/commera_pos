@@ -9,7 +9,6 @@ import { HIT_AREA, KEYPAD_KEY, useControlSize } from '../shared/sizes'
 import AmountRow from './AmountRow.vue'
 import Keypad from './Keypad.vue'
 import ReceiptView from './ReceiptView.vue'
-import SummaryBox from './SummaryBox.vue'
 
 const props = defineProps({
 	total: { type: Number, required: true },
@@ -173,9 +172,10 @@ useKeypadKeys(() => props.active && !paying.value, {
 	<ReceiptView v-if="result" :result="result" :format-money="formatMoney" @new-sale="emit('new-sale')" />
 
 	<div v-else class="flex flex-col gap-3">
-		<SummaryBox :label="__('Total')" class="py-2">
+		<div class="flex items-baseline justify-between gap-3 px-1">
+			<span class="text-base text-ink-gray-6">{{ __('Total') }}</span>
 			<span class="text-2xl font-semibold tabular-nums text-ink-gray-9">{{ formatMoney(required) }}</span>
-		</SummaryBox>
+		</div>
 
 		<div class="flex flex-col gap-2" role="group" :aria-label="__('Payment modes')">
 			<AmountRow
