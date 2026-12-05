@@ -15,9 +15,14 @@ export function lineKey(itemCode, uom) {
 	return `${itemCode}::${uom}`
 }
 
+function newClientKey() {
+	return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`
+}
+
 function emptyBill() {
 	return {
 		name: null,
+		client_key: newClientKey(),
 		customer: null,
 		customer_name: '',
 		is_walk_in: true,
@@ -185,6 +190,7 @@ function createBillStore() {
 		try {
 			const response = await saveRequest.submit({
 				name: bill.name,
+				client_key: bill.name ? null : bill.client_key,
 				customer: bill.customer,
 				coupon_code: bill.coupon_code,
 				modified: bill.modified,
@@ -258,7 +264,10 @@ function createBillStore() {
 
 	async function attachRoute(name) {
 		if (!name) {
-			if (routed) reset()
+			if (routed) {
+				await save()
+				reset()
+			}
 			return true
 		}
 		if (bill.name === name && !routed) {

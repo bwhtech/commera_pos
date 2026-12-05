@@ -3,7 +3,7 @@ from erpnext.stock.doctype.stock_entry.stock_entry_utils import make_stock_entry
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt, random_string
 
-from commera_pos.api import bill, shift
+from commera_pos.api import bill, catalog, shift
 from commera_pos.context import SETTINGS_DOCTYPE, get_pos_profile
 from commera_pos.install import POS_CASHIER_ROLE, after_install
 from commera_pos.tests.test_catalog import (
@@ -73,6 +73,40 @@ class TestBill(IntegrationTestCase):
 		self.assertEqual(updated["customer"], self.counter.regular_customer)
 		self.assertFalse(updated["is_walk_in"])
 		self.assertEqual(bill.get_bill(created["name"])["grand_total"], 240)
+
+	def test_switching_customers_drops_the_previous_customers_contact(self):
+		first = bill.save_bill(
+			customer=add_customer_with_phone(f"{PREFIX} First", "9811100001"), lines=self.rice_lines()
+		)
+		second_customer = add_customer_with_phone(f"{PREFIX} Second", "9811100002")
+		switched = bill.save_bill(
+			name=first["name"], customer=second_customer, lines=self.rice_lines(), modified=first["modified"]
+		)
+
+		self.assertEqual(switched["customer"], second_customer)
+		contact = frappe.db.get_value("Quotation", first["name"], "contact_person")
+		self.assertEqual(
+			frappe.db.get_value("Dynamic Link", {"parent": contact, "link_doctype": "Customer"}, "link_name"),
+			second_customer,
+		)
+
+	def test_rapid_saves_of_one_new_bill_create_one_quotation(self):
+		client_key = random_string(12)
+		kg_line = {"item_code": self.rice, "uom": self.counter.kg, "qty": 1, "rate": None}
+		saves = [bill.save_bill(client_key=client_key, lines=[{**kg_line, "qty": qty}]) for qty in (1, 2, 3)]
+
+		self.assertEqual(len({saved["name"] for saved in saves}), 1)
+		self.assertEqual([line["qty"] for line in saves[-1]["lines"]], [3])
+		other = bill.save_bill(client_key=random_string(12), lines=[kg_line])
+		self.assertNotEqual(other["name"], saves[0]["name"])
+
+	def test_a_paid_bill_is_not_reused_for_its_client_key(self):
+		client_key = random_string(12)
+		created = bill.save_bill(client_key=client_key, lines=self.rice_lines())
+		bill.pay_bill(created["name"], [{"mode_of_payment": "Cash", "amount": 755}])
+
+		next_bill = bill.save_bill(client_key=client_key, lines=self.rice_lines())
+		self.assertNotEqual(next_bill["name"], created["name"])
 
 	def test_emptied_bill_stays_held(self):
 		created = bill.save_bill(lines=self.rice_lines())
@@ -546,3 +580,7 @@ def add_sales_quotation(counter) -> str:
 
 def get_stock(item_code: str, warehouse: str) -> float:
 	return flt(frappe.db.get_value("Bin", {"item_code": item_code, "warehouse": warehouse}, "actual_qty"))
+
+
+def add_customer_with_phone(customer_name: str, mobile_no: str) -> str:
+	return catalog.create_customer(customer_name, mobile_no)["name"]

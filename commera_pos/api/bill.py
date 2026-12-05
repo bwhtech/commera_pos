@@ -13,6 +13,7 @@ from commera_pos.install import POS_ORDER_TYPE
 RECEIPT_PRINT_FORMAT = "Commera POS Receipt"
 POS_INVOICE_TYPE = "Sales Invoice"
 HELD_BILL_LIMIT = 100
+NEW_BILL_KEY_TTL = 24 * 60 * 60
 EMPTY_BILL_TOTAL_FIELDS = (
 	"total_qty",
 	"total",
@@ -31,6 +32,17 @@ EMPTY_BILL_TOTAL_FIELDS = (
 	"base_rounded_total",
 )
 
+PARTY_DETAIL_FIELDS = (
+	"contact_person",
+	"contact_display",
+	"contact_mobile",
+	"contact_email",
+	"customer_address",
+	"address_display",
+	"shipping_address_name",
+	"shipping_address",
+)
+
 
 @frappe.whitelist(methods=["POST"])
 def save_bill(
@@ -39,11 +51,15 @@ def save_bill(
 	lines: list | str | None = None,
 	coupon_code: str | None = None,
 	modified: str | None = None,
+	client_key: str | None = None,
 ) -> dict:
 	if cstr(coupon_code).strip():
 		frappe.throw(_("Discount codes cannot be used at the counter yet."))
 
 	pos_profile = get_pos_profile()
+	if not name and client_key:
+		name = get_bill_for_client_key(client_key)
+		modified = None
 	if name:
 		quotation = get_pos_quotation(name, pos_profile, "write")
 		validate_not_modified(quotation, modified)
@@ -56,6 +72,9 @@ def save_bill(
 		quotation.pos_profile = pos_profile.name
 
 	customer = get_bill_customer(customer, pos_profile)
+	if quotation.party_name and quotation.party_name != customer.name:
+		for fieldname in PARTY_DETAIL_FIELDS:
+			quotation.set(fieldname, None)
 	quotation.party_name = customer.name
 	quotation.customer_name = customer.customer_name
 	quotation.transaction_date = nowdate()
@@ -67,7 +86,22 @@ def save_bill(
 	quotation.ignore_pricing_rule = cint(pos_profile.ignore_pricing_rule)
 	set_bill_lines(quotation, get_line_rows(lines, pos_profile))
 	quotation.save()
+	if client_key:
+		frappe.cache.set_value(
+			get_client_key_cache_key(client_key), quotation.name, expires_in_sec=NEW_BILL_KEY_TTL
+		)
 	return format_bill(quotation, pos_profile)
+
+
+def get_client_key_cache_key(client_key: str) -> str:
+	return f"commera_pos:new_bill:{frappe.session.user}:{cstr(client_key)[:64]}"
+
+
+def get_bill_for_client_key(client_key: str) -> str | None:
+	name = frappe.cache.get_value(get_client_key_cache_key(client_key))
+	if name and frappe.db.exists("Quotation", {"name": name, "docstatus": 0, "order_type": POS_ORDER_TYPE}):
+		return name
+	return None
 
 
 @frappe.whitelist(methods=["GET"])
