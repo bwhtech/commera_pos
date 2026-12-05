@@ -3,14 +3,12 @@ export const plugin = { label: 'Point of Sale', icon: 'shopping-cart', order: 1 
 </script>
 
 <script setup>
-import { Alert } from 'frappe-ui'
-import { __ } from '@commera/admin'
+import { __, usePage } from '@commera/admin'
+import BillingScreen from '../../components/BillingScreen.vue'
+
+usePage().setTitle(__('Point of Sale'))
 </script>
 
 <template>
-	<Alert
-		:title="__('Point of Sale is coming soon')"
-		:description="__('Billing, held bills and shifts will open here.')"
-		theme="blue"
-	/>
+	<BillingScreen />
 </template>

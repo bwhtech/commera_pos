@@ -1,0 +1,73 @@
+<script setup>
+import { computed, ref, watch } from 'vue'
+import { Button, Dialog, FormControl } from 'frappe-ui'
+import { __ } from '@commera/admin'
+
+const props = defineProps({
+	line: { type: Object, default: null },
+	formatMoney: { type: Function, required: true },
+})
+const open = defineModel('open', { type: Boolean, default: false })
+const emit = defineEmits(['apply'])
+
+const rate = ref('')
+const rateNumber = computed(() => Number(rate.value))
+const isValid = computed(() => rate.value !== '' && Number.isFinite(rateNumber.value) && rateNumber.value >= 0)
+
+watch(open, (isOpen) => {
+	if (isOpen && props.line) rate.value = String(props.line.rate)
+})
+
+function apply() {
+	if (!isValid.value) return
+	const isListPrice = Math.abs(rateNumber.value - props.line.price_list_rate) < 0.0001
+	emit('apply', props.line, isListPrice ? null : rateNumber.value)
+	open.value = false
+}
+
+function reset() {
+	emit('apply', props.line, null)
+	open.value = false
+}
+</script>
+
+<template>
+	<Dialog v-model:open="open" :title="__('Change price')" size="sm">
+		<form v-if="line" class="flex flex-col gap-4" @submit.prevent="apply">
+			<p class="text-base text-ink-gray-7">
+				{{ line.item_name }} · {{ line.uom }}
+				<span class="block text-sm text-ink-gray-5">
+					{{ __('List price {0}. This changes the price on this bill only.', [formatMoney(line.price_list_rate)]) }}
+				</span>
+			</p>
+			<FormControl
+				v-model="rate"
+				type="number"
+				size="lg"
+				:label="__('Price per {0}', [line.uom])"
+				inputmode="decimal"
+				min="0"
+				step="0.01"
+				autofocus
+				:error="rate !== '' && !isValid ? __('Enter a price of 0 or more') : ''"
+			/>
+			<div class="flex gap-2">
+				<Button
+					size="lg"
+					class="h-11 flex-1"
+					:label="__('Use list price')"
+					:disabled="line.override_rate == null"
+					@click="reset"
+				/>
+				<Button
+					size="lg"
+					variant="solid"
+					class="h-11 flex-1"
+					type="submit"
+					:label="__('Apply')"
+					:disabled="!isValid"
+				/>
+			</div>
+		</form>
+	</Dialog>
+</template>

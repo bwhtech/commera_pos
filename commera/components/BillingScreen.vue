@@ -1,0 +1,354 @@
+<script setup>
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Button } from 'frappe-ui'
+import { EmptyState, __, useMethodAction, useMethodRead, usePlugin } from '@commera/admin'
+import { lineKey, useBill } from '../shared/bill'
+import { beep, getRememberedUnit, rememberUnit, useFlash } from '../shared/feedback'
+import { createMoneyFormatter, errorText } from '../shared/format'
+import { useHardwareScanner } from '../shared/scanner'
+import CartPanel from './CartPanel.vue'
+import CategoryTabs from './CategoryTabs.vue'
+import CustomerPicker from './CustomerPicker.vue'
+import HeldBillsSheet from './HeldBillsSheet.vue'
+import PriceChangeDialog from './PriceChangeDialog.vue'
+import ProductGrid from './ProductGrid.vue'
+import QuantityPad from './QuantityPad.vue'
+import SearchBar from './SearchBar.vue'
+import UnitPicker from './UnitPicker.vue'
+
+const BarcodeScanner = defineAsyncComponent(() => import('./BarcodeScanner.vue'))
+
+const props = defineProps({ billName: { type: String, default: null } })
+
+const CATALOG_API = 'commera_pos.api.catalog.'
+const PAGE_LENGTH = 40
+const { navigate, toast } = usePlugin()
+
+const contextRequest = useMethodRead(`${CATALOG_API}get_pos_context`)
+const shiftRequest = useMethodRead('commera_pos.api.shift.get_shift')
+const heldRequest = useMethodRead('commera_pos.api.bill.get_held_bills')
+const discardRequest = useMethodAction('commera_pos.api.bill.discard_bill')
+const barcodeRequest = useMethodRead(`${CATALOG_API}get_product_by_barcode`, { immediate: false, quiet: true })
+const productLookup = useMethodRead(`${CATALOG_API}get_products`, { immediate: false })
+
+const search = ref('')
+const category = ref('all')
+const pageLength = ref(PAGE_LENGTH)
+const productsRequest = useMethodRead(`${CATALOG_API}get_products`, {
+	params: () => ({
+		search: search.value,
+		item_group: ['all', 'favorites'].includes(category.value) ? null : category.value,
+		favorites: category.value === 'favorites' ? 1 : 0,
+		start: 0,
+		page_length: pageLength.value,
+	}),
+	refetch: true,
+})
+watch([search, category], () => (pageLength.value = PAGE_LENGTH))
+
+const {
+	bill,
+	saveState,
+	localSubtotal,
+	payableTotal,
+	addProduct,
+	setQty,
+	removeLine,
+	setRate,
+	setUnit,
+	setCustomer,
+	attachUnits,
+	findLine,
+	save,
+	load,
+	reset,
+} = useBill()
+const { flashedKey: flashedLine, flash: flashLine } = useFlash()
+const { flashedKey: flashedItem, flash: flashItem } = useFlash()
+
+const posContext = computed(() => contextRequest.data)
+const formatMoney = computed(() => createMoneyFormatter(posContext.value?.currency))
+const products = computed(() => productsRequest.data?.products ?? [])
+const shiftMissing = computed(() => shiftRequest.data === null && !shiftRequest.loading && !shiftRequest.error)
+const heldBills = computed(() => (heldRequest.data ?? []).filter((heldBill) => heldBill.name !== bill.name))
+const billLoadFailed = ref(false)
+const holding = ref(false)
+const discardingName = ref(null)
+
+const searchBar = ref(null)
+const unitPicker = ref({ open: false, product: null, lineKey: null })
+const quantityPad = ref({ open: false, lineKey: null })
+const priceDialog = ref({ open: false, lineKey: null })
+const customerOpen = ref(false)
+const heldOpen = ref(false)
+const cameraOpen = ref(false)
+const anyDialogOpen = computed(
+	() =>
+		unitPicker.value.open ||
+		quantityPad.value.open ||
+		priceDialog.value.open ||
+		customerOpen.value ||
+		heldOpen.value ||
+		cameraOpen.value
+)
+const unitPickerUnits = computed(() =>
+	unitPicker.value.product ? unitPicker.value.product.uoms : (findLine(unitPicker.value.lineKey)?.uoms ?? [])
+)
+const unitPickerSelected = computed(() =>
+	unitPicker.value.product
+		? getRememberedUnit(unitPicker.value.product.item_code)
+		: findLine(unitPicker.value.lineKey)?.uom
+)
+
+function addToBill(product, uom) {
+	const key = addProduct(product, uom)
+	flashLine(key)
+	flashItem(product.item_code)
+}
+
+function selectProduct(product) {
+	if (product.uoms.length > 1) {
+		unitPicker.value = { open: true, product, lineKey: null }
+		return
+	}
+	addToBill(product, product.default_uom)
+}
+
+function pickUnit(uom) {
+	const { product, lineKey: key } = unitPicker.value
+	if (product) {
+		rememberUnit(product.item_code, uom)
+		return addToBill(product, uom)
+	}
+	const line = findLine(key)
+	setUnit(key, uom)
+	flashLine(lineKey(line.item_code, uom))
+}
+
+async function scan(barcode, fallbackProduct = null) {
+	try {
+		const product = await barcodeRequest.submit({ barcode })
+		if (!product) throw barcodeRequest.error
+		if (product.stock_qty <= 0) {
+			beep('error')
+			toast.error(__('{0} is out of stock', [product.item_name]))
+			return
+		}
+		addToBill(product, product.scanned_uom || product.default_uom)
+		beep('success')
+	} catch (error) {
+		if (fallbackProduct) return selectProduct(fallbackProduct)
+		beep('error')
+		toast.error(errorText(error) || __('No item for barcode {0}', [barcode]))
+	}
+}
+
+async function submitSearch(text) {
+	if (!text) return
+	const onlyProduct = products.value.length === 1 ? products.value[0] : null
+	await scan(text, onlyProduct)
+	search.value = ''
+}
+
+async function withUnits(key) {
+	const line = findLine(key)
+	if (!line || line.uoms) return line
+	const response = await productLookup.submit({ search: line.item_code, page_length: 20 })
+	const product = response?.products?.find((candidate) => candidate.item_code === line.item_code)
+	if (product) attachUnits(line.item_code, product)
+	return findLine(key)
+}
+
+async function openLine(line) {
+	await withUnits(line.key)
+	quantityPad.value = { open: true, lineKey: line.key }
+}
+
+async function changeUnit(line) {
+	quantityPad.value.open = false
+	const withUnitList = await withUnits(line.key)
+	if (!withUnitList?.uoms || withUnitList.uoms.length < 2) {
+		toast.info(__('{0} is sold in one unit only', [line.item_name]))
+		return
+	}
+	unitPicker.value = { open: true, product: null, lineKey: line.key }
+}
+
+function changePrice(line) {
+	quantityPad.value.open = false
+	priceDialog.value = { open: true, lineKey: line.key }
+}
+
+function removeFromBill(line) {
+	quantityPad.value.open = false
+	removeLine(line.key)
+}
+
+function stepLine(line, delta) {
+	setQty(line.key, line.qty + delta)
+	flashLine(line.key)
+}
+
+async function hold() {
+	holding.value = true
+	const saved = await save()
+	holding.value = false
+	if (!saved) return
+	toast.success(__('Bill {0} held', [bill.name]))
+	heldRequest.reload()
+	if (props.billName) return navigate('pos')
+	reset()
+}
+
+async function openHeldBills() {
+	heldOpen.value = true
+	await heldRequest.reload()
+}
+
+async function resumeBill(name) {
+	if (!(await save())) return
+	heldOpen.value = false
+	navigate(`pos/${name}`)
+}
+
+async function discardBill(name) {
+	discardingName.value = name
+	try {
+		await discardRequest.submit({ name })
+		toast.success(__('Bill {0} discarded', [name]))
+	} catch {
+		// The request already toasts the server's message.
+	}
+	discardingName.value = null
+	await heldRequest.reload()
+}
+
+async function pay() {
+	if (!bill.lines.length || !(await save())) return
+	toast.info(__('Payment opens here in the next update. Bill {0} is saved.', [bill.name]))
+}
+
+function readShortcut(event) {
+	if (event.key === 'F4') {
+		event.preventDefault()
+		searchBar.value?.focus()
+	} else if (event.key === 'F9' && !anyDialogOpen.value) {
+		event.preventDefault()
+		pay()
+	}
+}
+
+useHardwareScanner(scan, () => !anyDialogOpen.value && !shiftMissing.value)
+onMounted(async () => {
+	window.addEventListener('keydown', readShortcut)
+	if (props.billName) billLoadFailed.value = !(await load(props.billName).catch(() => false))
+})
+onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
+</script>
+
+<template>
+	<div class="-mb-32 flex h-[calc(100dvh-5.5rem)] min-h-[32rem] gap-4">
+		<EmptyState
+			v-if="shiftMissing"
+			class="m-auto"
+			icon="lucide-lock"
+			:title="__('Open a shift to start selling')"
+			:description="__('Count the cash in the drawer and open a shift. Shift opening arrives in the next update.')"
+		>
+			<Button size="lg" variant="solid" :label="__('Open shift')" disabled />
+		</EmptyState>
+
+		<EmptyState
+			v-else-if="billLoadFailed"
+			class="m-auto"
+			icon="lucide-file-x"
+			:title="__('This bill could not be opened')"
+			:description="__('It may have been paid or discarded already.')"
+		>
+			<Button size="lg" variant="solid" :label="__('Start a new bill')" @click="navigate('pos')" />
+		</EmptyState>
+
+		<template v-else>
+			<div class="flex min-w-0 flex-1 flex-col gap-3">
+				<SearchBar ref="searchBar" v-model="search" @submit="submitSearch" @camera="cameraOpen = true" />
+				<CategoryTabs
+					v-model="category"
+					:item-groups="posContext?.item_groups ?? []"
+					:has-favorites="Boolean(posContext?.favorites_item_group)"
+				/>
+				<ProductGrid
+					:products="products"
+					:total="productsRequest.data?.total ?? 0"
+					:loading="productsRequest.loading"
+					:format-money="formatMoney"
+					:flashed-item="flashedItem"
+					@select="selectProduct"
+					@load-more="pageLength += PAGE_LENGTH"
+				/>
+			</div>
+
+			<CartPanel
+				class="w-[26rem] shrink-0"
+				:bill="bill"
+				:payable-total="payableTotal"
+				:local-subtotal="localSubtotal"
+				:save-state="saveState"
+				:held-count="heldBills.length"
+				:format-money="formatMoney"
+				:flashed-line="flashedLine"
+				:holding="holding"
+				@open-line="openLine"
+				@step-line="stepLine"
+				@change-unit="changeUnit"
+				@change-price="changePrice"
+				@remove-line="removeFromBill"
+				@customer="customerOpen = true"
+				@clear-customer="setCustomer(null)"
+				@hold="hold"
+				@held-bills="openHeldBills"
+				@pay="pay"
+				@retry-save="save"
+			/>
+		</template>
+
+		<UnitPicker
+			v-model:open="unitPicker.open"
+			:title="unitPicker.product?.item_name ?? findLine(unitPicker.lineKey)?.item_name"
+			:units="unitPickerUnits"
+			:selected="unitPickerSelected"
+			:format-money="formatMoney"
+			@pick="pickUnit"
+		/>
+		<QuantityPad
+			v-model:open="quantityPad.open"
+			:line="findLine(quantityPad.lineKey) ?? null"
+			:format-money="formatMoney"
+			@apply="(line, qty) => setQty(line.key, qty)"
+			@remove="removeFromBill"
+			@change-unit="changeUnit"
+			@change-price="changePrice"
+		/>
+		<PriceChangeDialog
+			v-model:open="priceDialog.open"
+			:line="findLine(priceDialog.lineKey) ?? null"
+			:format-money="formatMoney"
+			@apply="(line, rate) => setRate(line.key, rate)"
+		/>
+		<CustomerPicker
+			v-model:open="customerOpen"
+			:walk-in-name="posContext?.walk_in_customer_name ?? ''"
+			:selected="bill.is_walk_in ? null : bill.customer"
+			@pick="setCustomer"
+		/>
+		<HeldBillsSheet
+			v-model:open="heldOpen"
+			:bills="heldBills"
+			:loading="heldRequest.loading"
+			:discarding="discardingName"
+			:format-money="formatMoney"
+			@resume="resumeBill"
+			@discard="discardBill"
+		/>
+		<BarcodeScanner v-if="cameraOpen" v-model:open="cameraOpen" @scan="scan" />
+	</div>
+</template>
