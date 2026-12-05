@@ -92,6 +92,7 @@ async function create() {
 		<TextInput
 			ref="searchInput"
 			v-model="search"
+			class="[&_input::-webkit-search-cancel-button]:appearance-none"
 			:size="controlSize"
 			type="search"
 			:debounce="250"

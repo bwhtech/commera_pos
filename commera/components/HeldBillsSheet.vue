@@ -97,15 +97,15 @@ function heldAt(modified) {
 						class="h-auto min-h-14 min-w-0 flex-1 px-2 py-1.5"
 						@click="emit('resume', heldBill.name)"
 					>
-						<span class="flex w-full items-center gap-3 text-left">
-							<span class="flex min-w-0 flex-1 flex-col">
-								<span class="truncate">{{ heldBill.customer_name || __('Walk-in customer') }}</span>
-								<span class="truncate text-sm font-normal tabular-nums text-ink-gray-5">
-									{{ itemCount(heldBill.item_count) }} · {{ heldAt(heldBill.modified) }} · {{ heldBill.name }}
+						<span class="flex w-full min-w-0 flex-col gap-0.5 text-left">
+							<span class="flex items-center gap-3">
+								<span class="min-w-0 flex-1 truncate">{{ heldBill.customer_name || __('Walk-in customer') }}</span>
+								<span class="shrink-0 font-semibold tabular-nums text-ink-gray-9">
+									{{ formatMoney(heldBill.grand_total) }}
 								</span>
 							</span>
-							<span class="shrink-0 font-semibold tabular-nums text-ink-gray-9">
-								{{ formatMoney(heldBill.grand_total) }}
+							<span class="truncate text-xs font-normal tabular-nums text-ink-gray-5">
+								{{ heldBill.name }} · {{ itemCount(heldBill.item_count) }} · {{ heldAt(heldBill.modified) }}
 							</span>
 						</span>
 					</Button>

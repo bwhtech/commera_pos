@@ -41,7 +41,8 @@ const rows = computed(() =>
 )
 const blockReason = computed(() => {
 	const uncounted = rows.value.find((row) => row.counted === '')
-	return uncounted ? __('Count {0}', [uncounted.mode_of_payment]) : ''
+	if (!uncounted) return ''
+	return uncounted.isCash ? __('Count cash') : __('Count {0}', [uncounted.mode_of_payment])
 })
 
 watch(open, async (isOpen) => {
