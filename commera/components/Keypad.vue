@@ -2,7 +2,7 @@
 import { Button } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { KEYPAD_KEYS } from '../shared/keypad'
-import { KEY } from '../shared/sizes'
+import { KEYPAD_KEY } from '../shared/sizes'
 
 defineProps({ allowDecimals: { type: Boolean, default: true } })
 const emit = defineEmits(['press'])
@@ -10,16 +10,29 @@ const emit = defineEmits(['press'])
 
 <template>
 	<div class="grid grid-cols-3 gap-2">
-		<Button
-			v-for="key in KEYPAD_KEYS"
-			:key="key"
-			class="w-full"
-			:class="KEY"
-			:disabled="key === '.' && !allowDecimals"
-			:icon="key === 'backspace' ? 'lucide-delete' : undefined"
-			:label="key === 'backspace' ? undefined : key"
-			:aria-label="key === 'backspace' ? __('Delete') : key"
-			@click="emit('press', key)"
-		/>
+		<template v-for="key in KEYPAD_KEYS" :key="key">
+			<Button
+				v-if="key === 'backspace'"
+				variant="subtle"
+				size="lg"
+				class="w-full"
+				:class="KEYPAD_KEY"
+				icon="lucide-delete"
+				:aria-label="__('Delete')"
+				@click="emit('press', key)"
+			/>
+			<Button
+				v-else
+				variant="subtle"
+				size="lg"
+				class="w-full"
+				:class="KEYPAD_KEY"
+				:disabled="key === '.' && !allowDecimals"
+				:aria-label="key"
+				@click="emit('press', key)"
+			>
+				<span class="text-xl font-medium tabular-nums">{{ key }}</span>
+			</Button>
+		</template>
 	</div>
 </template>
