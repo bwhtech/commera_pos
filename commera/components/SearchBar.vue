@@ -1,22 +1,18 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { Button, KeyboardShortcut, TextInput } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { useMediaQuery } from '../shared/layout'
 import { HIT_AREA, useControlSize } from '../shared/sizes'
 
 const search = defineModel({ type: String, default: '' })
-const props = defineProps({
+defineProps({
 	scanning: { type: Boolean, default: false },
-	scope: { type: String, default: '' },
 })
 const emit = defineEmits(['submit', 'camera'])
 const input = ref(null)
 const hasKeyboardHint = useMediaQuery('(pointer: fine)')
 const controlSize = useControlSize()
-const placeholder = computed(() => {
-	return props.scope ? __('Search in {0}', [props.scope]) : __('Search or scan')
-})
 
 function focus() {
 	input.value?.inputElement?.focus()
@@ -48,7 +44,7 @@ defineExpose({ focus, clear })
 			type="search"
 			:size="controlSize"
 			:debounce="250"
-			:placeholder="placeholder"
+			:placeholder="__('Search or scan')"
 			enterkeyhint="search"
 			autocomplete="off"
 			@keydown.enter="submit"

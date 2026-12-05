@@ -63,8 +63,7 @@ defineExpose({
 				v-model="catalog.search.value"
 				class="max-sm:px-3 max-sm:py-1.5"
 				:scanning="cameraScanning"
-				:scope="phone ? catalog.categoryLabel.value : ''"
-				@submit="emit('submit', $event)"
+								@submit="emit('submit', $event)"
 				@camera="cameraScanning = !cameraScanning"
 			>
 				<Button
@@ -87,6 +86,18 @@ defineExpose({
 					</template>
 				</Button>
 			</SearchBar>
+			<div v-if="phone && catalog.categoryLabel.value && !catalog.search.value.trim()" class="flex px-3 pb-1.5">
+				<Button
+					variant="subtle"
+					:size="controlSize"
+					:class="HIT_AREA"
+					icon-right="lucide-x"
+					:aria-label="__('Showing {0}, show all', [catalog.categoryLabel.value])"
+					@click="catalog.category.value = 'all'"
+				>
+					{{ catalog.categoryLabel.value }}
+				</Button>
+			</div>
 			<BarcodeScanner
 				v-if="cameraScanning"
 				class="max-sm:mx-3 max-sm:mb-2"

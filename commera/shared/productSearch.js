@@ -5,7 +5,7 @@ import { categoryOptions } from './product'
 
 const PAGE_LENGTH = 40
 
-export function useProductSearch(posContext) {
+export function useProductSearch(posContext, searchesAll) {
 	const search = ref('')
 	const searchedText = ref(null)
 	const category = ref('all')
@@ -34,10 +34,11 @@ export function useProductSearch(posContext) {
 	})
 
 	function productParams(text, length) {
+		const scope = text.trim() && searchesAll.value ? 'all' : category.value
 		return {
 			search: text,
-			item_group: ['all', 'favorites'].includes(category.value) ? null : category.value,
-			favorites: category.value === 'favorites' ? 1 : 0,
+			item_group: ['all', 'favorites'].includes(scope) ? null : scope,
+			favorites: scope === 'favorites' ? 1 : 0,
 			start: 0,
 			page_length: length,
 		}

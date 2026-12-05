@@ -29,11 +29,11 @@ const { navigate: navigateTo, toast } = usePlugin()
 const contextRequest = useMethodRead(`${CATALOG_API}get_pos_context`, { quiet: true })
 
 const posContext = computed(() => contextRequest.data)
-const catalog = useProductSearch(posContext)
 const { bill, saveState, online, loading: billLoading, localSubtotal, payableTotal, save, load, attachRoute, reset } =
 	useBill()
 const compact = useCompact()
 const phone = usePhone()
+const catalog = useProductSearch(posContext, phone)
 const paymentResult = ref(null)
 const views = useBillViews({ compact, findLine: useBill().findLine, paymentResult })
 const { navigation, cartOpen, view } = views
