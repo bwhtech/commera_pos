@@ -10,6 +10,7 @@ const INITIALS_TONES = [
 	'bg-surface-cyan-3 text-ink-cyan-7',
 ]
 const LOW_STOCK = 5
+const LATIN = /\p{Script=Latin}/u
 const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
 
 function firstGraphemes(word, count) {
@@ -22,7 +23,10 @@ export function productInitials(name) {
 	const words = name.split(/\s+/).filter((word) => /^\p{L}/u.test(word))
 	if (!words.length) return firstGraphemes(name.trim(), 1)
 	if (words.length === 1) return firstGraphemes(words[0], 2).toUpperCase()
-	return (firstGraphemes(words[0], 1) + firstGraphemes(words[words.length - 1], 1)).toUpperCase()
+	const first = firstGraphemes(words[0], 1)
+	const last = firstGraphemes(words[words.length - 1], 1)
+	if (LATIN.test(first) !== LATIN.test(last)) return first.toUpperCase()
+	return (first + last).toUpperCase()
 }
 
 export function initialsTone(name) {

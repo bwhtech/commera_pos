@@ -36,7 +36,7 @@ const controlSize = useControlSize()
 							:aria-label="__('Back')"
 							@click="emit('back')"
 						/>
-						<h2 class="min-w-0 flex-1 truncate text-lg font-semibold text-ink-gray-9">{{ title }}</h2>
+						<h2 class="min-w-0 flex-1 text-lg font-semibold leading-tight text-ink-gray-9 [overflow-wrap:anywhere]">{{ title }}</h2>
 					</header>
 					<slot />
 				</div>

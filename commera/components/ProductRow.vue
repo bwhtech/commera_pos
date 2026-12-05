@@ -27,7 +27,9 @@ const showImage = computed(() => Boolean(props.product.image) && !imageFailed.va
 const unit = computed(() => displayUnitOf(props.product))
 const price = computed(() => props.formatMoney(unit.value.rate))
 const detail = computed(() =>
-	__('per {0} · {1} {2} in stock', [unit.value.uom, formatQty(props.product.stock_qty), props.product.stock_uom]),
+	unit.value.uom === props.product.stock_uom
+		? __('per {0} · {1} in stock', [unit.value.uom, formatQty(props.product.stock_qty)])
+		: __('per {0} · {1} {2} in stock', [unit.value.uom, formatQty(props.product.stock_qty), props.product.stock_uom])
 )
 </script>
 
@@ -65,11 +67,13 @@ const detail = computed(() =>
 				</span>
 			</span>
 			<span class="flex min-w-0 flex-1 flex-col">
-				<span class="truncate text-base font-medium text-ink-gray-9">{{ product.item_name }}</span>
+				<span class="text-base font-medium leading-snug text-ink-gray-9 [overflow-wrap:anywhere]">
+					{{ product.item_name }}
+				</span>
 				<span v-if="outOfStock" class="truncate text-sm text-ink-red-4">{{ __('Out of stock') }}</span>
-				<span v-else class="truncate text-sm tabular-nums text-ink-gray-5">{{ detail }}</span>
+				<span v-else class="line-clamp-2 text-sm tabular-nums text-ink-gray-5 [overflow-wrap:anywhere]">{{ detail }}</span>
 			</span>
-			<span class="shrink-0 text-base font-semibold tabular-nums text-ink-gray-9">{{ price }}</span>
+			<span class="shrink-0 whitespace-nowrap text-base font-semibold tabular-nums text-ink-gray-9">{{ price }}</span>
 		</button>
 		<Button
 			variant="subtle"
