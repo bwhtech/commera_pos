@@ -7,7 +7,7 @@ from frappe.utils import cint, cstr, flt
 from commera_pos.api.catalog import SELLABLE_ITEM_FILTERS, get_item_units_map, get_price_list
 from commera_pos.api.shift import get_required_shift
 from commera_pos.context import get_pos_profile, get_pos_settings
-from commera_pos.voice.catalog import get_voice_catalog
+from commera_pos.voice.catalog import get_voice_lexicon
 from commera_pos.voice.checks import MIN_QTY_BY_UOM, check_bill, max_plausible_qty, qty_problem
 from commera_pos.voice.parser import convert_quantity, parse_order, spoken_uom
 from commera_pos.voice.speech import SpeechServiceError, transcribe
@@ -32,7 +32,7 @@ def read_order(recorded_seconds: float | None = None) -> dict:
 	if not audio:
 		frappe.throw(_("Send the recording as an audio file named audio."), title=_("No audio"))
 	audio_bytes = audio.read()
-	catalog = get_voice_catalog(get_price_list(pos_profile))
+	catalog = get_voice_lexicon(get_price_list(pos_profile))
 
 	voice_log = frappe.new_doc(VOICE_LOG_DOCTYPE)
 	voice_log.user = frappe.session.user
@@ -66,7 +66,7 @@ def parse_order_text(text: str) -> dict:
 	text = cstr(text).strip()[:MAX_TEXT_LENGTH]
 	if not text:
 		frappe.throw(_("Type the order first."))
-	catalog = get_voice_catalog(get_price_list(pos_profile))
+	catalog = get_voice_lexicon(get_price_list(pos_profile))
 	return {"transcript": text, "voice_log": None, "lines": read_lines(text, catalog, pos_profile)}
 
 

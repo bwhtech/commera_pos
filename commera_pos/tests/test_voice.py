@@ -10,14 +10,13 @@ from werkzeug.test import EnvironBuilder
 
 from commera_pos.api import shift, voice
 from commera_pos.context import SETTINGS_DOCTYPE
-from commera_pos.install import SPOKEN_NAMES_FIELD
 from commera_pos.tests.test_bill import add_counter, add_stock_item
 from commera_pos.tests.test_catalog import add_item_price, add_uom
 from commera_pos.voice import speech
-from commera_pos.voice.catalog import clear_voice_catalog, get_voice_catalog
+from commera_pos.voice.catalog import ALIAS_DOCTYPE, clear_voice_catalog, get_voice_lexicon
 
 PREFIX = f"TVOI{random_string(4).upper()}"
-SUGAR_NAMES = "चीनी\nशक्कर\ncheeni"
+SUGAR_NAMES = ["चीनी", "शक्कर", "khaand"]
 KG_UOM = "Kg"
 BAG_UOM = "Bag"
 TRANSCRIPT = "2 किलो चीनी, 1 बोरी शक्कर, 1 किलो तोर दाल"
@@ -38,9 +37,7 @@ class TestVoice(IntegrationTestCase):
 	def setUpClass(cls):
 		super().setUpClass()
 		cls.counter = add_counter(PREFIX)
-		for item_code in frappe.get_all(
-			"Item", filters={SPOKEN_NAMES_FIELD: ["like", "%चीनी%"]}, pluck="name"
-		):
+		for item_code in frappe.get_all(ALIAS_DOCTYPE, pluck="item", distinct=True):
 			frappe.db.set_value("Item", item_code, "disabled", 1)
 		for uom_name, whole_number in ((KG_UOM, 0), (BAG_UOM, 1)):
 			if not frappe.db.exists("UOM", uom_name):
@@ -52,7 +49,13 @@ class TestVoice(IntegrationTestCase):
 			KG_UOM,
 			[(BAG_UOM, 50)],
 		)
-		frappe.db.set_value("Item", cls.sugar, SPOKEN_NAMES_FIELD, SUGAR_NAMES)
+		for alias in SUGAR_NAMES:
+			add_alias(cls.sugar, alias)
+		for dal in ("CHANA", "URAD"):
+			dal_item = add_stock_item(
+				f"{PREFIX}-{dal}", f"{PREFIX} {dal.title()}", "All Item Groups", KG_UOM, []
+			)
+			add_alias(dal_item, "दाल")
 		add_item_price(cls.counter.price_list, cls.sugar, KG_UOM, 60)
 		add_item_price(cls.counter.price_list, cls.sugar, BAG_UOM, 2900)
 		frappe.db.set_single_value(SETTINGS_DOCTYPE, "enable_voice_billing", 1)
@@ -77,13 +80,28 @@ class TestVoice(IntegrationTestCase):
 		frappe.set_user("Administrator")
 		frappe.local.request = None
 
-	def test_spoken_names_reach_the_lexicon(self):
-		catalog = get_voice_catalog(self.counter.price_list)
+	def test_aliases_reach_the_lexicon(self):
+		catalog = get_voice_lexicon(self.counter.price_list)
 		[sugar] = [item for item in catalog["lexicon"]["items"] if item["item_code"] == self.sugar]
-		self.assertTrue({"चीनी", "शक्कर", "cheeni"} <= {form["text"] for form in sugar["spoken_forms"]})
+		self.assertTrue(set(SUGAR_NAMES) <= {form["text"] for form in sugar["spoken_forms"]})
 		self.assertEqual(sugar["uom_rates"], {KG_UOM: 60, BAG_UOM: 2900})
-		self.assertIn("चीनी", catalog["keyterms"])
 		self.assertLessEqual(len(catalog["keyterms"]), speech.MAX_KEYTERMS)
+
+	def test_new_alias_is_heard_on_the_next_order(self):
+		frappe.set_user("Administrator")
+		toor = add_stock_item(f"{PREFIX}-TOOR", f"{PREFIX} Toor", "All Item Groups", KG_UOM, [])
+		add_item_price(self.counter.price_list, toor, KG_UOM, 150)
+		frappe.set_user(self.counter.cashier)
+		[before] = voice.parse_order_text("1 किलो arhar daal")["lines"]
+		self.assertNotEqual(before["item_code"], toor)
+
+		frappe.set_user("Administrator")
+		add_alias(toor, "अरहर दाल")
+		frappe.set_user(self.counter.cashier)
+		[after] = voice.parse_order_text("1 किलो arhar daal")["lines"]
+		self.assertEqual(
+			(after["item_code"], after["uom"], after["qty"], after["rate"]), (toor, KG_UOM, 1, 150)
+		)
 
 	def test_typed_order_prices_kilo_and_bag_from_the_price_list(self):
 		result = voice.parse_order_text("2 किलो चीनी, 1 बोरी शक्कर")
@@ -116,7 +134,10 @@ class TestVoice(IntegrationTestCase):
 		sent = post.call_args.kwargs
 		self.assertEqual(sent["headers"], {"api-subscription-key": "test-key"})
 		self.assertEqual(sent["data"]["model"], speech.SARVAM_MODEL)
-		self.assertIn("चीनी", frappe.parse_json(sent["data"]["keyterms"]))
+		self.assertEqual(
+			frappe.parse_json(sent["data"]["keyterms"]),
+			get_voice_lexicon(self.counter.price_list)["keyterms"],
+		)
 		self.assertEqual(result["transcript"], TRANSCRIPT)
 		kilo, bag, pick = result["lines"]
 		self.assertEqual(
@@ -194,6 +215,15 @@ class TestVoice(IntegrationTestCase):
 			method="POST", data={"audio": (io.BytesIO(make_wav(seconds)), "order.wav", "audio/wav")}
 		)
 		frappe.local.request = builder.get_request()
+
+
+def add_alias(item_code: str, alias_text: str, status: str = "Active") -> str:
+	alias = frappe.new_doc(ALIAS_DOCTYPE)
+	alias.item = item_code
+	alias.alias = alias_text
+	alias.status = status
+	alias.insert()
+	return alias.name
 
 
 def make_wav(seconds: float) -> bytes:

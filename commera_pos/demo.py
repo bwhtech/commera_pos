@@ -2,7 +2,8 @@ import frappe
 from frappe.utils import flt
 from frappe.utils.password import update_password
 
-from commera_pos.install import POS_CASHIER_ROLE, SPOKEN_NAMES_FIELD
+from commera_pos.commera_pos.doctype.commera_pos_item_alias.commera_pos_item_alias import add_imported_aliases
+from commera_pos.install import POS_CASHIER_ROLE
 
 COMPANY = "Lifestyle Demo"
 WAREHOUSE = "Stores - LSD"
@@ -231,9 +232,10 @@ KIRANA_ITEMS = [
 		"spoken_names": [
 			"चना दाल",
 			"चने की दाल",
+			"चणा दाल",
 			"दाल",
 			"chana dal",
-			"chana daal",
+			"chane ki dal",
 		],
 	},
 	{
@@ -444,11 +446,34 @@ KIRANA_ITEMS = [
 		"spoken_names": [
 			"उड़द",
 			"उड़द दाल",
+			"उड़द की दाल",
 			"सफेद उड़द",
 			"दाल",
 			"urad",
 			"urad dal",
 			"udad",
+		],
+	},
+	{
+		"item_code": "AS-Toor Dal Loose",
+		"item_name": "Toor Dal",
+		"stock_uom": "Kg",
+		"sales_uom": "Bag",
+		"uoms": {"Bag": 30},
+		"prices": {"Bag": 4497, "Kg": 149.9},
+		"image": None,
+		"spoken_names": [
+			"तुअर दाल",
+			"तूर दाल",
+			"अरहर दाल",
+			"तुअर",
+			"तूर",
+			"अरहर",
+			"दाल",
+			"arhar daal",
+			"toor dal",
+			"tuvar dal",
+			"tuvar",
 		],
 	},
 ]
@@ -737,6 +762,7 @@ def setup_kirana_demo():
 	add_kirana_uoms()
 	add_kirana_item_groups()
 	add_kirana_items()
+	add_kirana_aliases()
 	save_kirana_prices(price_list)
 	add_kirana_images()
 	retire_old_demo_items()
@@ -785,7 +811,7 @@ def add_kirana_items():
 		for item in frappe.get_all(
 			"Item",
 			filters={"name": ["in", kirana_codes]},
-			fields=["name", "item_name", "item_group", "stock_uom", "disabled", SPOKEN_NAMES_FIELD],
+			fields=["name", "item_name", "item_group", "stock_uom", "disabled"],
 		)
 	}
 	existing_units = {
@@ -808,7 +834,6 @@ def add_kirana_items():
 			"item_name": row["item_name"],
 			"item_group": get_kirana_item_group(row),
 			"disabled": 0,
-			SPOKEN_NAMES_FIELD: "\n".join(row["spoken_names"]),
 		}
 		if any(item.get(fieldname) != value for fieldname, value in item_values.items()):
 			frappe.db.set_value("Item", item.name, item_values)
@@ -833,11 +858,14 @@ def insert_kirana_item(row: dict):
 	item.stock_uom = row["stock_uom"]
 	item.sales_uom = row.get("sales_uom")
 	item.is_stock_item = 1
-	item.set(SPOKEN_NAMES_FIELD, "\n".join(row["spoken_names"]))
 	item.valuation_rate = flt(row["prices"][row["stock_uom"]]) * 0.7
 	for uom, factor in row["uoms"].items():
 		item.append("uoms", {"uom": uom, "conversion_factor": factor})
 	item.insert()
+
+
+def add_kirana_aliases():
+	add_imported_aliases({row["item_code"]: row["spoken_names"] for row in KIRANA_ITEMS})
 
 
 def save_kirana_prices(price_list: str):
