@@ -11,3 +11,4 @@ export function useControlSize() {
 	const coarse = useMediaQuery('(pointer: coarse)')
 	return computed(() => (coarse.value ? 'lg' : 'md'))
 }
+export const SHEET_BODY_MAX = 'max-h-[calc(90dvh-1.75rem)]'
