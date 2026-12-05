@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { BottomSheet, Button, Dialog, Skeleton } from 'frappe-ui'
 import { EmptyState, __, shortDate } from '@commera/admin'
-import { TAP_HEIGHT } from '../shared/sizes'
+import { TAP_HEIGHT, TAP_SQUARE } from '../shared/sizes'
 
 defineProps({
 	bills: { type: Array, default: () => [] },
@@ -26,11 +26,10 @@ function discard(name) {
 	emit('discard', name)
 }
 
-function timeOf(modified) {
-	return new Date(modified.replace(' ', 'T')).toLocaleTimeString(undefined, {
-		hour: 'numeric',
-		minute: '2-digit',
-	})
+function heldAt(modified) {
+	const date = new Date(modified.replace(' ', 'T'))
+	const time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+	return date.toDateString() === new Date().toDateString() ? time : `${shortDate(modified)} ${time}`
 }
 </script>
 
@@ -57,7 +56,7 @@ function timeOf(modified) {
 				<li
 					v-for="heldBill in bills"
 					:key="heldBill.name"
-					class="flex items-center gap-3 py-2 max-md:flex-col max-md:items-stretch max-md:gap-1"
+					class="flex items-center gap-3 py-2 max-md:gap-2"
 				>
 					<button
 						type="button"
@@ -69,17 +68,26 @@ function timeOf(modified) {
 								{{ heldBill.customer_name || __('Walk-in customer') }}
 							</span>
 							<span class="truncate text-sm tabular-nums text-ink-gray-5">
-								{{ heldBill.item_count === 1 ? __('1 item') : __('{0} items', [heldBill.item_count]) }} · {{ shortDate(heldBill.modified) }}
-								{{ timeOf(heldBill.modified) }} · {{ heldBill.name }}
+								{{ heldBill.item_count === 1 ? __('1 item') : __('{0} items', [heldBill.item_count]) }} ·
+								{{ heldAt(heldBill.modified) }} · {{ heldBill.name }}
 							</span>
 						</span>
-						<span class="text-base font-semibold tabular-nums text-ink-gray-9">
+						<span class="shrink-0 text-base font-semibold tabular-nums text-ink-gray-9">
 							{{ formatMoney(heldBill.grand_total) }}
 						</span>
 					</button>
 					<div class="flex shrink-0 gap-2">
 						<Button
-							class="max-md:flex-1"
+							v-if="asSheet && confirming !== heldBill.name"
+							variant="subtle"
+							:class="TAP_SQUARE"
+							icon="lucide-trash-2"
+							:aria-label="__('Discard')"
+							:loading="discarding === heldBill.name"
+							@click="discard(heldBill.name)"
+						/>
+						<Button
+							v-else
 							:class="TAP_HEIGHT"
 							:theme="confirming === heldBill.name ? 'red' : 'gray'"
 							:variant="confirming === heldBill.name ? 'solid' : 'subtle'"
@@ -89,8 +97,8 @@ function timeOf(modified) {
 							@click="discard(heldBill.name)"
 						/>
 						<Button
+							v-if="!asSheet"
 							variant="solid"
-							class="max-md:flex-1"
 							:class="TAP_HEIGHT"
 							:label="__('Resume')"
 							@click="emit('resume', heldBill.name)"

@@ -83,7 +83,7 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 				/>
 			</div>
 
-			<span class="w-20 shrink-0 text-right text-base font-semibold tabular-nums text-ink-gray-9">
+			<span class="min-w-20 shrink-0 text-right text-base font-semibold tabular-nums text-ink-gray-9">
 				{{ formatMoney(line.qty * line.rate) }}
 			</span>
 		</div>

@@ -74,7 +74,7 @@ async function create() {
 			<div class="flex gap-2">
 				<Button
 					class="flex-1"
-				:class="TAP_HEIGHT"
+					:class="TAP_HEIGHT"
 					icon-left="lucide-arrow-left"
 					:label="__('Back')"
 					@click="creating = false"
@@ -82,7 +82,7 @@ async function create() {
 				<Button
 					variant="solid"
 					class="flex-1"
-				:class="TAP_HEIGHT"
+					:class="TAP_HEIGHT"
 					type="submit"
 					:label="__('Create and select')"
 					:loading="createRequest.loading"
@@ -113,21 +113,27 @@ async function create() {
 						class="flex min-h-12 w-full items-center gap-3 rounded-4 px-3 text-left touch-manipulation active:bg-surface-gray-2"
 						@click="pick(null)"
 					>
-						<span class="lucide-store size-4 text-ink-gray-5" aria-hidden="true" />
-						<span class="flex-1 text-base text-ink-gray-9">{{ walkInName || __('Walk-in customer') }}</span>
-						<span v-if="!selected" class="lucide-check size-4 text-ink-gray-7" aria-hidden="true" />
+						<span class="lucide-store size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
+						<span class="min-w-0 flex-1 truncate text-base text-ink-gray-9">{{ walkInName || __('Walk-in customer') }}</span>
+						<span v-if="!selected" class="lucide-check size-4 shrink-0 text-ink-gray-7" aria-hidden="true" />
 					</button>
 				</li>
 				<template v-if="searchRequest.loading && !customers.length">
 					<li v-for="index in 3" :key="index" class="px-3 py-2"><Skeleton class="h-8" /></li>
 				</template>
+				<li
+					v-else-if="search && searchRequest.data && !customers.length"
+					class="px-3 py-3 text-base text-ink-gray-5"
+				>
+					{{ __('No customers found') }}
+				</li>
 				<li v-for="customer in customers" :key="customer.name">
 					<button
 						type="button"
 						class="flex min-h-12 w-full items-center gap-3 rounded-4 px-3 py-1.5 text-left touch-manipulation active:bg-surface-gray-2"
 						@click="pick(customer)"
 					>
-						<span class="lucide-user-round size-4 text-ink-gray-5" aria-hidden="true" />
+						<span class="lucide-user-round size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
 						<span class="flex min-w-0 flex-1 flex-col">
 							<span class="truncate text-base text-ink-gray-9">{{ customer.customer_name }}</span>
 							<span
@@ -139,7 +145,7 @@ async function create() {
 						</span>
 						<span
 							v-if="customer.name === selected"
-							class="lucide-check size-4 text-ink-gray-7"
+							class="lucide-check size-4 shrink-0 text-ink-gray-7"
 							aria-hidden="true"
 						/>
 					</button>

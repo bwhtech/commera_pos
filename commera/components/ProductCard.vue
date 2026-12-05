@@ -37,10 +37,19 @@ const hasUnits = computed(() => props.product.uoms?.length > 1)
 const showImage = computed(() => Boolean(props.product.image) && !imageFailed.value)
 const price = computed(() => props.formatMoney(props.product.rate))
 
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+
+function firstGraphemes(word, count) {
+	return Array.from(graphemes.segment(word), (part) => part.segment)
+		.slice(0, count)
+		.join('')
+}
+
 const initials = computed(() => {
-	const words = props.product.item_name.trim().split(/\s+/)
-	if (words.length === 1) return words[0].slice(0, 2).toUpperCase()
-	return (words[0][0] + words[words.length - 1][0]).toUpperCase()
+	const words = props.product.item_name.split(/\s+/).filter((word) => /^\p{L}/u.test(word))
+	if (!words.length) return firstGraphemes(props.product.item_name.trim(), 1)
+	if (words.length === 1) return firstGraphemes(words[0], 2).toUpperCase()
+	return (firstGraphemes(words[0], 1) + firstGraphemes(words[words.length - 1], 1)).toUpperCase()
 })
 
 const initialsTone = computed(() => {

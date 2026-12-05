@@ -136,47 +136,49 @@ useKeypadKeys(() => open.value && !paying.value, {
 		<ReceiptView v-if="result" :result="result" :format-money="formatMoney" @new-sale="startNewSale" />
 
 		<div v-else class="grid gap-6 max-md:flex max-md:h-[calc(100dvh-11rem)] max-md:flex-col max-md:gap-3 md:grid-cols-[1fr_18rem]">
-			<div class="flex min-w-0 flex-col gap-4 max-md:gap-3 max-md:-mx-1 max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-1">
-				<div class="flex items-baseline justify-between gap-3 rounded-6 bg-surface-gray-2 px-5 py-4">
-					<span class="text-base text-ink-gray-6">{{ __('Total') }}</span>
-					<span class="text-4xl font-semibold tabular-nums text-ink-gray-9 max-md:text-3xl">{{ formatMoney(required) }}</span>
+			<div class="flex min-w-0 flex-col gap-4 max-md:min-h-0 max-md:flex-1 max-md:gap-3">
+				<div class="flex flex-col gap-4 max-md:-mx-1 max-md:min-h-0 max-md:flex-1 max-md:gap-3 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-1">
+					<div class="flex items-baseline justify-between gap-3 rounded-6 bg-surface-gray-2 px-5 py-4 max-md:py-3">
+						<span class="text-base text-ink-gray-6">{{ __('Total') }}</span>
+						<span class="text-4xl font-semibold tabular-nums text-ink-gray-9 max-md:text-3xl">{{ formatMoney(required) }}</span>
+					</div>
+
+					<div class="flex flex-col gap-2" role="group" :aria-label="__('Payment modes')">
+						<AmountRow
+							v-for="mode in modes"
+							:key="mode.mode_of_payment"
+							:label="mode.mode_of_payment"
+							:amount="entry.entries[mode.mode_of_payment] ?? ''"
+							:selected="entry.selected.value === mode.mode_of_payment"
+							@select="selectMode(mode)"
+						/>
+					</div>
+
+					<div v-if="quickCash.length" class="flex flex-wrap gap-2 max-md:-mx-1 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-1">
+						<Button
+							v-for="option in quickCash"
+							:key="option.amount"
+							class="min-w-24 shrink-0 tabular-nums"
+							:class="TAP_HEIGHT"
+							:label="option.label"
+							@click="payQuickCash(option.amount)"
+						/>
+					</div>
 				</div>
 
-				<div class="flex flex-col gap-2" role="group" :aria-label="__('Payment modes')">
-					<AmountRow
-						v-for="mode in modes"
-						:key="mode.mode_of_payment"
-						:label="mode.mode_of_payment"
-						:amount="entry.entries[mode.mode_of_payment] ?? ''"
-						:selected="entry.selected.value === mode.mode_of_payment"
-						@select="selectMode(mode)"
-					/>
-				</div>
-
-				<div v-if="quickCash.length" class="flex flex-wrap gap-2">
-					<Button
-						v-for="option in quickCash"
-						:key="option.amount"
-						class="min-w-24 tabular-nums"
-						:class="TAP_HEIGHT"
-						:label="option.label"
-						@click="payQuickCash(option.amount)"
-					/>
-				</div>
-
-				<dl class="mt-auto grid grid-cols-2 gap-3">
-					<div class="flex flex-col gap-0.5 rounded-6 border border-outline-gray-2 px-4 py-3">
+				<dl class="mt-auto grid shrink-0 grid-cols-2 gap-3 max-md:grid-cols-1 max-md:gap-2">
+					<div class="flex flex-col gap-0.5 rounded-6 border border-outline-gray-2 px-4 py-3 max-md:flex-row max-md:items-baseline max-md:justify-between max-md:py-2">
 						<dt class="text-sm text-ink-gray-5">{{ __('Paid') }}</dt>
-						<dd class="text-2xl font-semibold tabular-nums text-ink-gray-9">{{ formatMoney(paidTotal) }}</dd>
+						<dd class="text-2xl font-semibold tabular-nums text-ink-gray-9 max-md:text-xl">{{ formatMoney(paidTotal) }}</dd>
 					</div>
 					<div
-						class="flex flex-col gap-0.5 rounded-6 px-4 py-3"
+						class="flex flex-col gap-0.5 rounded-6 px-4 py-3 max-md:flex-row max-md:items-baseline max-md:justify-between max-md:py-2"
 						:class="change > 0 ? 'bg-surface-green-2' : remaining > 0 ? 'bg-surface-amber-2' : 'bg-surface-gray-2'"
 						aria-live="polite"
 					>
 						<dt class="text-sm text-ink-gray-6">{{ change > 0 ? __('Change') : __('Remaining') }}</dt>
 						<dd
-							class="text-2xl font-semibold tabular-nums"
+							class="text-2xl font-semibold tabular-nums max-md:text-xl"
 							:class="change > 0 ? 'text-ink-green-7' : remaining > 0 ? 'text-ink-amber-8' : 'text-ink-gray-9'"
 						>
 							{{ formatMoney(change > 0 ? change : Math.max(remaining, 0)) }}
