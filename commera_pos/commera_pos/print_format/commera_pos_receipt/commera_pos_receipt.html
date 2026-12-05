@@ -19,6 +19,9 @@
 	.pos-receipt table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
 	.pos-receipt th { border-bottom: 1px solid #000; padding: 2px 1px; text-align: left; }
 	.pos-receipt td { padding: 2px 1px; vertical-align: top; }
+	.pos-receipt th.right, .pos-receipt td.right { width: 1%; white-space: nowrap; padding-left: 1.5mm; }
+	.pos-receipt .pair span:last-child:not(:first-child) { white-space: nowrap; }
+	.pos-receipt .pair span:first-child { overflow-wrap: anywhere; }
 	.pos-receipt .line-name td { padding-bottom: 0; font-weight: bold; }
 	.pos-receipt .line-saving { font-size: 7.5pt; }
 	.pos-receipt .bill-amount { display: flex; justify-content: space-between; font-size: 12pt; font-weight: bold; margin: 3px 0; }
@@ -33,9 +36,10 @@
 {%- macro money(value) -%}{{ frappe.utils.fmt_money(value or 0, precision=2) }}{%- endmacro -%}
 {%- macro quantity(value) -%}{{ ("%.3f" | format(value or 0)).rstrip("0").rstrip(".") }}{%- endmacro -%}
 
-{%- set totals = namespace(list_amount=0) -%}
+{%- set totals = namespace(list_amount=0, has_mrp=false) -%}
 {%- for item in doc.items -%}
 	{%- set totals.list_amount = totals.list_amount + ([item.price_list_rate or 0, item.rate or 0] | max) * item.qty -%}
+	{%- if (item.price_list_rate or 0) > (item.rate or 0) -%}{%- set totals.has_mrp = true -%}{%- endif -%}
 {%- endfor -%}
 {%- set bill_amount = doc.rounded_total or doc.grand_total -%}
 {%- set you_saved = totals.list_amount - doc.net_total -%}
@@ -64,7 +68,7 @@
 		<thead>
 			<tr>
 				<th>{{ _("Qty") }}</th>
-				<th class="right">{{ _("MRP") }}</th>
+				{% if totals.has_mrp %}<th class="right">{{ _("MRP") }}</th>{% endif %}
 				<th class="right">{{ _("Rate") }}</th>
 				<th class="right">{{ _("Amount") }}</th>
 			</tr>
@@ -73,16 +77,16 @@
 			{% for item in doc.items %}
 			{%- set list_rate = [item.price_list_rate or 0, item.rate or 0] | max -%}
 			{%- set line_saving = (list_rate - item.rate) * item.qty -%}
-			<tr class="line-name"><td colspan="4">{{ loop.index }}. {{ item.item_name }}</td></tr>
+			<tr class="line-name"><td colspan="{{ 4 if totals.has_mrp else 3 }}">{{ loop.index }}. {{ item.item_name }}</td></tr>
 			<tr>
 				<td>{{ quantity(item.qty) }} {{ item.uom }}</td>
-				<td class="right">{{ money(list_rate) }}</td>
+				{% if totals.has_mrp %}<td class="right">{{ money(list_rate) }}</td>{% endif %}
 				<td class="right">{{ money(item.rate) }}</td>
 				<td class="right">{{ money(item.amount) }}</td>
 			</tr>
 			{% if line_saving > 0.005 %}
 			<tr class="line-saving">
-				<td colspan="4">{{ _("Discount") }} {{ "%.1f" | format((list_rate - item.rate) / list_rate * 100) }}%: {{ money(line_saving) }}</td>
+				<td colspan="{{ 4 if totals.has_mrp else 3 }}">{{ _("Discount") }} {{ "%.1f" | format((list_rate - item.rate) / list_rate * 100) }}%: {{ money(line_saving) }}</td>
 			</tr>
 			{% endif %}
 			{% endfor %}
