@@ -122,6 +122,12 @@ UNIT_DIMENSION = {
 FUZZY_THRESHOLD = 82
 FUZZY_MARGIN = 6
 DEFAULT_RESOLVED_CONFIDENCE = 0.8
+PICK_REASONS = {
+	"ambiguous": "heard “{heard}”; more than one item fits, pick one",
+	"low_confidence": "heard “{heard}”; not sure which item this is, pick one",
+	"qty_without_item": "heard “{heard}”; no item name recognised, pick one",
+	"alone_before_first_qty": "heard “{heard}” on its own before the first quantity; may be a greeting",
+}
 
 
 def is_devanagari(text: str) -> bool:
@@ -284,6 +290,7 @@ def parse_order(text: str, lexicon: dict, index: dict | None = None) -> dict:
 	mentions = merge_mentions(elements, index)
 	attach_quantities(mentions, index["items"])
 	attach_rates(mentions)
+	flag_leading_mention(mentions)
 	return build_lines(mentions, index)
 
 
@@ -833,11 +840,13 @@ def choose_quantity_target(
 	following_fits = unit_fits(quantity, following_mention, items)
 	if previous_fits != following_fits:
 		return previous_mention if previous_fits else following_mention
+	# "घिया, 5 किलो आटा, 2 किलो चीनी": a quantity cut off from the item before it by a comma and
+	# touching the item after it opens that item's line, even when later lines also lead with a qty.
+	if boundary_before and not boundary_after:
+		return following_mention
 	following_next, _, _ = neighbour(elements, following_position, 1)
 	if following_next and following_next["type"] == "qty":
 		return previous_mention
-	if boundary_before and not boundary_after:
-		return following_mention
 	if boundary_after and not boundary_before:
 		return previous_mention
 	return previous_mention if prefers_after else following_mention
@@ -865,6 +874,17 @@ def attach_rates(elements: list[dict]) -> None:
 			target["amount"] = element["value"]
 		else:
 			target["rate"] = element["value"]
+
+
+def flag_leading_mention(elements: list[dict]) -> None:
+	# A misheard "भैया" (धनिया, घिया) opens the order as a lone item before the first quantity.
+	spoken = [element for element in elements if element["type"] not in ("unknown", "connector")]
+	if len(spoken) < 3 or spoken[0]["type"] != "mention" or spoken[1]["type"] != "boundary":
+		return
+	first = spoken[0]
+	if first["qty"] is None and first["rate"] is None and first["amount"] is None:
+		following = next((element for element in spoken[2:] if element["type"] in ("mention", "qty")), None)
+		first["leading_alone"] = bool(following and following["type"] == "qty")
 
 
 def find_mention_in_clause(elements: list[dict], position: int, step: int) -> dict | None:
@@ -900,25 +920,21 @@ def convert_quantity(quantity: dict | None, uom: str) -> tuple[float, bool]:
 
 def build_lines(elements: list[dict], index: dict) -> dict:
 	lines = []
-	unmatched = []
 	line_by_item = {}
 	for element in elements:
 		if element["type"] == "qty" and element.get("orphan"):
 			heard = f"{format_quantity(element)} {element.get('hint', '')}".strip()
-			unmatched.append({"heard": heard, "reason": "qty_without_item", "suggestions": []})
+			lines.append(pick_line(heard, "qty_without_item", [], element, None, index))
 			continue
 		if element["type"] != "mention":
 			continue
 
 		item_code, confidence = resolve_mention(element)
 		if not item_code:
-			unmatched.append(
-				{
-					"heard": element["heard"],
-					"reason": element.get("unresolved") or "ambiguous",
-					"suggestions": suggestion_rows(sorted(element["items"]), index),
-					"qty": element["qty"]["value"] if element["qty"] else None,
-				}
+			reason = element.get("unresolved") or "ambiguous"
+			item_codes = sorted(element["items"])
+			lines.append(
+				pick_line(element["heard"], reason, item_codes, element["qty"], element["rate"], index)
 			)
 			continue
 
@@ -951,10 +967,44 @@ def build_lines(elements: list[dict], index: dict) -> dict:
 			"confidence": confidence,
 			"qty_spoken": qty_spoken,
 			"rate_spoken": element["rate"] is not None,
+			"amber": False,
+			"flag_reasons": [],
 		}
+		if element.get("leading_alone"):
+			line.update(
+				amber=True,
+				reason="alone_before_first_qty",
+				flag_reasons=[PICK_REASONS["alone_before_first_qty"].format(heard=element["heard"])],
+			)
 		line_by_item[item_code] = line
 		lines.append(line)
-	return {"lines": lines, "unmatched": unmatched}
+	return {"lines": lines}
+
+
+def pick_line(
+	heard: str, reason: str, item_codes: list[str], quantity: dict | None, rate: float | None, index: dict
+) -> dict:
+	suggestions = suggestion_rows(item_codes, index)
+	item = index["items"][suggestions[0]["item_code"]] if len(suggestions) == 1 else None
+	uom = item["uom"] if item else (quantity or {}).get("unit")
+	qty, qty_spoken = convert_quantity(quantity, uom or "")
+	line_rate = rate if rate is not None else (item["rate"] if item else 0.0)
+	return {
+		"item_code": item["item_code"] if item else None,
+		"item_name": item["item_name"] if item else None,
+		"qty": qty,
+		"uom": uom,
+		"rate": line_rate,
+		"amount": round(qty * line_rate, 2),
+		"heard": heard,
+		"confidence": 0.0,
+		"qty_spoken": qty_spoken,
+		"rate_spoken": rate is not None,
+		"amber": True,
+		"reason": reason,
+		"suggestions": suggestions,
+		"flag_reasons": [PICK_REASONS[reason].format(heard=heard)],
+	}
 
 
 def suggestion_rows(item_codes: list[str], index: dict) -> list[dict]:

@@ -15,7 +15,7 @@ DROPPED_HUNDREDS = [100, 200]
 def check_bill(bill: dict, index: dict) -> dict:
 	lines = []
 	for line in bill["lines"]:
-		item = index["items"].get(line["item_code"]) if not line.get("reason") else None
+		item = index["items"].get(line["item_code"])
 		reasons, suggestion = check_line(line, item) if item else ([], {})
 		if reasons:
 			line = dict(

@@ -1,0 +1,2031 @@
+{
+ "items": [
+  {
+   "item_code": "MD-VL-AATA-AASHIRVAAD",
+   "item_name": "Aashirvaad Aata",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 52.0,
+   "spoken_names": [
+    {
+     "text": "आशीर्वाद आटा",
+     "kind": "hindi"
+    },
+    {
+     "text": "आटा आशीर्वाद",
+     "kind": "hindi"
+    },
+    {
+     "text": "आशीर्वाद का आटा",
+     "kind": "hindi"
+    },
+    {
+     "text": "aashirvaad aata",
+     "kind": "roman"
+    },
+    {
+     "text": "ashirwad atta",
+     "kind": "roman"
+    },
+    {
+     "text": "aashirvaad atta",
+     "kind": "roman"
+    },
+    {
+     "text": "ashirvad aata",
+     "kind": "roman"
+    },
+    {
+     "text": "आशीर्वाद",
+     "kind": "brand"
+    },
+    {
+     "text": "आशिर्वाद",
+     "kind": "brand"
+    },
+    {
+     "text": "aashirvaad",
+     "kind": "brand"
+    },
+    {
+     "text": "ashirvad",
+     "kind": "brand"
+    },
+    {
+     "text": "ashirwad",
+     "kind": "brand"
+    },
+    {
+     "text": "aashirwad",
+     "kind": "brand"
+    },
+    {
+     "text": "aashirvad",
+     "kind": "brand"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-AMUL-BUTTER",
+   "item_name": "Amul Butter 100 g",
+   "stock_uom": "Packet",
+   "uoms": [
+    "Packet"
+   ],
+   "rate": 58.0,
+   "spoken_names": [
+    {
+     "text": "अमूल बटर",
+     "kind": "hindi"
+    },
+    {
+     "text": "बटर",
+     "kind": "hindi"
+    },
+    {
+     "text": "मक्खन",
+     "kind": "hindi"
+    },
+    {
+     "text": "अमूल मक्खन",
+     "kind": "hindi"
+    },
+    {
+     "text": "amul butter",
+     "kind": "roman"
+    },
+    {
+     "text": "butter",
+     "kind": "roman"
+    },
+    {
+     "text": "makhan",
+     "kind": "roman"
+    },
+    {
+     "text": "makkhan",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-BESAN",
+   "item_name": "Besan",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 90.0,
+   "spoken_names": [
+    {
+     "text": "बेसन",
+     "kind": "hindi"
+    },
+    {
+     "text": "besan",
+     "kind": "roman"
+    },
+    {
+     "text": "beson",
+     "kind": "roman"
+    },
+    {
+     "text": "gram flour",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-CHAI-PATTI-TATA",
+   "item_name": "Tata Tea Premium 250 g",
+   "stock_uom": "Packet",
+   "uoms": [
+    "Packet"
+   ],
+   "rate": 150.0,
+   "spoken_names": [
+    {
+     "text": "चाय पत्ती",
+     "kind": "hindi"
+    },
+    {
+     "text": "चायपत्ती",
+     "kind": "hindi"
+    },
+    {
+     "text": "चाय की पत्ती",
+     "kind": "hindi"
+    },
+    {
+     "text": "चाय",
+     "kind": "hindi"
+    },
+    {
+     "text": "पत्ती",
+     "kind": "hindi"
+    },
+    {
+     "text": "टाटा टी",
+     "kind": "hindi"
+    },
+    {
+     "text": "टाटा चाय",
+     "kind": "hindi"
+    },
+    {
+     "text": "chai patti",
+     "kind": "roman"
+    },
+    {
+     "text": "chaipatti",
+     "kind": "roman"
+    },
+    {
+     "text": "chai ki patti",
+     "kind": "roman"
+    },
+    {
+     "text": "chai",
+     "kind": "roman"
+    },
+    {
+     "text": "chay",
+     "kind": "roman"
+    },
+    {
+     "text": "patti",
+     "kind": "roman"
+    },
+    {
+     "text": "tata tea",
+     "kind": "roman"
+    },
+    {
+     "text": "tea",
+     "kind": "roman"
+    },
+    {
+     "text": "tata chai",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-CHAKKI-AATA",
+   "item_name": "Chakki Aata (Loose)",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 38.0,
+   "spoken_names": [
+    {
+     "text": "चक्की आटा",
+     "kind": "hindi"
+    },
+    {
+     "text": "चक्की का आटा",
+     "kind": "hindi"
+    },
+    {
+     "text": "खुला आटा",
+     "kind": "hindi"
+    },
+    {
+     "text": "चक्की",
+     "kind": "hindi"
+    },
+    {
+     "text": "chakki aata",
+     "kind": "roman"
+    },
+    {
+     "text": "chakki atta",
+     "kind": "roman"
+    },
+    {
+     "text": "chakki ka aata",
+     "kind": "roman"
+    },
+    {
+     "text": "khula aata",
+     "kind": "roman"
+    },
+    {
+     "text": "loose atta",
+     "kind": "roman"
+    },
+    {
+     "text": "chakki",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-CHANA-DAL",
+   "item_name": "Chana Dal",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 90.0,
+   "spoken_names": [
+    {
+     "text": "चना दाल",
+     "kind": "hindi"
+    },
+    {
+     "text": "चने की दाल",
+     "kind": "hindi"
+    },
+    {
+     "text": "चना",
+     "kind": "hindi"
+    },
+    {
+     "text": "chana dal",
+     "kind": "roman"
+    },
+    {
+     "text": "chana daal",
+     "kind": "roman"
+    },
+    {
+     "text": "chane ki dal",
+     "kind": "roman"
+    },
+    {
+     "text": "chana",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-CHAWAL-BASMATI",
+   "item_name": "Basmati Chawal",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 110.0,
+   "spoken_names": [
+    {
+     "text": "बासमती",
+     "kind": "hindi"
+    },
+    {
+     "text": "बासमती चावल",
+     "kind": "hindi"
+    },
+    {
+     "text": "बासमती राइस",
+     "kind": "hindi"
+    },
+    {
+     "text": "basmati",
+     "kind": "roman"
+    },
+    {
+     "text": "basmati chawal",
+     "kind": "roman"
+    },
+    {
+     "text": "basmati rice",
+     "kind": "roman"
+    },
+    {
+     "text": "basmathi",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-CHAWAL-SONA-MASOORI",
+   "item_name": "Sona Masoori Chawal",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 62.0,
+   "spoken_names": [
+    {
+     "text": "सोना मसूरी",
+     "kind": "hindi"
+    },
+    {
+     "text": "सोना मसूरी चावल",
+     "kind": "hindi"
+    },
+    {
+     "text": "सोना मंसूरी",
+     "kind": "hindi"
+    },
+    {
+     "text": "सोना",
+     "kind": "hindi"
+    },
+    {
+     "text": "sona masoori",
+     "kind": "roman"
+    },
+    {
+     "text": "sona masuri",
+     "kind": "roman"
+    },
+    {
+     "text": "sona masoori chawal",
+     "kind": "roman"
+    },
+    {
+     "text": "sona mansoori",
+     "kind": "roman"
+    },
+    {
+     "text": "sona",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-CHEENI",
+   "item_name": "Cheeni (Shakkar)",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 44.0,
+   "spoken_names": [
+    {
+     "text": "चीनी",
+     "kind": "hindi"
+    },
+    {
+     "text": "शक्कर",
+     "kind": "hindi"
+    },
+    {
+     "text": "शकर",
+     "kind": "hindi"
+    },
+    {
+     "text": "चिनी",
+     "kind": "hindi"
+    },
+    {
+     "text": "cheeni",
+     "kind": "roman"
+    },
+    {
+     "text": "chini",
+     "kind": "roman"
+    },
+    {
+     "text": "shakkar",
+     "kind": "roman"
+    },
+    {
+     "text": "shakar",
+     "kind": "roman"
+    },
+    {
+     "text": "sugar",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-COLGATE",
+   "item_name": "Colgate Toothpaste 100 g",
+   "stock_uom": "Nos",
+   "uoms": [
+    "Nos"
+   ],
+   "rate": 60.0,
+   "spoken_names": [
+    {
+     "text": "कोलगेट",
+     "kind": "hindi"
+    },
+    {
+     "text": "कॉलगेट",
+     "kind": "hindi"
+    },
+    {
+     "text": "कोलगेट पेस्ट",
+     "kind": "hindi"
+    },
+    {
+     "text": "टूथपेस्ट",
+     "kind": "hindi"
+    },
+    {
+     "text": "पेस्ट",
+     "kind": "hindi"
+    },
+    {
+     "text": "colgate",
+     "kind": "roman"
+    },
+    {
+     "text": "kolgate",
+     "kind": "roman"
+    },
+    {
+     "text": "colgate paste",
+     "kind": "roman"
+    },
+    {
+     "text": "toothpaste",
+     "kind": "roman"
+    },
+    {
+     "text": "paste",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-DAHI",
+   "item_name": "Amul Dahi 400 g",
+   "stock_uom": "Packet",
+   "uoms": [
+    "Packet"
+   ],
+   "rate": 35.0,
+   "spoken_names": [
+    {
+     "text": "दही",
+     "kind": "hindi"
+    },
+    {
+     "text": "अमूल दही",
+     "kind": "hindi"
+    },
+    {
+     "text": "dahi",
+     "kind": "roman"
+    },
+    {
+     "text": "dahee",
+     "kind": "roman"
+    },
+    {
+     "text": "amul dahi",
+     "kind": "roman"
+    },
+    {
+     "text": "curd",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-DESI-GHEE-AMUL",
+   "item_name": "Amul Desi Ghee",
+   "stock_uom": "Litre",
+   "uoms": [
+    "Litre"
+   ],
+   "rate": 620.0,
+   "spoken_names": [
+    {
+     "text": "घी",
+     "kind": "hindi"
+    },
+    {
+     "text": "देसी घी",
+     "kind": "hindi"
+    },
+    {
+     "text": "देशी घी",
+     "kind": "hindi"
+    },
+    {
+     "text": "अमूल घी",
+     "kind": "hindi"
+    },
+    {
+     "text": "ghee",
+     "kind": "roman"
+    },
+    {
+     "text": "ghi",
+     "kind": "roman"
+    },
+    {
+     "text": "desi ghee",
+     "kind": "roman"
+    },
+    {
+     "text": "deshi ghee",
+     "kind": "roman"
+    },
+    {
+     "text": "amul ghee",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-DHANIYA-POWDER",
+   "item_name": "Dhaniya Powder",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 220.0,
+   "spoken_names": [
+    {
+     "text": "धनिया",
+     "kind": "hindi"
+    },
+    {
+     "text": "धनिया पाउडर",
+     "kind": "hindi"
+    },
+    {
+     "text": "धनिये",
+     "kind": "hindi"
+    },
+    {
+     "text": "पिसा धनिया",
+     "kind": "hindi"
+    },
+    {
+     "text": "dhaniya",
+     "kind": "roman"
+    },
+    {
+     "text": "dhania",
+     "kind": "roman"
+    },
+    {
+     "text": "dhaniya powder",
+     "kind": "roman"
+    },
+    {
+     "text": "dhania powder",
+     "kind": "roman"
+    },
+    {
+     "text": "coriander powder",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-DOODH-AMUL",
+   "item_name": "Amul Doodh 500 ml",
+   "stock_uom": "Packet",
+   "uoms": [
+    "Packet"
+   ],
+   "rate": 34.0,
+   "spoken_names": [
+    {
+     "text": "दूध",
+     "kind": "hindi"
+    },
+    {
+     "text": "अमूल दूध",
+     "kind": "hindi"
+    },
+    {
+     "text": "दूध का पैकेट",
+     "kind": "hindi"
+    },
+    {
+     "text": "अमूल गोल्ड",
+     "kind": "hindi"
+    },
+    {
+     "text": "doodh",
+     "kind": "roman"
+    },
+    {
+     "text": "dudh",
+     "kind": "roman"
+    },
+    {
+     "text": "amul doodh",
+     "kind": "roman"
+    },
+    {
+     "text": "milk",
+     "kind": "roman"
+    },
+    {
+     "text": "amul milk",
+     "kind": "roman"
+    },
+    {
+     "text": "amul gold",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-ELAICHI",
+   "item_name": "Elaichi",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 3000.0,
+   "spoken_names": [
+    {
+     "text": "इलायची",
+     "kind": "hindi"
+    },
+    {
+     "text": "इलाइची",
+     "kind": "hindi"
+    },
+    {
+     "text": "छोटी इलायची",
+     "kind": "hindi"
+    },
+    {
+     "text": "elaichi",
+     "kind": "roman"
+    },
+    {
+     "text": "ilaichi",
+     "kind": "roman"
+    },
+    {
+     "text": "elachi",
+     "kind": "roman"
+    },
+    {
+     "text": "ilayachi",
+     "kind": "roman"
+    },
+    {
+     "text": "cardamom",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-GEHUN",
+   "item_name": "Gehun",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 32.0,
+   "spoken_names": [
+    {
+     "text": "गेहूँ",
+     "kind": "hindi"
+    },
+    {
+     "text": "गेहूं",
+     "kind": "hindi"
+    },
+    {
+     "text": "गेहू",
+     "kind": "hindi"
+    },
+    {
+     "text": "गेंहू",
+     "kind": "hindi"
+    },
+    {
+     "text": "gehun",
+     "kind": "roman"
+    },
+    {
+     "text": "gehu",
+     "kind": "roman"
+    },
+    {
+     "text": "gehoon",
+     "kind": "roman"
+    },
+    {
+     "text": "gehoo",
+     "kind": "roman"
+    },
+    {
+     "text": "wheat",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-GUD",
+   "item_name": "Gud",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 70.0,
+   "spoken_names": [
+    {
+     "text": "गुड़",
+     "kind": "hindi"
+    },
+    {
+     "text": "गुड",
+     "kind": "hindi"
+    },
+    {
+     "text": "गुर",
+     "kind": "hindi"
+    },
+    {
+     "text": "gud",
+     "kind": "roman"
+    },
+    {
+     "text": "gur",
+     "kind": "roman"
+    },
+    {
+     "text": "gurh",
+     "kind": "roman"
+    },
+    {
+     "text": "jaggery",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-HALDI",
+   "item_name": "Haldi Powder",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 260.0,
+   "spoken_names": [
+    {
+     "text": "हल्दी",
+     "kind": "hindi"
+    },
+    {
+     "text": "हलदी",
+     "kind": "hindi"
+    },
+    {
+     "text": "हल्दी पाउडर",
+     "kind": "hindi"
+    },
+    {
+     "text": "haldi",
+     "kind": "roman"
+    },
+    {
+     "text": "haldi powder",
+     "kind": "roman"
+    },
+    {
+     "text": "turmeric",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-JEERA",
+   "item_name": "Jeera",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 400.0,
+   "spoken_names": [
+    {
+     "text": "जीरा",
+     "kind": "hindi"
+    },
+    {
+     "text": "ज़ीरा",
+     "kind": "hindi"
+    },
+    {
+     "text": "जीरे",
+     "kind": "hindi"
+    },
+    {
+     "text": "jeera",
+     "kind": "roman"
+    },
+    {
+     "text": "zeera",
+     "kind": "roman"
+    },
+    {
+     "text": "jira",
+     "kind": "roman"
+    },
+    {
+     "text": "cumin",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-KABULI-CHANA",
+   "item_name": "Kabuli Chana",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 140.0,
+   "spoken_names": [
+    {
+     "text": "काबुली चना",
+     "kind": "hindi"
+    },
+    {
+     "text": "काबुली चने",
+     "kind": "hindi"
+    },
+    {
+     "text": "छोले",
+     "kind": "hindi"
+    },
+    {
+     "text": "काबुली",
+     "kind": "hindi"
+    },
+    {
+     "text": "kabuli chana",
+     "kind": "roman"
+    },
+    {
+     "text": "kabuli chane",
+     "kind": "roman"
+    },
+    {
+     "text": "chole",
+     "kind": "roman"
+    },
+    {
+     "text": "chhole",
+     "kind": "roman"
+    },
+    {
+     "text": "kabuli",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-LAL-MIRCH-SABUT",
+   "item_name": "Sabut Lal Mirch",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 280.0,
+   "spoken_names": [
+    {
+     "text": "साबुत लाल मिर्च",
+     "kind": "hindi"
+    },
+    {
+     "text": "साबुत मिर्च",
+     "kind": "hindi"
+    },
+    {
+     "text": "सूखी मिर्च",
+     "kind": "hindi"
+    },
+    {
+     "text": "लाल मिर्च साबुत",
+     "kind": "hindi"
+    },
+    {
+     "text": "खड़ी मिर्च",
+     "kind": "hindi"
+    },
+    {
+     "text": "sabut lal mirch",
+     "kind": "roman"
+    },
+    {
+     "text": "sabut mirch",
+     "kind": "roman"
+    },
+    {
+     "text": "sukhi mirch",
+     "kind": "roman"
+    },
+    {
+     "text": "lal mirch sabut",
+     "kind": "roman"
+    },
+    {
+     "text": "khadi mirch",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-LIFEBUOY",
+   "item_name": "Lifebuoy Soap",
+   "stock_uom": "Nos",
+   "uoms": [
+    "Nos"
+   ],
+   "rate": 35.0,
+   "spoken_names": [
+    {
+     "text": "लाइफबॉय",
+     "kind": "hindi"
+    },
+    {
+     "text": "लाइफबॉय साबुन",
+     "kind": "hindi"
+    },
+    {
+     "text": "लाइफ बॉय",
+     "kind": "hindi"
+    },
+    {
+     "text": "लाइफबाय",
+     "kind": "hindi"
+    },
+    {
+     "text": "साबुन",
+     "kind": "hindi"
+    },
+    {
+     "text": "lifebuoy",
+     "kind": "roman"
+    },
+    {
+     "text": "life buoy",
+     "kind": "roman"
+    },
+    {
+     "text": "lifeboy",
+     "kind": "roman"
+    },
+    {
+     "text": "life boy",
+     "kind": "roman"
+    },
+    {
+     "text": "lifebuoy soap",
+     "kind": "roman"
+    },
+    {
+     "text": "sabun",
+     "kind": "roman"
+    },
+    {
+     "text": "soap",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-MAGGI",
+   "item_name": "Maggi Noodles 70 g",
+   "stock_uom": "Packet",
+   "uoms": [
+    "Packet"
+   ],
+   "rate": 14.0,
+   "spoken_names": [
+    {
+     "text": "मैगी",
+     "kind": "hindi"
+    },
+    {
+     "text": "मैग्गी",
+     "kind": "hindi"
+    },
+    {
+     "text": "मेगी",
+     "kind": "hindi"
+    },
+    {
+     "text": "maggi",
+     "kind": "roman"
+    },
+    {
+     "text": "maggie",
+     "kind": "roman"
+    },
+    {
+     "text": "magi",
+     "kind": "roman"
+    },
+    {
+     "text": "maggi noodles",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-MAIDA",
+   "item_name": "Maida",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 40.0,
+   "spoken_names": [
+    {
+     "text": "मैदा",
+     "kind": "hindi"
+    },
+    {
+     "text": "maida",
+     "kind": "roman"
+    },
+    {
+     "text": "mayda",
+     "kind": "roman"
+    },
+    {
+     "text": "meda",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-MASOOR-DAL",
+   "item_name": "Masoor Dal",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 100.0,
+   "spoken_names": [
+    {
+     "text": "मसूर",
+     "kind": "hindi"
+    },
+    {
+     "text": "मसूर दाल",
+     "kind": "hindi"
+    },
+    {
+     "text": "मसूर की दाल",
+     "kind": "hindi"
+    },
+    {
+     "text": "मलका",
+     "kind": "hindi"
+    },
+    {
+     "text": "masoor",
+     "kind": "roman"
+    },
+    {
+     "text": "masur",
+     "kind": "roman"
+    },
+    {
+     "text": "masoor dal",
+     "kind": "roman"
+    },
+    {
+     "text": "masur dal",
+     "kind": "roman"
+    },
+    {
+     "text": "masoor ki dal",
+     "kind": "roman"
+    },
+    {
+     "text": "malka",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-MIRCHI-POWDER",
+   "item_name": "Lal Mirchi Powder",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 300.0,
+   "spoken_names": [
+    {
+     "text": "मिर्ची पाउडर",
+     "kind": "hindi"
+    },
+    {
+     "text": "मिर्च पाउडर",
+     "kind": "hindi"
+    },
+    {
+     "text": "लाल मिर्च पाउडर",
+     "kind": "hindi"
+    },
+    {
+     "text": "लाल मिर्ची पाउडर",
+     "kind": "hindi"
+    },
+    {
+     "text": "पिसी मिर्च",
+     "kind": "hindi"
+    },
+    {
+     "text": "mirchi powder",
+     "kind": "roman"
+    },
+    {
+     "text": "mirch powder",
+     "kind": "roman"
+    },
+    {
+     "text": "lal mirch powder",
+     "kind": "roman"
+    },
+    {
+     "text": "lal mirchi powder",
+     "kind": "roman"
+    },
+    {
+     "text": "chilli powder",
+     "kind": "roman"
+    },
+    {
+     "text": "pisi mirch",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-MOONG-DAL",
+   "item_name": "Moong Dal",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 120.0,
+   "spoken_names": [
+    {
+     "text": "मूंग",
+     "kind": "hindi"
+    },
+    {
+     "text": "मूँग",
+     "kind": "hindi"
+    },
+    {
+     "text": "मूंग दाल",
+     "kind": "hindi"
+    },
+    {
+     "text": "मूँग दाल",
+     "kind": "hindi"
+    },
+    {
+     "text": "मूंग की दाल",
+     "kind": "hindi"
+    },
+    {
+     "text": "moong",
+     "kind": "roman"
+    },
+    {
+     "text": "mung",
+     "kind": "roman"
+    },
+    {
+     "text": "moong dal",
+     "kind": "roman"
+    },
+    {
+     "text": "mung dal",
+     "kind": "roman"
+    },
+    {
+     "text": "moong daal",
+     "kind": "roman"
+    },
+    {
+     "text": "moong ki dal",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-MOONGFALI",
+   "item_name": "Moongfali",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 140.0,
+   "spoken_names": [
+    {
+     "text": "मूंगफली",
+     "kind": "hindi"
+    },
+    {
+     "text": "मूँगफली",
+     "kind": "hindi"
+    },
+    {
+     "text": "मुंगफली",
+     "kind": "hindi"
+    },
+    {
+     "text": "मूंगफली दाना",
+     "kind": "hindi"
+    },
+    {
+     "text": "moongfali",
+     "kind": "roman"
+    },
+    {
+     "text": "mungfali",
+     "kind": "roman"
+    },
+    {
+     "text": "moongphali",
+     "kind": "roman"
+    },
+    {
+     "text": "moongfali dana",
+     "kind": "roman"
+    },
+    {
+     "text": "peanut",
+     "kind": "roman"
+    },
+    {
+     "text": "peanuts",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-PARLE-G",
+   "item_name": "Parle-G Biscuit",
+   "stock_uom": "Packet",
+   "uoms": [
+    "Packet"
+   ],
+   "rate": 10.0,
+   "spoken_names": [
+    {
+     "text": "पारले जी",
+     "kind": "hindi"
+    },
+    {
+     "text": "पार्ले जी",
+     "kind": "hindi"
+    },
+    {
+     "text": "पारले",
+     "kind": "hindi"
+    },
+    {
+     "text": "पार्ले",
+     "kind": "hindi"
+    },
+    {
+     "text": "पारलेजी",
+     "kind": "hindi"
+    },
+    {
+     "text": "पारले बिस्किट",
+     "kind": "hindi"
+    },
+    {
+     "text": "parle g",
+     "kind": "roman"
+    },
+    {
+     "text": "parle ji",
+     "kind": "roman"
+    },
+    {
+     "text": "parleg",
+     "kind": "roman"
+    },
+    {
+     "text": "parle",
+     "kind": "roman"
+    },
+    {
+     "text": "parle biscuit",
+     "kind": "roman"
+    },
+    {
+     "text": "parley g",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-POHA",
+   "item_name": "Poha",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 60.0,
+   "spoken_names": [
+    {
+     "text": "पोहा",
+     "kind": "hindi"
+    },
+    {
+     "text": "चिवड़ा",
+     "kind": "hindi"
+    },
+    {
+     "text": "पोहे",
+     "kind": "hindi"
+    },
+    {
+     "text": "poha",
+     "kind": "roman"
+    },
+    {
+     "text": "pohe",
+     "kind": "roman"
+    },
+    {
+     "text": "chivda",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-RAI",
+   "item_name": "Rai",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 120.0,
+   "spoken_names": [
+    {
+     "text": "राई",
+     "kind": "hindi"
+    },
+    {
+     "text": "राइ",
+     "kind": "hindi"
+    },
+    {
+     "text": "rai",
+     "kind": "roman"
+    },
+    {
+     "text": "raai",
+     "kind": "roman"
+    },
+    {
+     "text": "mustard seeds",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-RAJMA",
+   "item_name": "Rajma",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 150.0,
+   "spoken_names": [
+    {
+     "text": "राजमा",
+     "kind": "hindi"
+    },
+    {
+     "text": "rajma",
+     "kind": "roman"
+    },
+    {
+     "text": "raajma",
+     "kind": "roman"
+    },
+    {
+     "text": "rajmah",
+     "kind": "roman"
+    },
+    {
+     "text": "kidney beans",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-REFINED-TEL",
+   "item_name": "Refined Tel (Soyabean)",
+   "stock_uom": "Litre",
+   "uoms": [
+    "Litre"
+   ],
+   "rate": 140.0,
+   "spoken_names": [
+    {
+     "text": "रिफाइंड",
+     "kind": "hindi"
+    },
+    {
+     "text": "रिफाइंड तेल",
+     "kind": "hindi"
+    },
+    {
+     "text": "रिफाइन्ड",
+     "kind": "hindi"
+    },
+    {
+     "text": "सोयाबीन तेल",
+     "kind": "hindi"
+    },
+    {
+     "text": "रिफाइंड ऑयल",
+     "kind": "hindi"
+    },
+    {
+     "text": "refined",
+     "kind": "roman"
+    },
+    {
+     "text": "refined tel",
+     "kind": "roman"
+    },
+    {
+     "text": "refined oil",
+     "kind": "roman"
+    },
+    {
+     "text": "refine",
+     "kind": "roman"
+    },
+    {
+     "text": "soyabean oil",
+     "kind": "roman"
+    },
+    {
+     "text": "soybean oil",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-SABUDANA",
+   "item_name": "Sabudana",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 90.0,
+   "spoken_names": [
+    {
+     "text": "साबूदाना",
+     "kind": "hindi"
+    },
+    {
+     "text": "साबुदाना",
+     "kind": "hindi"
+    },
+    {
+     "text": "sabudana",
+     "kind": "roman"
+    },
+    {
+     "text": "saboodana",
+     "kind": "roman"
+    },
+    {
+     "text": "sago",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-SARSON-TEL",
+   "item_name": "Fortune Sarson Tel",
+   "stock_uom": "Litre",
+   "uoms": [
+    "Litre"
+   ],
+   "rate": 175.0,
+   "spoken_names": [
+    {
+     "text": "सरसों",
+     "kind": "hindi"
+    },
+    {
+     "text": "सरसों तेल",
+     "kind": "hindi"
+    },
+    {
+     "text": "सरसों का तेल",
+     "kind": "hindi"
+    },
+    {
+     "text": "सरसो का तेल",
+     "kind": "hindi"
+    },
+    {
+     "text": "सरसो तेल",
+     "kind": "hindi"
+    },
+    {
+     "text": "sarson",
+     "kind": "roman"
+    },
+    {
+     "text": "sarson tel",
+     "kind": "roman"
+    },
+    {
+     "text": "sarso tel",
+     "kind": "roman"
+    },
+    {
+     "text": "sarson ka tel",
+     "kind": "roman"
+    },
+    {
+     "text": "mustard oil",
+     "kind": "roman"
+    },
+    {
+     "text": "fortune sarson tel",
+     "kind": "roman"
+    },
+    {
+     "text": "फॉर्च्यून",
+     "kind": "brand"
+    },
+    {
+     "text": "फॉरच्यून",
+     "kind": "brand"
+    },
+    {
+     "text": "फार्च्यून",
+     "kind": "brand"
+    },
+    {
+     "text": "fortune",
+     "kind": "brand"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-SUJI",
+   "item_name": "Suji (Rava)",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 48.0,
+   "spoken_names": [
+    {
+     "text": "सूजी",
+     "kind": "hindi"
+    },
+    {
+     "text": "सुजी",
+     "kind": "hindi"
+    },
+    {
+     "text": "रवा",
+     "kind": "hindi"
+    },
+    {
+     "text": "सूजी रवा",
+     "kind": "hindi"
+    },
+    {
+     "text": "suji",
+     "kind": "roman"
+    },
+    {
+     "text": "sooji",
+     "kind": "roman"
+    },
+    {
+     "text": "rava",
+     "kind": "roman"
+    },
+    {
+     "text": "rawa",
+     "kind": "roman"
+    },
+    {
+     "text": "semolina",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-SURF-EXCEL",
+   "item_name": "Surf Excel 1 Kg",
+   "stock_uom": "Packet",
+   "uoms": [
+    "Packet"
+   ],
+   "rate": 140.0,
+   "spoken_names": [
+    {
+     "text": "सर्फ एक्सेल",
+     "kind": "hindi"
+    },
+    {
+     "text": "सर्फ़ एक्सेल",
+     "kind": "hindi"
+    },
+    {
+     "text": "सर्फ",
+     "kind": "hindi"
+    },
+    {
+     "text": "सर्फ़",
+     "kind": "hindi"
+    },
+    {
+     "text": "सर्फ एक्सल",
+     "kind": "hindi"
+    },
+    {
+     "text": "surf excel",
+     "kind": "roman"
+    },
+    {
+     "text": "surf",
+     "kind": "roman"
+    },
+    {
+     "text": "surf exel",
+     "kind": "roman"
+    },
+    {
+     "text": "sarf excel",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-TATA-NAMAK",
+   "item_name": "Tata Namak",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 28.0,
+   "spoken_names": [
+    {
+     "text": "टाटा नमक",
+     "kind": "hindi"
+    },
+    {
+     "text": "नमक",
+     "kind": "hindi"
+    },
+    {
+     "text": "टाटा साल्ट",
+     "kind": "hindi"
+    },
+    {
+     "text": "tata namak",
+     "kind": "roman"
+    },
+    {
+     "text": "namak",
+     "kind": "roman"
+    },
+    {
+     "text": "tata salt",
+     "kind": "roman"
+    },
+    {
+     "text": "salt",
+     "kind": "roman"
+    },
+    {
+     "text": "टाटा",
+     "kind": "brand"
+    },
+    {
+     "text": "tata",
+     "kind": "brand"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-TOOR-DAL",
+   "item_name": "Arhar (Toor) Dal",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 160.0,
+   "spoken_names": [
+    {
+     "text": "अरहर",
+     "kind": "hindi"
+    },
+    {
+     "text": "अरहर दाल",
+     "kind": "hindi"
+    },
+    {
+     "text": "अरहर की दाल",
+     "kind": "hindi"
+    },
+    {
+     "text": "तूर",
+     "kind": "hindi"
+    },
+    {
+     "text": "तूर दाल",
+     "kind": "hindi"
+    },
+    {
+     "text": "तुअर दाल",
+     "kind": "hindi"
+    },
+    {
+     "text": "रहर",
+     "kind": "hindi"
+    },
+    {
+     "text": "रहर दाल",
+     "kind": "hindi"
+    },
+    {
+     "text": "तुवर दाल",
+     "kind": "hindi"
+    },
+    {
+     "text": "arhar",
+     "kind": "roman"
+    },
+    {
+     "text": "arhar dal",
+     "kind": "roman"
+    },
+    {
+     "text": "arhar daal",
+     "kind": "roman"
+    },
+    {
+     "text": "toor",
+     "kind": "roman"
+    },
+    {
+     "text": "toor dal",
+     "kind": "roman"
+    },
+    {
+     "text": "tur dal",
+     "kind": "roman"
+    },
+    {
+     "text": "tuar dal",
+     "kind": "roman"
+    },
+    {
+     "text": "tuvar dal",
+     "kind": "roman"
+    },
+    {
+     "text": "rahar",
+     "kind": "roman"
+    },
+    {
+     "text": "rahar dal",
+     "kind": "roman"
+    },
+    {
+     "text": "arhar ki dal",
+     "kind": "roman"
+    }
+   ]
+  },
+  {
+   "item_code": "MD-VL-URAD-DAL",
+   "item_name": "Urad Dal",
+   "stock_uom": "Kg",
+   "uoms": [
+    "Kg"
+   ],
+   "rate": 130.0,
+   "spoken_names": [
+    {
+     "text": "उड़द",
+     "kind": "hindi"
+    },
+    {
+     "text": "उरद",
+     "kind": "hindi"
+    },
+    {
+     "text": "उड़द दाल",
+     "kind": "hindi"
+    },
+    {
+     "text": "उड़द की दाल",
+     "kind": "hindi"
+    },
+    {
+     "text": "उरद दाल",
+     "kind": "hindi"
+    },
+    {
+     "text": "urad",
+     "kind": "roman"
+    },
+    {
+     "text": "urad dal",
+     "kind": "roman"
+    },
+    {
+     "text": "urad daal",
+     "kind": "roman"
+    },
+    {
+     "text": "udad dal",
+     "kind": "roman"
+    },
+    {
+     "text": "urad ki dal",
+     "kind": "roman"
+    }
+   ]
+  }
+ ],
+ "generic_names": [
+  {
+   "names": [
+    "आटा",
+    "aata",
+    "atta",
+    "ata"
+   ],
+   "items": [
+    "MD-VL-AATA-AASHIRVAAD",
+    "MD-VL-CHAKKI-AATA"
+   ],
+   "default": "MD-VL-AATA-AASHIRVAAD",
+   "brand": false
+  },
+  {
+   "names": [
+    "चावल",
+    "chawal",
+    "chaawal",
+    "rice",
+    "राइस"
+   ],
+   "items": [
+    "MD-VL-CHAWAL-BASMATI",
+    "MD-VL-CHAWAL-SONA-MASOORI"
+   ],
+   "default": null,
+   "brand": false
+  },
+  {
+   "names": [
+    "दाल",
+    "dal",
+    "daal"
+   ],
+   "items": [
+    "MD-VL-TOOR-DAL",
+    "MD-VL-MOONG-DAL",
+    "MD-VL-CHANA-DAL",
+    "MD-VL-MASOOR-DAL",
+    "MD-VL-URAD-DAL"
+   ],
+   "default": null,
+   "brand": false
+  },
+  {
+   "names": [
+    "तेल",
+    "tel",
+    "oil",
+    "ऑयल"
+   ],
+   "items": [
+    "MD-VL-SARSON-TEL",
+    "MD-VL-REFINED-TEL"
+   ],
+   "default": null,
+   "brand": false
+  },
+  {
+   "names": [
+    "अमूल",
+    "amul"
+   ],
+   "items": [
+    "MD-VL-DESI-GHEE-AMUL",
+    "MD-VL-AMUL-BUTTER",
+    "MD-VL-DOODH-AMUL",
+    "MD-VL-DAHI"
+   ],
+   "default": null,
+   "brand": true
+  },
+  {
+   "names": [
+    "मिर्च",
+    "मिर्ची",
+    "लाल मिर्च",
+    "mirch",
+    "mirchi",
+    "lal mirch"
+   ],
+   "items": [
+    "MD-VL-MIRCHI-POWDER",
+    "MD-VL-LAL-MIRCH-SABUT"
+   ],
+   "default": null,
+   "brand": false
+  },
+  {
+   "names": [
+    "पाउडर",
+    "powder"
+   ],
+   "items": [
+    "MD-VL-HALDI",
+    "MD-VL-MIRCHI-POWDER",
+    "MD-VL-DHANIYA-POWDER"
+   ],
+   "default": null,
+   "brand": false
+  },
+  {
+   "names": [
+    "साबुत",
+    "sabut"
+   ],
+   "items": [
+    "MD-VL-LAL-MIRCH-SABUT"
+   ],
+   "default": null,
+   "brand": false
+  },
+  {
+   "names": [
+    "चने",
+    "chane"
+   ],
+   "items": [
+    "MD-VL-CHANA-DAL",
+    "MD-VL-KABULI-CHANA"
+   ],
+   "default": null,
+   "brand": false
+  }
+ ]
+}
