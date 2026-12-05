@@ -10,6 +10,7 @@ const props = defineProps({
 	line: { type: Object, required: true },
 	formatMoney: { type: Function, required: true },
 	flashed: { type: Boolean, default: false },
+	checkReason: { type: String, default: '' },
 })
 const emit = defineEmits(['open', 'step', 'menu', 'remove'])
 
@@ -43,7 +44,10 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 		<div
 			ref="content"
 			class="relative flex flex-col gap-0.5 rounded-6 px-3 py-1.5 transition-colors duration-300"
-			:class="flashed ? 'bg-surface-gray-3' : 'bg-surface-gray-1'"
+			:class="[
+				flashed ? 'bg-surface-gray-3' : 'bg-surface-gray-1',
+				checkReason ? 'border-s-4 border-outline-amber-4' : '',
+			]"
 			v-bind="swipe.handlers"
 		>
 			<button
@@ -51,8 +55,14 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 				class="flex min-w-0 items-start gap-3 rounded-4 pt-0.5 text-left touch-manipulation select-none [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2"
 				@click="emit('open', line)"
 			>
-				<span class="min-w-0 flex-1 text-base font-medium leading-snug text-ink-gray-9 [overflow-wrap:anywhere]">
-					{{ line.item_name }}
+				<span class="flex min-w-0 flex-1 flex-col">
+					<span class="text-base font-medium leading-snug text-ink-gray-9 [overflow-wrap:anywhere]">
+						{{ line.item_name }}
+					</span>
+					<span v-if="checkReason" class="flex items-center gap-1 text-sm text-ink-amber-8">
+						<span class="size-2 shrink-0 rounded-full bg-surface-amber-5" aria-hidden="true" />
+						<span class="[overflow-wrap:anywhere]">{{ checkReason }}</span>
+					</span>
 				</span>
 				<span class="shrink-0 whitespace-nowrap text-base font-semibold tabular-nums text-ink-gray-9">
 					{{ formatMoney(line.qty * line.rate) }}

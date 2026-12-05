@@ -35,6 +35,7 @@ const {
 	saveState,
 	online,
 	roundsTotal,
+	checkReasons,
 	rounding,
 	loading: billLoading,
 	localSubtotal,
@@ -248,6 +249,7 @@ const cartProps = computed(() => ({
 	allowRateChange: Boolean(posContext.value?.allow_rate_change),
 	formatMoney: formatMoney.value,
 	flashedLine: cart.flashedLine.value,
+	checkReasons,
 	holding: holding.value,
 	estimating: estimating.value,
 	removedName: cart.removedLine.value?.line.item_name ?? null,
@@ -335,6 +337,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 				:busy="billBusy || (!compact && view.name === 'payment')"
 				:scan-paused="anyDialogOpen"
 				:scan="cart.scan"
+				:add-voice-lines="cart.addVoiceLines"
 				:flashed-item="cart.flashedItem.value"
 				:format-money="formatMoney"
 				@close-shift="closeShiftOpen = true"
