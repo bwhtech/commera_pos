@@ -133,3 +133,21 @@ class TestVoiceParser(UnitTestCase):
 			"दो किलो आटा, एक किलो चीनी", [("MD-VL-AATA-AASHIRVAAD", 2), ("MD-VL-CHEENI", 1)]
 		)
 		self.assertFalse(any(line["amber"] for line in lines))
+
+	def test_spoken_unit_picks_that_unit_of_the_item(self):
+		sugar = {
+			"item_code": "LOOSE-SUGAR",
+			"item_name": "Sugar",
+			"stock_uom": "Kg",
+			"uoms": ["Kg", "Bag"],
+			"rate": 60,
+			"uom_rates": {"Kg": 60, "Bag": 2900},
+			"spoken_names": [{"text": "चीनी", "kind": "alias"}],
+		}
+		lexicon = build_lexicon([sugar])
+		lines = check_bill(parse_order("2 किलो चीनी, 1 बोरी चीनी", lexicon), build_index(lexicon))["lines"]
+		self.assertEqual(
+			[(line["item_code"], line["qty"], line["uom"], line["rate"]) for line in lines],
+			[("LOOSE-SUGAR", 2, "Kg", 60), ("LOOSE-SUGAR", 1, "Bag", 2900)],
+		)
+		self.assertFalse(any(line["amber"] for line in lines))

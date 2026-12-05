@@ -187,6 +187,22 @@ UNIT_WORDS = {
 		"dabba",
 	],
 	"dozen": ["दर्जन", "darjan", "dozen", "darjen"],
+	"bag": [
+		"बोरी",
+		"बोरा",
+		"बोरे",
+		"बोरियां",
+		"कट्टा",
+		"कट्टे",
+		"बैग",
+		"bori",
+		"bora",
+		"katta",
+		"katte",
+		"bag",
+		"bags",
+	],
+	"box": ["बॉक्स", "पेटी", "box", "boxes", "peti"],
 }
 
 RATE_WORDS = [
@@ -421,6 +437,7 @@ def build_lexicon(items: list[dict], generic_names: list[dict] | None = None) ->
 				"uom": item["stock_uom"],
 				"uoms": item.get("uoms") or [item["stock_uom"]],
 				"rate": flt(item.get("rate")),
+				"uom_rates": item.get("uom_rates") or {},
 				"spoken_forms": dedupe_forms(spoken_forms),
 			}
 		)

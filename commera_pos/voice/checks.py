@@ -1,5 +1,7 @@
 from frappe.utils.data import cint, flt
 
+from commera_pos.voice.parser import list_rate
+
 RATE_TOLERANCE = 0.30
 SPICE_RATE_PER_KG = 200
 MAX_QTY_BY_UOM = {"Kg": 25, "Litre": 15, "Packet": 20, "Nos": 24}
@@ -16,6 +18,8 @@ def check_bill(bill: dict, index: dict) -> dict:
 	lines = []
 	for line in bill["lines"]:
 		item = index["items"].get(line["item_code"])
+		if item and line["uom"] != item["uom"]:
+			item = dict(item, uom=line["uom"], rate=list_rate(item, line["uom"]))
 		reasons, suggestion = check_line(line, item) if item else ([], {})
 		if reasons:
 			line = dict(

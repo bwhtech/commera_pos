@@ -118,6 +118,18 @@ UNIT_DIMENSION = {
 	"packet": "count",
 	"nos": "count",
 	"dozen": "count",
+	"bag": "count",
+	"box": "count",
+}
+UNIT_UOM_NAMES = {
+	"kg": ("kg",),
+	"g": ("kg", "gram", "gm", "g"),
+	"litre": ("litre", "liter", "ltr", "l"),
+	"ml": ("litre", "liter", "ml"),
+	"packet": ("packet", "pack", "pkt"),
+	"nos": ("nos", "pcs", "piece", "unit"),
+	"bag": ("bag",),
+	"box": ("box",),
 }
 FUZZY_THRESHOLD = 82
 FUZZY_MARGIN = 6
@@ -764,9 +776,20 @@ def neighbour(elements: list[dict], position: int, step: int) -> tuple[dict | No
 def unit_fits(quantity: dict, mention: dict, items: dict) -> bool:
 	if not quantity["unit"] or len(mention["items"]) != 1:
 		return True
+	if spoken_uom(quantity["unit"], items.get(next(iter(mention["items"])), {})):
+		return True
 	uom = items_uom(mention, items)
 	item_dimension = "mass" if uom in MASS_VOLUME_UOMS else "count"
 	return UNIT_DIMENSION[quantity["unit"]] == item_dimension
+
+
+def spoken_uom(unit: str | None, item: dict) -> str | None:
+	uoms_by_name = {uom.lower(): uom for uom in item.get("uoms") or [item.get("uom") or ""]}
+	return next((uoms_by_name[name] for name in UNIT_UOM_NAMES.get(unit, ()) if name in uoms_by_name), None)
+
+
+def list_rate(item: dict, uom: str) -> float:
+	return flt(item.get("uom_rates", {}).get(uom, item["rate"]))
 
 
 def items_uom(mention: dict, items: dict) -> str:
@@ -939,12 +962,13 @@ def build_lines(elements: list[dict], index: dict) -> dict:
 			continue
 
 		item = index["items"][item_code]
-		qty, qty_spoken = convert_quantity(element["qty"], item["uom"])
-		rate = element["rate"] if element["rate"] is not None else item["rate"]
+		uom = spoken_uom((element["qty"] or {}).get("unit"), item) or item["uom"]
+		qty, qty_spoken = convert_quantity(element["qty"], uom)
+		rate = element["rate"] if element["rate"] is not None else list_rate(item, uom)
 		if element["amount"] is not None and not qty_spoken and rate:
 			qty, qty_spoken = round(element["amount"] / rate, 3), True
 
-		existing = line_by_item.get(item_code)
+		existing = line_by_item.get((item_code, uom))
 		if existing:
 			if qty_spoken:
 				existing["qty"] = qty if not existing["qty_spoken"] else round(existing["qty"] + qty, 3)
@@ -960,7 +984,7 @@ def build_lines(elements: list[dict], index: dict) -> dict:
 			"item_code": item_code,
 			"item_name": item["item_name"],
 			"qty": qty,
-			"uom": item["uom"],
+			"uom": uom,
 			"rate": rate,
 			"amount": round(qty * rate, 2),
 			"heard": element["heard"],
@@ -976,7 +1000,7 @@ def build_lines(elements: list[dict], index: dict) -> dict:
 				reason="alone_before_first_qty",
 				flag_reasons=[PICK_REASONS["alone_before_first_qty"].format(heard=element["heard"])],
 			)
-		line_by_item[item_code] = line
+		line_by_item[(item_code, uom)] = line
 		lines.append(line)
 	return {"lines": lines}
 
@@ -986,9 +1010,10 @@ def pick_line(
 ) -> dict:
 	suggestions = suggestion_rows(item_codes, index)
 	item = index["items"][suggestions[0]["item_code"]] if len(suggestions) == 1 else None
-	uom = item["uom"] if item else (quantity or {}).get("unit")
+	unit = (quantity or {}).get("unit")
+	uom = (spoken_uom(unit, item) or item["uom"]) if item else unit
 	qty, qty_spoken = convert_quantity(quantity, uom or "")
-	line_rate = rate if rate is not None else (item["rate"] if item else 0.0)
+	line_rate = rate if rate is not None else (list_rate(item, uom) if item else 0.0)
 	return {
 		"item_code": item["item_code"] if item else None,
 		"item_name": item["item_name"] if item else None,
