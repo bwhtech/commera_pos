@@ -168,7 +168,7 @@ function goBack() {
 
 async function hold() {
 	holding.value = true
-	const saved = await save()
+	const saved = await save({ force: true })
 	holding.value = false
 	if (!saved) return
 	toast.success(__('Bill {0} held', [bill.name]))

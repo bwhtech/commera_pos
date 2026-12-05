@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Button, Skeleton } from 'frappe-ui'
+import { Button, Skeleton, TextInput } from 'frappe-ui'
 import { EmptyState, __, shortDate } from '@commera/admin'
 import { itemCount } from '../shared/format'
 import { HIT_AREA, useControlSize } from '../shared/sizes'
@@ -8,7 +8,7 @@ import EstimateView from './EstimateView.vue'
 import ResponsiveSheet from './ResponsiveSheet.vue'
 import RowButton from './RowButton.vue'
 
-defineProps({
+const props = defineProps({
 	bills: { type: Array, default: () => [] },
 	loading: { type: Boolean, default: false },
 	discarding: { type: String, default: null },
@@ -19,11 +19,21 @@ const estimateName = defineModel('estimate', { type: String, default: null })
 const emit = defineEmits(['resume', 'discard'])
 
 const controlSize = useControlSize()
+const SEARCH_FROM = 10
 const confirming = ref(null)
+const search = ref('')
 const title = computed(() => (estimateName.value ? __('Estimate') : __('Held bills')))
+const shownBills = computed(() => {
+	const text = search.value.trim().toLowerCase()
+	if (!text) return props.bills
+	return props.bills.filter((heldBill) =>
+		[heldBill.customer_name, heldBill.name].some((value) => value?.toLowerCase().includes(text))
+	)
+})
 watch(open, () => {
 	confirming.value = null
 	estimateName.value = null
+	search.value = ''
 })
 
 function discard(name) {
@@ -62,13 +72,32 @@ function heldAt(modified) {
 					<Skeleton v-for="index in 3" :key="index" class="mb-2 h-16 rounded-6" />
 				</template>
 				<EmptyState v-else-if="!bills.length" icon="lucide-layers" :title="__('No held bills')" />
-				<ul v-else class="divide-y divide-outline-gray-1">
-					<li v-for="heldBill in bills" :key="heldBill.name" class="flex items-center gap-2 py-2">
+				<TextInput
+					v-if="bills.length > SEARCH_FROM"
+					v-model="search"
+					class="mb-1 [&_input::-webkit-search-cancel-button]:appearance-none"
+					:size="controlSize"
+					type="search"
+					:placeholder="__('Search name or bill')"
+					enterkeyhint="search"
+					autocomplete="off"
+				>
+					<template #prefix>
+						<span class="lucide-search size-4 text-ink-gray-5" aria-hidden="true" />
+					</template>
+				</TextInput>
+				<EmptyState
+					v-if="bills.length && !shownBills.length"
+					icon="lucide-search"
+					:title="__('No held bills match “{0}”', [search.trim()])"
+				/>
+				<ul v-if="shownBills.length" class="divide-y divide-outline-gray-1">
+					<li v-for="heldBill in shownBills" :key="heldBill.name" class="flex items-center gap-2 py-2">
 						<RowButton variant="ghost" class="flex-1 px-2" @click="emit('resume', heldBill.name)">
 							<span class="flex min-w-0 flex-1 flex-col gap-0.5">
-								<span class="flex items-center gap-3">
-									<span class="min-w-0 flex-1 truncate">{{ heldBill.customer_name || __('Walk-in customer') }}</span>
-									<span class="shrink-0 font-semibold tabular-nums text-ink-gray-9">
+								<span class="flex items-start gap-3">
+									<span class="line-clamp-2 min-w-0 flex-1 [overflow-wrap:anywhere]">{{ heldBill.customer_name || __('Walk-in customer') }}</span>
+									<span class="shrink-0 whitespace-nowrap font-semibold tabular-nums text-ink-gray-9">
 										{{ formatMoney(heldBill.grand_total) }}
 									</span>
 								</span>

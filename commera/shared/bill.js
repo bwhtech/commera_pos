@@ -181,10 +181,10 @@ function createBillStore() {
 		saveTimer = setTimeout(save, SAVE_DELAY)
 	}
 
-	async function save() {
+	async function save({ force = false } = {}) {
 		clearTimeout(saveTimer)
 		while (savingPromise) await savingPromise
-		if (revision === savedRevision) return true
+		if (revision === savedRevision && !(force && bill.name)) return true
 		if (!bill.name && !bill.lines.length) {
 			savedRevision = revision
 			saveState.value = 'saved'
