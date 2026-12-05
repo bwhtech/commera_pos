@@ -3,30 +3,49 @@ import { animate } from './motion'
 
 const SLOP = 8
 const COMMIT_RATIO = 0.6
+const CLICK_SWALLOW_WINDOW = 400
+let openSwipeClose = null
 
 export function useSwipeReveal(target, { actionWidth = 88, onCommit }) {
 	const isOpen = ref(false)
 	const isDragging = ref(false)
 	let gesture = null
 	let offset = 0
+	let placement = 0
 
 	function place(value, duration = 0) {
 		offset = value
+		placement += 1
 		const element = target.value
 		if (!element) return Promise.resolve()
 		const transform = `translateX(${value}px)`
+		const startTransform = getComputedStyle(element).transform
+		for (const running of element.getAnimations()) running.cancel()
 		if (!duration) {
 			element.style.transform = transform
 			return Promise.resolve()
 		}
-		return animate(element, [{ transform: element.style.transform || 'translateX(0)' }, { transform }], {
+		const thisPlacement = placement
+		return animate(element, [{ transform: startTransform === 'none' ? 'translateX(0)' : startTransform }, { transform }], {
 			duration,
 			easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
-		}).then(() => (element.style.transform = transform))
+		}).then(() => {
+			if (thisPlacement === placement) element.style.transform = transform
+		})
+	}
+
+	function setOpen(value) {
+		isOpen.value = value
+		if (value) {
+			if (openSwipeClose && openSwipeClose !== close) openSwipeClose()
+			openSwipeClose = close
+		} else if (openSwipeClose === close) {
+			openSwipeClose = null
+		}
 	}
 
 	function close() {
-		isOpen.value = false
+		setOpen(false)
 		return place(0, 220)
 	}
 
@@ -47,6 +66,7 @@ export function useSwipeReveal(target, { actionWidth = 88, onCommit }) {
 			if (Math.abs(deltaX) <= SLOP) return
 			gesture.state = 'dragging'
 			isDragging.value = true
+			if (openSwipeClose && openSwipeClose !== close) openSwipeClose()
 			event.currentTarget.setPointerCapture?.(event.pointerId)
 		}
 		const width = target.value?.offsetWidth ?? 0
@@ -65,7 +85,7 @@ export function useSwipeReveal(target, { actionWidth = 88, onCommit }) {
 			onCommit()
 			return
 		}
-		isOpen.value = -offset > actionWidth / 2
+		setOpen(-offset > actionWidth / 2)
 		place(isOpen.value ? -actionWidth : 0, 220)
 	}
 
@@ -86,6 +106,10 @@ export function useSwipeReveal(target, { actionWidth = 88, onCommit }) {
 		}
 	}
 
+	onBeforeUnmount(() => {
+		if (openSwipeClose === close) openSwipeClose = null
+	})
+
 	return {
 		isOpen,
 		close,
@@ -103,6 +127,7 @@ export function useLongPress(onLongPress, { delay = 450 } = {}) {
 	const pressing = ref(false)
 	let timer = null
 	let start = null
+	let pointerType = null
 
 	function cancel() {
 		clearTimeout(timer)
@@ -111,6 +136,7 @@ export function useLongPress(onLongPress, { delay = 450 } = {}) {
 	}
 
 	function onPointerDown(event) {
+		pointerType = event.pointerType
 		if (!event.isPrimary || event.button > 0) return
 		start = { x: event.clientX, y: event.clientY }
 		pressing.value = true
@@ -137,7 +163,9 @@ export function useLongPress(onLongPress, { delay = 450 } = {}) {
 			onPointerup: cancel,
 			onPointercancel: cancel,
 			onPointerleave: cancel,
-			onContextmenu: (event) => pressing.value && event.preventDefault(),
+			onContextmenu: (event) => {
+				if (pressing.value || pointerType === 'touch') event.preventDefault()
+			},
 		},
 	}
 }
@@ -146,9 +174,15 @@ function swallowNextClick() {
 	const swallow = (event) => {
 		event.preventDefault()
 		event.stopPropagation()
+		stop()
 	}
-	window.addEventListener('click', swallow, { capture: true, once: true })
-	window.addEventListener('pointerup', () => setTimeout(() => window.removeEventListener('click', swallow, true), 400), {
-		once: true,
-	})
+	const release = () => setTimeout(stop, CLICK_SWALLOW_WINDOW)
+	function stop() {
+		window.removeEventListener('click', swallow, true)
+		window.removeEventListener('pointerup', release, true)
+		window.removeEventListener('pointercancel', release, true)
+	}
+	window.addEventListener('click', swallow, true)
+	window.addEventListener('pointerup', release, { capture: true, once: true })
+	window.addEventListener('pointercancel', release, { capture: true, once: true })
 }

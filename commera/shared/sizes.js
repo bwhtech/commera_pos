@@ -1,5 +1,8 @@
 export const TAP_HEIGHT = '[@media(pointer:coarse)]:h-11'
 export const TAP_MIN_HEIGHT = 'min-h-8 [@media(pointer:coarse)]:min-h-11'
 export const TAP_SQUARE = '[@media(pointer:coarse)]:size-11'
+export const ICON_BUTTON = '[@media(pointer:fine)]:size-9 [@media(pointer:coarse)]:size-11'
+export const ROW_MIN_HEIGHT = 'min-h-11 [@media(pointer:coarse)]:min-h-14'
+export const TAB_HEIGHT = '[@media(pointer:coarse)]:[&_[data-slot=tab-button]]:h-11'
 export const KEY = '[@media(pointer:fine)]:h-11 [@media(pointer:coarse)]:h-14 !text-xl'
 export const PAY = '[@media(pointer:fine)]:h-11 [@media(pointer:coarse)]:h-14'

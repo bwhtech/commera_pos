@@ -34,6 +34,7 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 				icon="lucide-trash-2"
 				:aria-label="__('Remove')"
 				:tabindex="swipe.isOpen.value ? 0 : -1"
+				:aria-hidden="!swipe.isOpen.value"
 				@click="emit('remove', line)"
 			/>
 		</div>

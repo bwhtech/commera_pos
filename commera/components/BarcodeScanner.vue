@@ -9,37 +9,55 @@ const emit = defineEmits(['scan'])
 const readerId = `pos-barcode-reader-${useId()}`
 const cameraError = ref('')
 let scanner = null
+let handled = false
+let unmounted = false
 
 async function startScanner() {
+	const starting = new Html5Qrcode(readerId)
+	scanner = starting
 	try {
-		scanner = new Html5Qrcode(readerId)
-		await scanner.start(
-			{ facingMode: 'environment' },
-			{ fps: 10, qrbox: { width: 260, height: 140 } },
-			async (barcode) => {
-				await stopScanner()
-				open.value = false
-				emit('scan', barcode)
-			}
-		)
+		await starting.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 260, height: 140 } }, readBarcode)
+		if (unmounted || handled) await stopCamera(starting)
 	} catch {
+		if (unmounted) return
 		cameraError.value = window.isSecureContext
 			? __('The camera could not be started. Allow camera access and try again.')
 			: __('The camera needs an HTTPS address. Use the hardware scanner instead.')
 	}
 }
 
+async function readBarcode(barcode) {
+	if (handled) return
+	handled = true
+	await stopScanner()
+	open.value = false
+	emit('scan', barcode)
+}
+
 async function stopScanner() {
-	if (scanner?.isScanning) await scanner.stop()
+	if (scanner) await stopCamera(scanner)
+}
+
+async function stopCamera(camera) {
+	if (scanner === camera) scanner = null
+	try {
+		if (camera.isScanning) await camera.stop()
+		camera.clear()
+	} catch {
+		return
+	}
 }
 
 // The dialog body mounts in a portal after this component, so the reader element appears a frame later.
 onMounted(async () => {
 	await nextTick()
 	await new Promise((resolve) => requestAnimationFrame(resolve))
-	await startScanner()
+	if (!unmounted) await startScanner()
 })
-onBeforeUnmount(stopScanner)
+onBeforeUnmount(() => {
+	unmounted = true
+	stopScanner()
+})
 </script>
 
 <template>

@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 
 const TONES = { success: { frequency: 1320, duration: 0.08 }, error: { frequency: 220, duration: 0.25 } }
 let audioContext = null
@@ -28,6 +28,7 @@ export function useFlash(duration = 700) {
 		flashedKey.value = key
 		timer = setTimeout(() => (flashedKey.value = null), duration)
 	}
+	onBeforeUnmount(() => clearTimeout(timer))
 	return { flashedKey, flash }
 }
 

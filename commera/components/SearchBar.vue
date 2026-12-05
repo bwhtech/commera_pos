@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { Button, TextInput } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { useMediaQuery } from '../shared/motion'
+import { ICON_BUTTON } from '../shared/sizes'
 
 const search = defineModel({ type: String, default: '' })
 const emit = defineEmits(['submit', 'camera'])
@@ -14,11 +15,20 @@ function focus() {
 	input.value?.inputElement?.select()
 }
 
+function clear() {
+	const element = input.value?.inputElement
+	if (element) {
+		element.value = ''
+		element.dispatchEvent(new Event('input', { bubbles: true }))
+	}
+	search.value = ''
+}
+
 function submit(event) {
 	emit('submit', event.target.value.trim())
 }
 
-defineExpose({ focus })
+defineExpose({ focus, clear })
 </script>
 
 <template>
@@ -41,7 +51,7 @@ defineExpose({ focus })
 		</TextInput>
 		<Button
 			icon="lucide-scan-barcode"
-			class="[@media(pointer:coarse)]:size-11 [@media(pointer:fine)]:size-9"
+			:class="ICON_BUTTON"
 			:tooltip="__('Scan with camera')"
 			:aria-label="__('Scan with camera')"
 			@click="emit('camera')"
