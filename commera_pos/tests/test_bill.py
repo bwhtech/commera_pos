@@ -243,6 +243,26 @@ class TestBill(IntegrationTestCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "not available"):
 			bill.save_bill(lines=[{"item_code": f"{PREFIX}-MISSING", "qty": 1}])
 
+	def test_list_rate_with_extra_decimals_matches_the_bill_rate(self):
+		frappe.set_user("Administrator")
+		atta = add_stock_item(
+			f"{PREFIX}-ATTA", "Chakki Atta", add_item_group(f"{PREFIX} Flour"), self.counter.kg, []
+		)
+		add_item_price(self.counter.price_list, atta, self.counter.kg, 12)
+		frappe.db.set_value(
+			"Item Price",
+			{"price_list": self.counter.price_list, "item_code": atta},
+			"price_list_rate",
+			12.345,
+		)
+		frappe.set_user(self.cashier)
+
+		product = catalog.get_products(search=atta)["products"][0]
+		saved = bill.save_bill(lines=[{"item_code": atta, "uom": self.counter.kg, "qty": 3, "rate": None}])
+
+		self.assertEqual(product["rate"], saved["lines"][0]["rate"])
+		self.assertEqual(saved["lines"][0]["amount"], flt(3 * product["rate"], 2))
+
 	def test_held_bills_list_only_open_pos_bills(self):
 		held = bill.save_bill(lines=self.rice_lines())
 		paid = bill.save_bill(lines=self.rice_lines())

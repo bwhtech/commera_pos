@@ -282,7 +282,7 @@ def get_stock_map(item_codes: list[str], warehouse: str) -> dict[str, float]:
 def get_item_units_map(items: list[dict], price_list: str) -> dict:
 	unit_rules = get_item_unit_rules(items)
 	price_map = get_item_price_map(list(unit_rules), price_list)
-	rate_precision = frappe.get_precision("Item Price", "price_list_rate")
+	rate_precision = frappe.get_precision("Quotation Item", "rate")
 
 	units_map = {}
 	for item in items:
@@ -295,9 +295,7 @@ def get_item_units_map(items: list[dict], price_list: str) -> dict:
 				{
 					"uom": uom,
 					"conversion_factor": conversion_factor,
-					"rate": item_prices[uom]
-					if uom in item_prices
-					else flt(stock_uom_rate * conversion_factor, rate_precision),
+					"rate": flt(item_prices.get(uom, stock_uom_rate * conversion_factor), rate_precision),
 					"must_be_whole_number": rules["whole_number"][uom],
 				}
 				for uom, conversion_factor in rules["conversion_factors"].items()
