@@ -2,18 +2,29 @@ import time
 
 import frappe
 from frappe import _
-from frappe.utils import cint, cstr, flt
+from frappe.utils import cint, cstr, flt, now_datetime
 
 from commera_pos.api.catalog import SELLABLE_ITEM_FILTERS, get_item_units_map, get_price_list
 from commera_pos.api.shift import get_required_shift
 from commera_pos.context import get_pos_profile, get_pos_settings
-from commera_pos.voice.catalog import get_voice_lexicon
+from commera_pos.voice.catalog import ALIAS_DOCTYPE, get_catalog_items, get_voice_lexicon
 from commera_pos.voice.checks import MIN_QTY_BY_UOM, check_bill, max_plausible_qty, qty_problem
-from commera_pos.voice.parser import convert_quantity, parse_order, spoken_uom
+from commera_pos.voice.parser import (
+	convert_quantity,
+	is_function_word,
+	is_number_token,
+	normalize_text,
+	parse_order,
+	phonetic_key,
+	spoken_uom,
+)
 from commera_pos.voice.speech import SpeechServiceError, transcribe
 
 VOICE_LOG_DOCTYPE = "Commera POS Voice Log"
 MAX_TEXT_LENGTH = 2000
+MAX_ALIAS_LENGTH = 140
+TIMES_HEARD_TO_ACTIVATE = 2
+ALIAS_FIELDS = ["name", "alias", "source", "status", "times_heard", "last_heard"]
 RATE_DIFFERENCE_TO_FLAG = 1
 QUARTER_KG_HINT = "पाव (250 g)"
 PICK_REASONS = {
@@ -68,6 +79,103 @@ def parse_order_text(text: str) -> dict:
 		frappe.throw(_("Type the order first."))
 	catalog = get_voice_lexicon(get_price_list(pos_profile))
 	return {"transcript": text, "voice_log": None, "lines": read_lines(text, catalog, pos_profile)}
+
+
+@frappe.whitelist(methods=["GET"])
+def get_voice_catalog() -> list[dict]:
+	frappe.has_permission("Item", "read", throw=True)
+	return get_catalog_items()
+
+
+@frappe.whitelist(methods=["GET"])
+def get_item_aliases(item_code: str) -> list[dict]:
+	frappe.has_permission("Item", "read", doc=item_code, throw=True)
+	return frappe.get_list(
+		ALIAS_DOCTYPE, filters={"item": item_code}, fields=ALIAS_FIELDS, order_by="creation desc"
+	)
+
+
+@frappe.whitelist(methods=["POST"])
+def add_item_alias(item_code: str, alias: str) -> dict:
+	item_alias = frappe.new_doc(ALIAS_DOCTYPE)
+	item_alias.item = item_code
+	item_alias.alias = alias
+	item_alias.source = "Manual"
+	item_alias.status = "Active"
+	item_alias.insert()
+	return format_alias(item_alias)
+
+
+@frappe.whitelist(methods=["POST"])
+def update_item_alias(name: str, status: str) -> dict:
+	item_alias = frappe.get_doc(ALIAS_DOCTYPE, name)
+	item_alias.status = status
+	item_alias.save()
+	return format_alias(item_alias)
+
+
+@frappe.whitelist(methods=["POST"])
+def remove_item_alias(name: str) -> None:
+	frappe.delete_doc(ALIAS_DOCTYPE, name)
+
+
+@frappe.whitelist(methods=["POST"])
+def learn_alias(heard: str, item_code: str, voice_log: str | None = None) -> dict | None:
+	pos_profile = get_voice_pos_profile()
+	heard = " ".join(cstr(heard).split())
+	if not heard:
+		frappe.throw(_("Send the words that were heard."))
+	if not frappe.db.exists("Item", {**SELLABLE_ITEM_FILTERS, "name": item_code}):
+		frappe.throw(_("{0} is not an item sold at the counter.").format(item_code), frappe.DoesNotExistError)
+	if voice_log:
+		save_correction(voice_log, heard, item_code)
+	index = get_voice_lexicon(get_price_list(pos_profile))["index"]
+	if not is_learnable(heard, index):
+		return None
+	return format_alias(save_heard_alias(heard, item_code))
+
+
+def is_learnable(heard: str, index: dict) -> bool:
+	words = [word for word in normalize_text(heard).split() if word not in ("|", ",")]
+	return (
+		len(heard) <= MAX_ALIAS_LENGTH
+		and bool(phonetic_key(heard))
+		and not all(is_function_word(word, index) or is_number_token(word, index) for word in words)
+	)
+
+
+def save_heard_alias(heard: str, item_code: str):
+	name = frappe.db.get_value(ALIAS_DOCTYPE, {"item": item_code, "normalized_alias": phonetic_key(heard)})
+	if name:
+		item_alias = frappe.get_doc(ALIAS_DOCTYPE, name, for_update=True)
+		item_alias.times_heard = cint(item_alias.times_heard) + 1
+	else:
+		item_alias = frappe.new_doc(ALIAS_DOCTYPE)
+		item_alias.item = item_code
+		item_alias.alias = heard
+		item_alias.source = "Cashier pick"
+		item_alias.status = "Suggested"
+		item_alias.times_heard = 1
+	item_alias.last_heard = now_datetime()
+	if item_alias.status == "Suggested" and item_alias.times_heard >= TIMES_HEARD_TO_ACTIVATE:
+		item_alias.status = "Active"
+	item_alias.save(ignore_permissions=True)
+	return item_alias
+
+
+def save_correction(voice_log: str, heard: str, item_code: str):
+	log = frappe.db.get_value(VOICE_LOG_DOCTYPE, voice_log, ["user", "corrections"], as_dict=True)
+	if not log or log.user != frappe.session.user:
+		return
+	corrections = frappe.parse_json(log.corrections or "[]")
+	corrections.append({"heard": heard, "item_code": item_code, "at": str(now_datetime())})
+	frappe.db.set_value(
+		VOICE_LOG_DOCTYPE, voice_log, "corrections", frappe.as_json(corrections), update_modified=False
+	)
+
+
+def format_alias(item_alias) -> dict:
+	return {fieldname: item_alias.get(fieldname) for fieldname in ALIAS_FIELDS}
 
 
 def get_voice_pos_profile():

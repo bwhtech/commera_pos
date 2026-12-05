@@ -103,6 +103,80 @@ class TestVoice(IntegrationTestCase):
 			(after["item_code"], after["uom"], after["qty"], after["rate"]), (toor, KG_UOM, 1, 150)
 		)
 
+	def test_voice_catalog_lists_sellable_items_with_active_aliases(self):
+		frappe.set_user("Administrator")
+		add_alias(self.sugar, "मीठा", status="Suggested")
+		frappe.set_user(self.counter.cashier)
+		catalog = voice.get_voice_catalog()
+
+		[sugar] = [row for row in catalog if row["item_code"] == self.sugar]
+		self.assertEqual(
+			sugar,
+			{
+				"item_code": self.sugar,
+				"item_name": f"{PREFIX} Loose Sugar",
+				"stock_uom": KG_UOM,
+				"uoms": [KG_UOM, BAG_UOM],
+				"aliases": SUGAR_NAMES,
+			},
+		)
+
+	def test_learn_alias_suggests_first_then_activates_on_the_second_pick(self):
+		toor = self.add_priced_item("LEARN")
+		voice_log = add_voice_log(self.counter.cashier)
+		other_log = add_voice_log("Administrator")
+
+		first = voice.learn_alias("तुवर", toor, voice_log)
+		self.assertEqual(
+			(first["alias"], first["source"], first["status"], first["times_heard"]),
+			("तुवर", "Cashier pick", "Suggested", 1),
+		)
+		self.assertNotIn("तुवर", self.get_catalog_row(toor)["aliases"])
+
+		second = voice.learn_alias("tuvar", toor, other_log)
+		self.assertEqual(
+			(second["name"], second["status"], second["times_heard"]), (first["name"], "Active", 2)
+		)
+		self.assertIn("तुवर", self.get_catalog_row(toor)["aliases"])
+
+		corrections = frappe.parse_json(
+			frappe.db.get_value(voice.VOICE_LOG_DOCTYPE, voice_log, "corrections")
+		)
+		self.assertEqual([(row["heard"], row["item_code"]) for row in corrections], [("तुवर", toor)])
+		self.assertTrue(corrections[0]["at"])
+		self.assertIsNone(frappe.db.get_value(voice.VOICE_LOG_DOCTYPE, other_log, "corrections"))
+
+	def test_learn_alias_skips_unit_number_and_function_words(self):
+		toor = self.add_priced_item("SKIP")
+		voice_log = add_voice_log(self.counter.cashier)
+		for heard in ("किलो", "दो किलो", "aur", "250", "और भैया"):
+			self.assertIsNone(voice.learn_alias(heard, toor, voice_log), heard)
+		self.assertFalse(frappe.db.exists(ALIAS_DOCTYPE, {"item": toor}))
+		corrections = frappe.parse_json(
+			frappe.db.get_value(voice.VOICE_LOG_DOCTYPE, voice_log, "corrections")
+		)
+		self.assertEqual(len(corrections), 5)
+
+	def test_cashier_reads_aliases_but_cannot_change_them(self):
+		frappe.set_user("Administrator")
+		added = voice.add_item_alias(self.sugar, "sakkar ki bori")
+		self.assertEqual((added["source"], added["status"], added["times_heard"]), ("Manual", "Active", 0))
+		frappe.set_user(self.counter.cashier)
+
+		self.assertEqual(voice.get_item_aliases(self.sugar)[0]["name"], added["name"])
+		self.assertEqual(set(voice.get_item_aliases(self.sugar)[0]), set(voice.ALIAS_FIELDS))
+		with self.assertRaises(frappe.PermissionError):
+			voice.add_item_alias(self.sugar, "मिश्री")
+		with self.assertRaises(frappe.PermissionError):
+			voice.update_item_alias(added["name"], "Suggested")
+		with self.assertRaises(frappe.PermissionError):
+			voice.remove_item_alias(added["name"])
+
+		frappe.set_user("Administrator")
+		self.assertEqual(voice.update_item_alias(added["name"], "Suggested")["status"], "Suggested")
+		voice.remove_item_alias(added["name"])
+		self.assertFalse(frappe.db.exists(ALIAS_DOCTYPE, added["name"]))
+
 	def test_keyterms_put_an_item_sold_this_month_first(self):
 		saved = bill.save_bill(lines=[{"item_code": self.counter.rice, "uom": self.counter.kg, "qty": 1}])
 		bill.pay_bill(saved["name"], [{"mode_of_payment": "Cash", "amount": 120}])
@@ -223,6 +297,18 @@ class TestVoice(IntegrationTestCase):
 			with self.assertRaisesRegex(speech.SpeechServiceError, "Could not reach"):
 				speech.transcribe(make_wav(1), "order.wav")
 
+	def add_priced_item(self, suffix: str) -> str:
+		frappe.set_user("Administrator")
+		item_code = add_stock_item(
+			f"{PREFIX}-{suffix}", f"{PREFIX} {suffix.title()} Dal", "All Item Groups", KG_UOM, []
+		)
+		add_item_price(self.counter.price_list, item_code, KG_UOM, 150)
+		frappe.set_user(self.counter.cashier)
+		return item_code
+
+	def get_catalog_row(self, item_code: str) -> dict:
+		return next(row for row in voice.get_voice_catalog() if row["item_code"] == item_code)
+
 	def set_audio_request(self, seconds: float):
 		builder = EnvironBuilder(
 			method="POST", data={"audio": (io.BytesIO(make_wav(seconds)), "order.wav", "audio/wav")}
@@ -237,6 +323,14 @@ def add_alias(item_code: str, alias_text: str, status: str = "Active") -> str:
 	alias.status = status
 	alias.insert()
 	return alias.name
+
+
+def add_voice_log(user: str) -> str:
+	voice_log = frappe.new_doc(voice.VOICE_LOG_DOCTYPE)
+	voice_log.user = user
+	voice_log.transcript = "1 किलो तुवर"
+	voice_log.insert(ignore_permissions=True)
+	return voice_log.name
 
 
 def make_wav(seconds: float) -> bytes:
