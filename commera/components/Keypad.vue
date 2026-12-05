@@ -2,6 +2,7 @@
 import { Button } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { KEYPAD_KEYS } from '../shared/keypad'
+import { KEY } from '../shared/sizes'
 
 defineProps({ allowDecimals: { type: Boolean, default: true } })
 const emit = defineEmits(['press'])
@@ -12,8 +13,8 @@ const emit = defineEmits(['press'])
 		<Button
 			v-for="key in KEYPAD_KEYS"
 			:key="key"
-			size="lg"
-			class="h-14 w-full text-xl"
+			class="w-full"
+			:class="KEY"
 			:disabled="key === '.' && !allowDecimals"
 			:icon="key === 'backspace' ? 'lucide-delete' : undefined"
 			:label="key === 'backspace' ? undefined : key"

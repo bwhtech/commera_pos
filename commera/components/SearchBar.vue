@@ -24,7 +24,7 @@ defineExpose({ focus })
 		<TextInput
 			ref="input"
 			v-model="search"
-			class="flex-1 [&_input]:h-11"
+			class="flex-1 [&_input]:h-9 [&_input]:rounded-4 [@media(pointer:coarse)]:[&_input]:h-11"
 			type="search"
 			size="lg"
 			:debounce="250"
@@ -38,9 +38,8 @@ defineExpose({ focus })
 			</template>
 		</TextInput>
 		<Button
-			size="lg"
 			icon="lucide-scan-barcode"
-			class="size-11"
+			class="[@media(pointer:coarse)]:size-11 [@media(pointer:fine)]:size-9"
 			:tooltip="__('Scan with camera')"
 			:aria-label="__('Scan with camera')"
 			@click="emit('camera')"

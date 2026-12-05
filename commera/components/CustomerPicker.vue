@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { Button, Dialog, FormControl, Skeleton, TextInput } from 'frappe-ui'
 import { __, useMethodAction, useMethodRead } from '@commera/admin'
+import { TAP_HEIGHT } from '../shared/sizes'
 
 const props = defineProps({
 	walkInName: { type: String, default: '' },
@@ -72,16 +73,16 @@ async function create() {
 			/>
 			<div class="flex gap-2">
 				<Button
-					size="lg"
-					class="h-11 flex-1"
+					class="flex-1"
+				:class="TAP_HEIGHT"
 					icon-left="lucide-arrow-left"
 					:label="__('Back')"
 					@click="creating = false"
 				/>
 				<Button
-					size="lg"
 					variant="solid"
-					class="h-11 flex-1"
+					class="flex-1"
+				:class="TAP_HEIGHT"
 					type="submit"
 					:label="__('Create and select')"
 					:loading="createRequest.loading"
@@ -146,8 +147,7 @@ async function create() {
 			</ul>
 
 			<Button
-				size="lg"
-				class="h-11"
+				:class="TAP_HEIGHT"
 				icon-left="lucide-user-plus"
 				:label="search ? __('Create “{0}”', [search]) : __('New customer')"
 				@click="startCreate"

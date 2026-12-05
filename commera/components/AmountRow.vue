@@ -12,7 +12,7 @@ const emit = defineEmits(['select'])
 <template>
 	<button
 		type="button"
-		class="flex min-h-14 w-full items-center justify-between gap-3 rounded-5 border px-4 text-left touch-manipulation transition-transform duration-150 ease-out active:scale-[0.98]"
+		class="flex min-h-11 w-full items-center justify-between gap-3 rounded-4 border [@media(pointer:coarse)]:min-h-14 px-4 text-left touch-manipulation transition-transform duration-150 ease-out active:scale-[0.98]"
 		:class="
 			selected
 				? 'border-outline-gray-9 bg-surface-base'

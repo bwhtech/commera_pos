@@ -7,6 +7,7 @@ import { roundMoney, useAmountEntry, useKeypadKeys } from '../shared/keypad'
 import AmountRow from './AmountRow.vue'
 import Keypad from './Keypad.vue'
 import ReceiptView from './ReceiptView.vue'
+import { PAY, TAP_HEIGHT } from '../shared/sizes'
 
 const props = defineProps({
 	total: { type: Number, required: true },
@@ -136,7 +137,7 @@ useKeypadKeys(() => open.value && !paying.value, {
 
 		<div v-else class="grid grid-cols-[1fr_18rem] gap-6">
 			<div class="flex min-w-0 flex-col gap-4">
-				<div class="flex items-baseline justify-between gap-3 rounded-5 bg-surface-gray-2 px-5 py-4">
+				<div class="flex items-baseline justify-between gap-3 rounded-6 bg-surface-gray-2 px-5 py-4">
 					<span class="text-base text-ink-gray-6">{{ __('Total') }}</span>
 					<span class="text-4xl font-semibold tabular-nums text-ink-gray-9">{{ formatMoney(required) }}</span>
 				</div>
@@ -156,20 +157,20 @@ useKeypadKeys(() => open.value && !paying.value, {
 					<Button
 						v-for="option in quickCash"
 						:key="option.amount"
-						size="lg"
-						class="h-11 min-w-24 tabular-nums"
+						class="min-w-24 tabular-nums"
+						:class="TAP_HEIGHT"
 						:label="option.label"
 						@click="payQuickCash(option.amount)"
 					/>
 				</div>
 
 				<dl class="mt-auto grid grid-cols-2 gap-3">
-					<div class="flex flex-col gap-0.5 rounded-5 border border-outline-gray-2 px-4 py-3">
+					<div class="flex flex-col gap-0.5 rounded-6 border border-outline-gray-2 px-4 py-3">
 						<dt class="text-sm text-ink-gray-5">{{ __('Paid') }}</dt>
 						<dd class="text-2xl font-semibold tabular-nums text-ink-gray-9">{{ formatMoney(paidTotal) }}</dd>
 					</div>
 					<div
-						class="flex flex-col gap-0.5 rounded-5 px-4 py-3"
+						class="flex flex-col gap-0.5 rounded-6 px-4 py-3"
 						:class="change > 0 ? 'bg-surface-green-2' : remaining > 0 ? 'bg-surface-amber-2' : 'bg-surface-gray-2'"
 						aria-live="polite"
 					>
@@ -197,7 +198,8 @@ useKeypadKeys(() => open.value && !paying.value, {
 				<Button
 					size="lg"
 					variant="solid"
-					class="mt-auto h-14 w-full text-lg"
+					class="mt-auto w-full text-lg"
+					:class="PAY"
 					:label="__('Pay {0}', [formatMoney(required)])"
 					:disabled="Boolean(blockReason)"
 					:loading="paying"

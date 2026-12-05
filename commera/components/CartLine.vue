@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Button } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { formatQty } from '../shared/format'
+import { TAP_MIN_HEIGHT, TAP_SQUARE } from '../shared/sizes'
 
 const props = defineProps({
 	line: { type: Object, required: true },
@@ -17,13 +18,14 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 
 <template>
 	<li
-		class="flex items-center gap-2 px-3 py-2 transition-colors duration-300"
-		:class="flashed ? 'bg-surface-amber-2' : 'bg-surface-base'"
+		class="flex items-center gap-2 rounded-6 px-3 py-1.5 transition-colors duration-300"
+		:class="flashed ? 'bg-surface-amber-2' : 'bg-surface-gray-1'"
 		@contextmenu="emit('menu', line)"
 	>
 		<button
 			type="button"
-			class="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-4 text-left touch-manipulation select-none [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2"
+			class="flex min-w-0 flex-1 flex-col justify-center rounded-4 text-left touch-manipulation select-none [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2"
+			:class="TAP_MIN_HEIGHT"
 			@click="emit('open', line)"
 		>
 			<span class="truncate text-base font-medium text-ink-gray-9">{{ line.item_name }}</span>
@@ -35,17 +37,17 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 			</span>
 		</button>
 
-		<div class="flex shrink-0 items-center rounded-5 bg-surface-gray-2">
+		<div class="flex shrink-0 items-center rounded-4 bg-surface-gray-2">
 			<Button
 				variant="ghost"
-				class="size-11"
+				:class="TAP_SQUARE"
 				:icon="removesOnMinus ? 'lucide-trash-2' : 'lucide-minus'"
 				:aria-label="removesOnMinus ? __('Remove') : __('Decrease')"
 				@click="emit('step', line, -1)"
 			/>
 			<button
 				type="button"
-				class="min-w-12 px-1 text-center text-base font-semibold tabular-nums text-ink-gray-9 touch-manipulation"
+				class="min-w-10 px-1 text-center text-base font-semibold tabular-nums text-ink-gray-9 touch-manipulation"
 				:aria-label="__('Change quantity')"
 				@click="emit('open', line)"
 			>
@@ -53,14 +55,14 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 			</button>
 			<Button
 				variant="ghost"
-				class="size-11"
+				:class="TAP_SQUARE"
 				icon="lucide-plus"
 				:aria-label="__('Increase')"
 				@click="emit('step', line, 1)"
 			/>
 		</div>
 
-		<span class="w-24 shrink-0 text-right text-base font-semibold tabular-nums text-ink-gray-9">
+		<span class="w-20 shrink-0 text-right text-base font-semibold tabular-nums text-ink-gray-9">
 			{{ formatMoney(line.qty * line.rate) }}
 		</span>
 	</li>

@@ -23,7 +23,7 @@ function pick(unit) {
 			<li v-for="unit in units" :key="unit.uom">
 				<button
 					type="button"
-					class="flex min-h-14 w-full items-center justify-between gap-3 rounded-5 border px-4 text-left touch-manipulation select-none [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2"
+					class="flex min-h-14 w-full items-center justify-between gap-3 rounded-4 border px-4 text-left touch-manipulation select-none [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2"
 					:class="unit.uom === selected ? 'border-outline-gray-5 bg-surface-gray-1' : 'border-outline-gray-2'"
 					@click="pick(unit)"
 				>

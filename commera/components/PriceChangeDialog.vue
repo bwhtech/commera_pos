@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { Button, Dialog, FormControl } from 'frappe-ui'
 import { __ } from '@commera/admin'
+import { TAP_HEIGHT } from '../shared/sizes'
 
 const props = defineProps({
 	line: { type: Object, default: null },
@@ -53,16 +54,16 @@ function reset() {
 			/>
 			<div class="flex gap-2">
 				<Button
-					size="lg"
-					class="h-11 flex-1"
+					class="flex-1"
+					:class="TAP_HEIGHT"
 					:label="__('Use list price')"
 					:disabled="line.override_rate == null"
 					@click="reset"
 				/>
 				<Button
-					size="lg"
 					variant="solid"
-					class="h-11 flex-1"
+					class="flex-1"
+					:class="TAP_HEIGHT"
 					type="submit"
 					:label="__('Apply')"
 					:disabled="!isValid"

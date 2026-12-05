@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { Badge, Button, ContextMenu } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { formatQty } from '../shared/format'
+import { PAY, TAP_HEIGHT, TAP_MIN_HEIGHT, TAP_SQUARE } from '../shared/sizes'
 import CartLine from './CartLine.vue'
 
 const props = defineProps({
@@ -55,13 +56,14 @@ const saveLabel = computed(
 
 <template>
 	<section
-		class="flex min-h-0 flex-col overflow-hidden rounded-5 border border-outline-gray-1 bg-surface-base"
+		class="flex min-h-0 flex-col overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base"
 		:aria-label="__('Current bill')"
 	>
 		<header class="flex items-center gap-2 border-b border-outline-gray-1 p-2">
 			<button
 				type="button"
-				class="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-4 px-2 text-left touch-manipulation select-none [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2"
+				class="flex min-w-0 flex-1 items-center gap-2 rounded-4 px-2 text-left touch-manipulation select-none [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2"
+				:class="TAP_MIN_HEIGHT"
 				@click="emit('customer')"
 			>
 				<span class="lucide-user-round size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
@@ -74,14 +76,14 @@ const saveLabel = computed(
 				v-if="bill.customer && !bill.is_walk_in"
 				variant="ghost"
 				icon="lucide-x"
-				class="size-11"
+				:class="TAP_SQUARE"
 				:aria-label="__('Clear customer')"
 				@click="emit('clear-customer')"
 			/>
 		</header>
 
 		<ContextMenu :options="menuOptions">
-			<ul class="min-h-0 flex-1 divide-y divide-outline-gray-1 overflow-y-auto overscroll-contain">
+			<ul class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain p-2">
 				<CartLine
 					v-for="line in bill.lines"
 					:key="line.key"
@@ -94,7 +96,7 @@ const saveLabel = computed(
 				/>
 				<li
 					v-if="!hasLines"
-					class="flex h-full flex-col items-center justify-center gap-2 p-6 text-center"
+					class="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center"
 				>
 					<span class="lucide-scan-barcode size-8 text-ink-gray-4" aria-hidden="true" />
 					<span class="text-base font-medium text-ink-gray-7">{{ __('No items yet') }}</span>
@@ -145,15 +147,15 @@ const saveLabel = computed(
 
 			<div class="grid grid-cols-2 gap-2">
 				<Button
-					size="lg"
-					class="h-11"
+					variant="subtle"
+					:class="TAP_HEIGHT"
 					icon-left="lucide-pause"
 					:label="__('Hold')"
 					:disabled="!hasLines"
 					:loading="holding"
 					@click="emit('hold')"
 				/>
-				<Button size="lg" class="h-11" icon-left="lucide-layers" @click="emit('held-bills')">
+				<Button variant="subtle" :class="TAP_HEIGHT" icon-left="lucide-layers" @click="emit('held-bills')">
 					{{ __('Held bills') }}
 					<template #suffix>
 						<Badge v-if="heldCount" theme="blue" variant="solid" :label="String(heldCount)" />
@@ -164,7 +166,8 @@ const saveLabel = computed(
 			<Button
 				size="lg"
 				variant="solid"
-				class="h-14 w-full"
+				class="w-full"
+				:class="PAY"
 				:disabled="!hasLines"
 				@click="emit('pay')"
 			>

@@ -5,6 +5,7 @@ import { __, useMethodAction, useMethodRead } from '@commera/admin'
 import { errorText } from '../shared/format'
 import { roundMoney, useAmountEntry, useKeypadKeys } from '../shared/keypad'
 import Keypad from './Keypad.vue'
+import { PAY } from '../shared/sizes'
 
 const props = defineProps({
 	paymentModes: { type: Array, default: () => [] },
@@ -93,7 +94,7 @@ useKeypadKeys(() => open.value && !closeRequest.loading, { press: entry.press, e
 		<div class="grid grid-cols-[1fr_16rem] gap-6">
 			<div class="flex min-w-0 flex-col gap-3">
 				<template v-if="summaryRequest.loading && !summary">
-					<Skeleton v-for="index in 3" :key="index" class="h-16 rounded-5" />
+					<Skeleton v-for="index in 3" :key="index" class="h-16 rounded-6" />
 				</template>
 				<template v-else-if="summary">
 					<div class="grid grid-cols-[1fr_6.5rem_6.5rem_6.5rem] gap-3 px-4 text-sm text-ink-gray-5">
@@ -106,7 +107,7 @@ useKeypadKeys(() => open.value && !closeRequest.loading, { press: entry.press, e
 						v-for="row in rows"
 						:key="row.mode_of_payment"
 						type="button"
-						class="grid min-h-16 grid-cols-[1fr_6.5rem_6.5rem_6.5rem] items-center gap-3 rounded-5 border px-4 py-2 text-left touch-manipulation transition-transform duration-150 ease-out active:scale-[0.99]"
+						class="grid min-h-16 grid-cols-[1fr_6.5rem_6.5rem_6.5rem] items-center gap-3 rounded-4 border px-4 py-2 text-left touch-manipulation transition-transform duration-150 ease-out active:scale-[0.99]"
 						:class="
 							entry.selected.value === row.mode_of_payment
 								? 'border-outline-gray-9 bg-surface-base'
@@ -135,7 +136,7 @@ useKeypadKeys(() => open.value && !closeRequest.loading, { press: entry.press, e
 							{{ formatDifference(row.difference) }}
 						</span>
 					</button>
-					<div class="mt-auto flex items-baseline justify-between gap-3 rounded-5 bg-surface-gray-2 px-4 py-3">
+					<div class="mt-auto flex items-baseline justify-between gap-3 rounded-6 bg-surface-gray-2 px-4 py-3">
 						<span class="text-base text-ink-gray-6">
 							{{ summary.invoice_count === 1 ? __('1 bill') : __('{0} bills', [summary.invoice_count]) }}
 						</span>
@@ -158,7 +159,8 @@ useKeypadKeys(() => open.value && !closeRequest.loading, { press: entry.press, e
 				<Button
 					size="lg"
 					variant="solid"
-					class="mt-auto h-14 w-full text-lg"
+					class="mt-auto w-full text-lg"
+					:class="PAY"
 					:label="__('Close shift')"
 					:disabled="Boolean(blockReason) || !summary"
 					:loading="closeRequest.loading"

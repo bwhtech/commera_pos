@@ -6,6 +6,7 @@ import { lineKey, useBill } from '../shared/bill'
 import { beep, getRememberedUnit, rememberUnit, useFlash } from '../shared/feedback'
 import { createMoneyFormatter, errorText } from '../shared/format'
 import { useHardwareScanner } from '../shared/scanner'
+import { TAP_HEIGHT } from '../shared/sizes'
 import CartPanel from './CartPanel.vue'
 import CategoryTabs from './CategoryTabs.vue'
 import CloseShiftDialog from './CloseShiftDialog.vue'
@@ -326,14 +327,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 			<div class="flex min-w-0 flex-1 flex-col gap-3">
 				<div
 					v-if="shiftOutdated"
-					class="flex items-center gap-3 rounded-5 bg-surface-amber-2 px-4 py-2"
+					class="flex items-center gap-3 rounded-6 bg-surface-amber-2 px-4 py-2"
 					role="alert"
 				>
 					<span class="lucide-triangle-alert size-5 shrink-0 text-ink-amber-8" aria-hidden="true" />
 					<span class="flex-1 text-base font-medium text-ink-amber-8">
 						{{ __('This shift is from an earlier day') }}
 					</span>
-					<Button size="lg" variant="solid" :label="__('Close shift')" @click="closeShiftOpen = true" />
+					<Button :class="TAP_HEIGHT" :label="__('Close shift')" @click="closeShiftOpen = true" />
 				</div>
 				<SearchBar ref="searchBar" v-model="search" @submit="submitSearch" @camera="cameraOpen = true" />
 				<CategoryTabs
@@ -353,7 +354,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 			</div>
 
 			<CartPanel
-				class="w-[26rem] shrink-0"
+				class="w-[24rem] shrink-0 xl:w-[26rem]"
 				:bill="bill"
 				:payable-total="payableTotal"
 				:local-subtotal="localSubtotal"

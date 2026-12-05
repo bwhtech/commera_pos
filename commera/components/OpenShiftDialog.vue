@@ -6,6 +6,7 @@ import { errorText } from '../shared/format'
 import { useAmountEntry, useKeypadKeys } from '../shared/keypad'
 import AmountRow from './AmountRow.vue'
 import Keypad from './Keypad.vue'
+import { PAY } from '../shared/sizes'
 
 const props = defineProps({
 	paymentModes: { type: Array, default: () => [] },
@@ -63,7 +64,7 @@ useKeypadKeys(() => open.value && !openRequest.loading, { press: entry.press, en
 					:selected="entry.selected.value === mode.mode_of_payment"
 					@select="entry.select(mode.mode_of_payment)"
 				/>
-				<div class="mt-auto flex items-baseline justify-between gap-3 rounded-5 bg-surface-gray-2 px-4 py-3">
+				<div class="mt-auto flex items-baseline justify-between gap-3 rounded-6 bg-surface-gray-2 px-4 py-3">
 					<span class="text-base text-ink-gray-6">{{ __('Opening cash') }}</span>
 					<span class="text-2xl font-semibold tabular-nums text-ink-gray-9">
 						{{ formatMoney(openingTotal) }}
@@ -76,7 +77,8 @@ useKeypadKeys(() => open.value && !openRequest.loading, { press: entry.press, en
 				<Button
 					size="lg"
 					variant="solid"
-					class="mt-auto h-14 w-full text-lg"
+					class="mt-auto w-full text-lg"
+					:class="PAY"
 					:label="__('Open shift')"
 					:loading="openRequest.loading"
 					@click="openShift"

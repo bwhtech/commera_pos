@@ -18,6 +18,11 @@ const options = computed(() => [
 
 <template>
 	<div class="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
-		<TabButtons v-model="category" :options="options" size="md" />
+		<TabButtons
+			v-model="category"
+			:options="options"
+			size="md"
+			class="[&_[data-slot=tab-button]]:items-center [@media(pointer:coarse)]:[&_[data-slot=tab-button]]:h-11"
+		/>
 	</div>
 </template>

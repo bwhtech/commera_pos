@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { Button, Skeleton } from 'frappe-ui'
 import { __, useMethodRead } from '@commera/admin'
 import { errorText } from '../shared/format'
+import { PAY, TAP_HEIGHT } from '../shared/sizes'
 
 const props = defineProps({
 	result: { type: Object, required: true },
@@ -29,7 +30,7 @@ function print() {
 
 <template>
 	<div class="grid grid-cols-[auto_1fr] gap-6">
-		<div class="flex h-[min(32rem,60dvh)] w-[calc(80mm+2rem)] justify-center rounded-5 bg-surface-gray-2 p-4">
+		<div class="flex h-[min(32rem,60dvh)] w-[calc(80mm+2rem)] justify-center rounded-6 bg-surface-gray-2 p-4">
 			<Skeleton v-if="receiptRequest.loading && !receiptDocument" class="h-full w-full rounded-3" />
 			<p v-else-if="receiptRequest.error" class="m-auto text-center text-base text-ink-red-6">
 				{{ errorText(receiptRequest.error) || __('The receipt could not be loaded.') }}
@@ -45,7 +46,7 @@ function print() {
 		</div>
 
 		<div class="flex min-w-0 flex-col gap-4">
-			<div class="flex flex-col gap-1 rounded-5 bg-surface-gray-2 p-5">
+			<div class="flex flex-col gap-1 rounded-6 bg-surface-gray-2 p-5">
 				<span class="text-base text-ink-gray-6">
 					{{ result.change_amount > 0 ? __('Change due') : __('Paid in full') }}
 				</span>
@@ -69,8 +70,8 @@ function print() {
 			</dl>
 			<div class="mt-auto flex flex-col gap-2">
 				<Button
-					size="lg"
-					class="h-12 w-full"
+					class="w-full"
+					:class="TAP_HEIGHT"
 					icon-left="lucide-printer"
 					:label="__('Print')"
 					:disabled="!receiptDocument"
@@ -79,7 +80,8 @@ function print() {
 				<Button
 					size="lg"
 					variant="solid"
-					class="h-14 w-full text-lg"
+					class="w-full text-lg"
+					:class="PAY"
 					icon-left="lucide-plus"
 					:label="__('New sale')"
 					@click="emit('new-sale')"

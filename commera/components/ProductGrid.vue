@@ -1,6 +1,7 @@
 <script setup>
 import { Button, Skeleton } from 'frappe-ui'
 import { EmptyState, __ } from '@commera/admin'
+import { TAP_HEIGHT } from '../shared/sizes'
 import ProductCard from './ProductCard.vue'
 
 defineProps({
@@ -17,9 +18,9 @@ defineEmits(['select', 'load-more'])
 	<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4">
 		<div
 			v-if="loading && !products.length"
-			class="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3"
+			class="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3"
 		>
-			<Skeleton v-for="index in 8" :key="index" class="h-44 rounded-5" />
+			<Skeleton v-for="index in 12" :key="index" class="aspect-square rounded-6" />
 		</div>
 
 		<EmptyState
@@ -29,7 +30,7 @@ defineEmits(['select', 'load-more'])
 		/>
 
 		<template v-else>
-			<div class="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3">
+			<div class="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
 				<ProductCard
 					v-for="product in products"
 					:key="product.item_code"
@@ -41,7 +42,7 @@ defineEmits(['select', 'load-more'])
 			</div>
 			<div v-if="products.length < total" class="flex justify-center pt-4">
 				<Button
-					size="lg"
+					:class="TAP_HEIGHT"
 					:label="__('Load more ({0} of {1})', [products.length, total])"
 					:loading="loading"
 					@click="$emit('load-more')"

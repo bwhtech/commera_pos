@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { Button, Dialog, Skeleton } from 'frappe-ui'
 import { EmptyState, __, shortDate } from '@commera/admin'
+import { TAP_HEIGHT } from '../shared/sizes'
 
 defineProps({
 	bills: { type: Array, default: () => [] },
@@ -36,7 +37,7 @@ function timeOf(modified) {
 	<Dialog v-model:open="open" :title="__('Held bills')" size="2xl">
 		<div class="flex max-h-[60dvh] flex-col overflow-y-auto overscroll-contain">
 			<template v-if="loading && !bills.length">
-				<Skeleton v-for="index in 3" :key="index" class="mb-2 h-16 rounded-5" />
+				<Skeleton v-for="index in 3" :key="index" class="mb-2 h-16 rounded-6" />
 			</template>
 			<EmptyState
 				v-else-if="!bills.length"
@@ -64,8 +65,7 @@ function timeOf(modified) {
 						</span>
 					</button>
 					<Button
-						size="lg"
-						class="h-11"
+						:class="TAP_HEIGHT"
 						:theme="confirming === heldBill.name ? 'red' : 'gray'"
 						:variant="confirming === heldBill.name ? 'solid' : 'subtle'"
 						:icon-left="confirming === heldBill.name ? undefined : 'lucide-trash-2'"
@@ -74,9 +74,8 @@ function timeOf(modified) {
 						@click="discard(heldBill.name)"
 					/>
 					<Button
-						size="lg"
 						variant="solid"
-						class="h-11"
+						:class="TAP_HEIGHT"
 						:label="__('Resume')"
 						@click="emit('resume', heldBill.name)"
 					/>

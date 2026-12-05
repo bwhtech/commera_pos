@@ -5,6 +5,7 @@ import { __ } from '@commera/admin'
 import { formatQty, roundQty } from '../shared/format'
 import { pressKey, useKeypadKeys } from '../shared/keypad'
 import Keypad from './Keypad.vue'
+import { TAP_HEIGHT } from '../shared/sizes'
 
 const props = defineProps({
 	line: { type: Object, default: null },
@@ -67,7 +68,7 @@ useKeypadKeys(() => open.value, { press, enter: apply })
 	<Dialog v-model:open="open" :title="line?.item_name" size="sm">
 		<div v-if="line" class="flex flex-col gap-3">
 			<TabButtons v-model="mode" :options="modes" />
-			<div class="flex items-baseline justify-between gap-3 rounded-5 bg-surface-gray-2 px-4 py-3">
+			<div class="flex items-baseline justify-between gap-3 rounded-6 bg-surface-gray-2 px-4 py-3">
 				<span class="text-3xl font-semibold tabular-nums text-ink-gray-9">
 					{{ entry || '0' }}
 					<span v-if="mode === 'qty'" class="text-lg font-normal text-ink-gray-5">{{ line.uom }}</span>
@@ -81,29 +82,29 @@ useKeypadKeys(() => open.value, { press, enter: apply })
 			<Keypad :allow-decimals="allowsDecimals" @press="press" />
 			<div class="flex gap-2">
 				<Button
-					size="lg"
-					class="h-11 flex-1"
+					class="flex-1"
+					:class="TAP_HEIGHT"
 					icon-left="lucide-ruler"
 					:label="__('Unit')"
 					@click="emit('change-unit', line)"
 				/>
 				<Button
-					size="lg"
-					class="h-11 flex-1"
+					class="flex-1"
+					:class="TAP_HEIGHT"
 					icon-left="lucide-tag"
 					:label="__('Price')"
 					@click="emit('change-price', line)"
 				/>
 				<Button
-					size="lg"
 					theme="red"
-					class="h-11 flex-1"
+					class="flex-1"
+					:class="TAP_HEIGHT"
 					icon-left="lucide-trash-2"
 					:label="__('Remove')"
 					@click="emit('remove', line)"
 				/>
 			</div>
-			<Button size="lg" variant="solid" class="h-12 w-full" :label="__('Set quantity')" @click="apply" />
+			<Button variant="solid" class="w-full" :class="TAP_HEIGHT" :label="__('Set quantity')" @click="apply" />
 		</div>
 	</Dialog>
 </template>

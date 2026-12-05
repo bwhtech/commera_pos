@@ -59,7 +59,7 @@ const stockLabel = computed(() =>
 <template>
 	<button
 		type="button"
-		class="group relative block aspect-square w-full touch-manipulation select-none overflow-hidden rounded-6 border p-0 text-left transition-[transform,box-shadow,border-color] duration-200 ease-out [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4 disabled:cursor-not-allowed disabled:opacity-40"
+		class="group relative block aspect-square w-full touch-manipulation select-none overflow-hidden rounded-6 border p-0 text-left transition-[transform,box-shadow,border-color] duration-200 ease-out [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4 disabled:cursor-not-allowed disabled:opacity-50"
 		:class="
 			flashed
 				? 'z-10 scale-[1.03] border-outline-gray-9 ring-2 ring-outline-gray-9'
@@ -86,49 +86,36 @@ const stockLabel = computed(() =>
 					@error="imageFailed = true"
 				/>
 			</template>
-			<div v-else class="flex size-full items-center justify-center" :class="initialsTone">
+			<div v-else class="flex size-full items-center justify-center pb-10" :class="initialsTone">
 				<span class="text-2xl font-semibold tracking-tight" aria-hidden="true">{{ initials }}</span>
 			</div>
 		</div>
 
-		<div class="absolute inset-x-0 top-0 flex items-start gap-1 p-1.5">
-			<div class="flex min-w-0 flex-1 flex-col items-start gap-1">
-				<span
-					class="max-w-full truncate rounded-4 border border-outline-gray-2/60 bg-surface-base/85 px-1.5 py-1 text-xs font-medium leading-tight text-ink-gray-9 backdrop-blur-sm"
-				>
-					{{ product.item_name }}
-				</span>
-				<span
-					v-if="hasUnits"
-					class="rounded-4 border border-outline-gray-2/60 bg-surface-base/85 px-1.5 py-0.5 text-xs font-medium leading-tight text-ink-gray-7 backdrop-blur-sm"
-				>
-					{{ __('{0} units', [product.uoms.length]) }}
-				</span>
-			</div>
+		<div class="absolute inset-x-0 top-0 flex items-start justify-between gap-1 p-1.5">
 			<span
-				class="shrink-0 rounded-4 border border-outline-gray-2/60 bg-surface-base/85 px-1.5 py-1 text-xs font-medium leading-tight tabular-nums text-ink-gray-9 backdrop-blur-sm"
+				v-if="hasUnits"
+				class="rounded-4 border border-outline-gray-2/60 bg-surface-base/85 px-1.5 py-1 text-xs font-medium leading-tight text-ink-gray-7 backdrop-blur-sm"
+			>
+				{{ __('{0} units', [product.uoms.length]) }}
+			</span>
+			<span
+				class="ms-auto shrink-0 rounded-4 border border-outline-gray-2/60 bg-surface-base/85 px-1.5 py-1 text-xs font-medium leading-tight tabular-nums text-ink-gray-9 backdrop-blur-sm"
 			>
 				{{ price }}
 			</span>
 		</div>
 
 		<div
-			class="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/50 via-black/20 to-transparent dark:h-24 dark:from-black/80 dark:via-black/30"
+			class="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/75 via-black/35 to-transparent"
 		/>
 
-		<span
-			class="absolute bottom-2.5 left-2.5 max-w-[calc(100%-3.5rem)] truncate text-xs tabular-nums drop-shadow-sm"
-			:class="outOfStock ? 'text-red-300' : 'text-white/80'"
-		>
-			{{ stockLabel }}
-		</span>
-
-		<span
-			v-if="!outOfStock"
-			class="absolute bottom-2 right-2 flex size-7 items-center justify-center rounded-6 border border-outline-gray-2/70 bg-surface-base/60 text-ink-gray-9 backdrop-blur-sm transition-[transform,opacity] duration-200 ease-out [@media(hover:hover)]:scale-90 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:scale-100 [@media(hover:hover)]:group-hover:opacity-100"
-			aria-hidden="true"
-		>
-			<span class="lucide-plus size-3.5" />
-		</span>
+		<div class="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 p-2.5">
+			<span class="line-clamp-2 text-base font-semibold leading-tight text-white drop-shadow-sm">
+				{{ product.item_name }}
+			</span>
+			<span class="truncate text-xs tabular-nums text-white/80 drop-shadow-sm">
+				{{ stockLabel }}
+			</span>
+		</div>
 	</button>
 </template>
