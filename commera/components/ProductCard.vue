@@ -55,8 +55,8 @@ const stockLabel = computed(() => {
 		v-bind="longPress.handlers"
 		@click="emit('select', product)"
 	>
-		<div class="absolute inset-0 bg-surface-gray-2">
-			<template v-if="showImage">
+		<div class="absolute inset-0 flex flex-col" :class="showImage ? 'bg-surface-gray-2' : tone">
+			<div v-if="showImage" class="absolute inset-0">
 				<div v-if="!imageLoaded" class="absolute inset-0 animate-pulse bg-surface-gray-3" />
 				<img
 					:src="product.image"
@@ -71,38 +71,37 @@ const stockLabel = computed(() => {
 					@load="imageLoaded = true"
 					@error="imageFailed = true"
 				/>
-			</template>
-			<div v-else class="flex size-full items-center justify-center" :class="tone">
-				<span class="text-2xl font-semibold tracking-tight" aria-hidden="true">{{ initials }}</span>
+			</div>
+			<div v-else class="flex min-h-0 flex-1 items-center justify-center overflow-hidden pt-7">
+				<span class="text-2xl font-semibold leading-none tracking-tight" aria-hidden="true">{{ initials }}</span>
+			</div>
+			<div
+				v-if="showImage"
+				class="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/75 via-black/35 to-transparent"
+			/>
+			<div class="relative mt-auto flex flex-col p-2">
+				<span
+					class="line-clamp-2 text-sm font-semibold leading-tight [overflow-wrap:anywhere] xl:text-base"
+					:class="showImage ? 'text-white drop-shadow-sm' : 'text-ink-gray-9'"
+				>
+					{{ product.item_name }}
+				</span>
+				<span
+					v-if="detail"
+					class="truncate text-sm tabular-nums"
+					:class="showImage ? 'text-white/85 drop-shadow-sm' : 'text-ink-gray-6'"
+				>
+					{{ detail }}
+				</span>
 			</div>
 		</div>
 
 		<div class="absolute inset-x-0 top-0 flex items-start justify-end p-1.5">
 			<span
-				class="max-w-full truncate rounded-4 bg-surface-base/90 px-1.5 py-0.5 text-sm font-semibold tabular-nums text-ink-gray-9 backdrop-blur-sm"
+				class="whitespace-nowrap rounded-4 bg-surface-base/90 px-1.5 py-0.5 font-semibold tabular-nums text-ink-gray-9 backdrop-blur-sm"
+				:class="price.length > 10 ? 'text-xs' : 'text-sm'"
 			>
 				{{ price }}
-			</span>
-		</div>
-
-		<div
-			v-if="showImage"
-			class="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/75 via-black/35 to-transparent"
-		/>
-
-		<div class="absolute inset-x-0 bottom-0 flex flex-col p-2">
-			<span
-				class="line-clamp-2 text-sm font-semibold leading-tight xl:text-base"
-				:class="showImage ? 'text-white drop-shadow-sm' : 'text-ink-gray-9'"
-			>
-				{{ product.item_name }}
-			</span>
-			<span
-				v-if="detail"
-				class="truncate text-sm tabular-nums"
-				:class="showImage ? 'text-white/85 drop-shadow-sm' : 'text-ink-gray-6'"
-			>
-				{{ detail }}
 			</span>
 		</div>
 
