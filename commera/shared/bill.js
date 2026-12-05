@@ -94,6 +94,13 @@ export function useBill() {
 		markChanged()
 	}
 
+	function restoreLine(line, index) {
+		const existing = findLine(line.key)
+		if (existing) existing.qty = roundQty(existing.qty + line.qty, existing.must_be_whole_number)
+		else bill.lines.splice(Math.min(index, bill.lines.length), 0, line)
+		markChanged()
+	}
+
 	function setRate(key, rate) {
 		const line = findLine(key)
 		if (!line) return
@@ -239,6 +246,7 @@ export function useBill() {
 		addProduct,
 		setQty,
 		removeLine,
+		restoreLine,
 		setRate,
 		setUnit,
 		setCustomer,

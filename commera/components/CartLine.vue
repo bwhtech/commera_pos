@@ -1,8 +1,9 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { Button } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { formatQty } from '../shared/format'
+import { useSwipeReveal } from '../shared/gestures'
 import { TAP_MIN_HEIGHT, TAP_SQUARE } from '../shared/sizes'
 
 const props = defineProps({
@@ -10,7 +11,10 @@ const props = defineProps({
 	formatMoney: { type: Function, required: true },
 	flashed: { type: Boolean, default: false },
 })
-const emit = defineEmits(['open', 'step', 'menu'])
+const emit = defineEmits(['open', 'step', 'menu', 'remove'])
+
+const content = ref(null)
+const swipe = useSwipeReveal(content, { onCommit: () => emit('remove', props.line) })
 
 const isOverride = computed(() => props.line.override_rate != null)
 const removesOnMinus = computed(() => props.line.qty <= 1)
@@ -18,52 +22,70 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 
 <template>
 	<li
-		class="flex items-center gap-2 rounded-6 px-3 py-1.5 transition-colors duration-300"
-		:class="flashed ? 'bg-surface-amber-2' : 'bg-surface-gray-1'"
+		class="relative shrink-0 touch-pan-y overflow-hidden rounded-6"
+		data-cart-line
 		@contextmenu="emit('menu', line)"
 	>
-		<button
-			type="button"
-			class="flex min-w-0 flex-1 flex-col justify-center rounded-4 text-left touch-manipulation select-none [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2"
-			:class="TAP_MIN_HEIGHT"
-			@click="emit('open', line)"
-		>
-			<span class="truncate text-base font-medium text-ink-gray-9">{{ line.item_name }}</span>
-			<span class="flex items-center gap-1 truncate text-sm tabular-nums text-ink-gray-5">
-				{{ formatMoney(line.rate) }} / {{ line.uom }}
-				<span v-if="isOverride" class="text-ink-amber-3" :title="__('Price changed')">
-					<span class="lucide-pencil size-3" aria-hidden="true" />
-				</span>
-			</span>
-		</button>
-
-		<div class="flex shrink-0 items-center rounded-4 bg-surface-gray-2">
+		<div class="absolute inset-y-0 end-0 flex w-[5.5rem] p-1">
 			<Button
-				variant="ghost"
-				:class="TAP_SQUARE"
-				:icon="removesOnMinus ? 'lucide-trash-2' : 'lucide-minus'"
-				:aria-label="removesOnMinus ? __('Remove') : __('Decrease')"
-				@click="emit('step', line, -1)"
-			/>
-			<button
-				type="button"
-				class="min-w-10 px-1 text-center text-base font-semibold tabular-nums text-ink-gray-9 touch-manipulation"
-				:aria-label="__('Change quantity')"
-				@click="emit('open', line)"
-			>
-				{{ formatQty(line.qty) }}
-			</button>
-			<Button
-				variant="ghost"
-				:class="TAP_SQUARE"
-				icon="lucide-plus"
-				:aria-label="__('Increase')"
-				@click="emit('step', line, 1)"
+				theme="red"
+				variant="solid"
+				class="!h-full w-full"
+				icon="lucide-trash-2"
+				:aria-label="__('Remove')"
+				:tabindex="swipe.isOpen.value ? 0 : -1"
+				@click="emit('remove', line)"
 			/>
 		</div>
+		<div
+			ref="content"
+			class="relative flex items-center gap-2 rounded-6 px-3 py-1.5 transition-colors duration-300"
+			:class="flashed ? 'bg-surface-amber-2' : 'bg-surface-gray-1'"
+			v-bind="swipe.handlers"
+		>
+			<button
+				type="button"
+				class="flex min-w-0 flex-1 flex-col justify-center rounded-4 text-left touch-manipulation select-none [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2"
+				:class="TAP_MIN_HEIGHT"
+				@click="emit('open', line)"
+			>
+				<span class="truncate text-base font-medium text-ink-gray-9">{{ line.item_name }}</span>
+				<span class="flex items-center gap-1 truncate text-sm tabular-nums text-ink-gray-5">
+					{{ formatMoney(line.rate) }} / {{ line.uom }}
+					<span v-if="isOverride" class="text-ink-amber-3" :title="__('Price changed')">
+						<span class="lucide-pencil size-3" aria-hidden="true" />
+					</span>
+				</span>
+			</button>
 
-		<span class="w-20 shrink-0 text-right text-base font-semibold tabular-nums text-ink-gray-9">
-			{{ formatMoney(line.qty * line.rate) }}
-		</span>
+			<div class="flex shrink-0 items-center rounded-4 bg-surface-gray-2">
+				<Button
+					variant="ghost"
+					:class="TAP_SQUARE"
+					:icon="removesOnMinus ? 'lucide-trash-2' : 'lucide-minus'"
+					:aria-label="removesOnMinus ? __('Remove') : __('Decrease')"
+					@click="emit('step', line, -1)"
+				/>
+				<button
+					type="button"
+					class="min-w-10 px-1 text-center text-base font-semibold tabular-nums text-ink-gray-9 touch-manipulation"
+					:aria-label="__('Change quantity')"
+					@click="emit('open', line)"
+				>
+					{{ formatQty(line.qty) }}
+				</button>
+				<Button
+					variant="ghost"
+					:class="TAP_SQUARE"
+					icon="lucide-plus"
+					:aria-label="__('Increase')"
+					@click="emit('step', line, 1)"
+				/>
+			</div>
+
+			<span class="w-20 shrink-0 text-right text-base font-semibold tabular-nums text-ink-gray-9">
+				{{ formatMoney(line.qty * line.rate) }}
+			</span>
+		</div>
 	</li>
 </template>

@@ -10,6 +10,7 @@ import { TAP_HEIGHT } from '../shared/sizes'
 const props = defineProps({
 	line: { type: Object, default: null },
 	formatMoney: { type: Function, required: true },
+	adding: { type: Boolean, default: false },
 })
 const open = defineModel('open', { type: Boolean, default: false })
 const emit = defineEmits(['apply', 'remove', 'change-unit', 'change-price'])
@@ -80,7 +81,7 @@ useKeypadKeys(() => open.value, { press, enter: apply })
 				<template v-if="!allowsDecimals"> · {{ __('Whole numbers only') }}</template>
 			</p>
 			<Keypad :allow-decimals="allowsDecimals" @press="press" />
-			<div class="flex gap-2">
+			<div v-if="!adding" class="flex gap-2">
 				<Button
 					class="flex-1"
 					:class="TAP_HEIGHT"
@@ -104,7 +105,7 @@ useKeypadKeys(() => open.value, { press, enter: apply })
 					@click="emit('remove', line)"
 				/>
 			</div>
-			<Button variant="solid" class="w-full" :class="TAP_HEIGHT" :label="__('Set quantity')" @click="apply" />
+			<Button variant="solid" class="w-full" :class="TAP_HEIGHT" :label="adding ? __('Add to bill') : __('Set quantity')" @click="apply" />
 		</div>
 	</Dialog>
 </template>

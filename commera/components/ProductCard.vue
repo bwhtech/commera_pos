@@ -2,13 +2,15 @@
 import { computed, ref, watch } from 'vue'
 import { __ } from '@commera/admin'
 import { formatQty } from '../shared/format'
+import { useLongPress } from '../shared/gestures'
 
 const props = defineProps({
 	product: { type: Object, required: true },
 	formatMoney: { type: Function, required: true },
 	flashed: { type: Boolean, default: false },
 })
-defineEmits(['select'])
+const emit = defineEmits(['select', 'hold'])
+const longPress = useLongPress(() => emit('hold', props.product))
 
 const initialsTones = [
 	'bg-surface-blue-3 text-ink-blue-7',
@@ -59,15 +61,18 @@ const stockLabel = computed(() =>
 <template>
 	<button
 		type="button"
-		class="group relative block aspect-square w-full touch-manipulation select-none overflow-hidden rounded-6 border p-0 text-left transition-[transform,box-shadow,border-color] duration-200 ease-out [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4 disabled:cursor-not-allowed disabled:opacity-50"
+		class="group relative block aspect-square w-full touch-manipulation select-none overflow-hidden rounded-6 border p-0 text-left transition-[transform,box-shadow,border-color] ease-out motion-reduce:transition-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4 disabled:cursor-not-allowed disabled:opacity-50"
 		:class="
 			flashed
-				? 'z-10 scale-[1.03] border-outline-gray-9 ring-2 ring-outline-gray-9'
-				: 'border-outline-gray-2 active:scale-[0.97] [@media(hover:hover)]:enabled:hover:-translate-y-1 [@media(hover:hover)]:enabled:hover:border-outline-gray-3 [@media(hover:hover)]:enabled:hover:shadow-xl'
+				? 'z-10 scale-[1.03] border-outline-gray-9 ring-2 ring-outline-gray-9 duration-200'
+				: longPress.pressing.value
+					? 'scale-[0.94] border-outline-gray-3 duration-[450ms]'
+					: 'border-outline-gray-2 duration-200 active:scale-[0.97] [@media(hover:hover)]:enabled:hover:-translate-y-1 [@media(hover:hover)]:enabled:hover:border-outline-gray-3 [@media(hover:hover)]:enabled:hover:shadow-xl'
 		"
 		:disabled="outOfStock"
 		:aria-label="`${product.item_name}, ${price}`"
-		@click="$emit('select', product)"
+		v-bind="longPress.handlers"
+		@click="emit('select', product)"
 	>
 		<div class="absolute inset-0 bg-surface-gray-2">
 			<template v-if="showImage">

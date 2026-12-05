@@ -11,7 +11,7 @@ defineProps({
 	formatMoney: { type: Function, required: true },
 	flashedItem: { type: String, default: null },
 })
-defineEmits(['select', 'load-more'])
+defineEmits(['select', 'hold', 'load-more'])
 </script>
 
 <template>
@@ -38,6 +38,7 @@ defineEmits(['select', 'load-more'])
 					:format-money="formatMoney"
 					:flashed="flashedItem === product.item_code"
 					@select="$emit('select', $event)"
+					@hold="$emit('hold', $event)"
 				/>
 			</div>
 			<div v-if="products.length < total" class="flex justify-center pt-4">

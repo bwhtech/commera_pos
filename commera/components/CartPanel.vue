@@ -16,6 +16,7 @@ const props = defineProps({
 	flashedLine: { type: String, default: null },
 	holding: { type: Boolean, default: false },
 	embedded: { type: Boolean, default: false },
+	removedName: { type: String, default: null },
 })
 const emit = defineEmits([
 	'open-line',
@@ -23,6 +24,8 @@ const emit = defineEmits([
 	'change-unit',
 	'change-price',
 	'remove-line',
+	'swipe-remove-line',
+	'undo-remove',
 	'customer',
 	'clear-customer',
 	'hold',
@@ -86,6 +89,20 @@ const saveLabel = computed(
 
 		<ContextMenu :options="menuOptions">
 			<ul class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain p-2">
+				<li
+					v-if="removedName"
+					class="flex shrink-0 items-center justify-between gap-2 rounded-6 bg-surface-gray-2 py-1 pe-1 ps-3"
+					role="status"
+				>
+					<span class="truncate text-base text-ink-gray-7">{{ __('{0} removed', [removedName]) }}</span>
+					<Button
+						variant="ghost"
+						:class="TAP_HEIGHT"
+						icon-left="lucide-undo-2"
+						:label="__('Undo')"
+						@click="emit('undo-remove')"
+					/>
+				</li>
 				<CartLine
 					v-for="line in bill.lines"
 					:key="line.key"
@@ -95,9 +112,10 @@ const saveLabel = computed(
 					@open="emit('open-line', $event)"
 					@step="(stepLine, delta) => emit('step-line', stepLine, delta)"
 					@menu="menuLine = $event"
+					@remove="emit('swipe-remove-line', $event)"
 				/>
 				<li
-					v-if="!hasLines"
+					v-if="!hasLines && !removedName"
 					class="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center"
 				>
 					<span class="lucide-scan-barcode size-8 text-ink-gray-4" aria-hidden="true" />

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { BottomSheet, Button } from 'frappe-ui'
+import { BottomSheet, Button, toast as notify } from 'frappe-ui'
 import { EmptyState, __, useMethodAction, useMethodRead, usePage, usePlugin } from '@commera/admin'
 import { lineKey, useBill } from '../shared/bill'
 import { beep, getRememberedUnit, rememberUnit, useFlash } from '../shared/feedback'
@@ -59,6 +59,7 @@ const {
 	addProduct,
 	setQty,
 	removeLine,
+	restoreLine,
 	setRate,
 	setUnit,
 	setCustomer,
@@ -86,7 +87,20 @@ const discardingName = ref(null)
 
 const searchBar = ref(null)
 const unitPicker = ref({ open: false, product: null, lineKey: null })
-const quantityPad = ref({ open: false, lineKey: null })
+const quantityPad = ref({ open: false, lineKey: null, product: null })
+const quantityLine = computed(() => {
+	const product = quantityPad.value.product
+	if (!product) return findLine(quantityPad.value.lineKey) ?? null
+	const unit = product.uoms.find((option) => option.uom === product.default_uom) ?? product.uoms[0]
+	return {
+		key: null,
+		item_name: product.item_name,
+		qty: 1,
+		rate: unit.rate,
+		uom: unit.uom,
+		must_be_whole_number: Boolean(unit.must_be_whole_number),
+	}
+})
 const priceDialog = ref({ open: false, lineKey: null })
 const customerOpen = ref(false)
 const heldOpen = ref(false)
@@ -97,6 +111,8 @@ const cartOpen = ref(false)
 const compact = useMediaQuery('(max-width: 1023.98px)')
 const countBadge = ref(null)
 let barStartY = null
+const removedLine = ref(null)
+let removedTimer = null
 const closeShiftOpen = ref(false)
 const anyDialogOpen = computed(
 	() =>
@@ -191,7 +207,7 @@ async function withUnits(key) {
 
 async function openLine(line) {
 	await withUnits(line.key)
-	quantityPad.value = { open: true, lineKey: line.key }
+	quantityPad.value = { open: true, lineKey: line.key, product: null }
 }
 
 async function changeUnit(line) {
@@ -212,6 +228,47 @@ function changePrice(line) {
 function removeFromBill(line) {
 	quantityPad.value.open = false
 	removeLine(line.key)
+}
+
+function holdProduct(product) {
+	if (product.stock_qty <= 0) return
+	quantityPad.value = { open: true, lineKey: null, product }
+}
+
+function applyQuantity(line, qty) {
+	const product = quantityPad.value.product
+	if (product) return addToBill(product, line.uom, qty)
+	setQty(line.key, qty)
+}
+
+function removeFromPad(line) {
+	if (quantityPad.value.product) {
+		quantityPad.value.open = false
+		return
+	}
+	removeFromBill(line)
+}
+
+function swipeRemove(line) {
+	const index = bill.lines.findIndex((candidate) => candidate.key === line.key)
+	const removed = { ...line }
+	removeLine(line.key)
+	if (cartOpen.value) {
+		clearTimeout(removedTimer)
+		removedLine.value = { line: removed, index }
+		removedTimer = setTimeout(() => (removedLine.value = null), 5000)
+		return
+	}
+	notify.success(__('{0} removed', [line.item_name]), {
+		id: 'commera-pos-line-removed',
+		action: { label: __('Undo'), onClick: () => restoreLine(removed, index) },
+	})
+}
+
+function undoRemove() {
+	if (!removedLine.value) return
+	restoreLine(removedLine.value.line, removedLine.value.index)
+	removedLine.value = null
 }
 
 function stepLine(line, delta) {
@@ -292,6 +349,7 @@ const cartProps = computed(() => ({
 	formatMoney: formatMoney.value,
 	flashedLine: flashedLine.value,
 	holding: holding.value,
+	removedName: removedLine.value?.line.item_name ?? null,
 }))
 const cartEvents = {
 	openLine,
@@ -299,6 +357,8 @@ const cartEvents = {
 	changeUnit,
 	changePrice,
 	removeLine: removeFromBill,
+	swipeRemoveLine: swipeRemove,
+	undoRemove,
 	customer: () => (customerOpen.value = true),
 	clearCustomer: () => setCustomer(null),
 	hold,
@@ -393,6 +453,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 					:format-money="formatMoney"
 					:flashed-item="flashedItem"
 					@select="selectProduct"
+					@hold="holdProduct"
 					@load-more="pageLength += PAGE_LENGTH"
 				/>
 			</div>
@@ -451,10 +512,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 		/>
 		<QuantityPad
 			v-model:open="quantityPad.open"
-			:line="findLine(quantityPad.lineKey) ?? null"
+			:line="quantityLine"
+			:adding="Boolean(quantityPad.product)"
 			:format-money="formatMoney"
-			@apply="(line, qty) => setQty(line.key, qty)"
-			@remove="removeFromBill"
+			@apply="applyQuantity"
+			@remove="removeFromPad"
 			@change-unit="changeUnit"
 			@change-price="changePrice"
 		/>
