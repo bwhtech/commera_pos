@@ -226,6 +226,7 @@ def add_cashier():
 
 def add_pos_profile(price_list: str):
 	if frappe.db.exists("POS Profile", POS_PROFILE):
+		frappe.db.set_value("POS Profile", POS_PROFILE, "allow_rate_change", 1)
 		return
 	company = frappe.db.get_value(
 		"Company", COMPANY, ["default_currency", "write_off_account", "cost_center"], as_dict=True

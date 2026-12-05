@@ -15,7 +15,7 @@ SELLABLE_ITEM_FILTERS = {"disabled": 0, "is_sales_item": 1, "has_variants": 0}
 def get_pos_context() -> dict:
 	pos_profile = get_pos_profile()
 	settings = get_pos_settings()
-	walk_in_customer = get_walk_in_customer()
+	walk_in_customer = get_walk_in_customer(pos_profile)
 	return {
 		"pos_profile": pos_profile.name,
 		"company": pos_profile.company,
@@ -28,6 +28,7 @@ def get_pos_context() -> dict:
 		if walk_in_customer
 		else None,
 		"payment_modes": get_payment_modes(pos_profile),
+		"allow_rate_change": cint(pos_profile.allow_rate_change),
 		"item_groups": get_item_groups(),
 		"favorites_item_group": settings.favorites_item_group,
 		"number_format": str(get_number_format()),
@@ -125,7 +126,6 @@ def create_customer(customer_name: str, mobile_no: str | None = None) -> dict:
 	customer.mobile_no = mobile_no or None
 	customer.customer_group = frappe.db.get_single_value("Selling Settings", "customer_group")
 	customer.territory = frappe.db.get_single_value("Selling Settings", "territory")
-	# ERPNext also inserts a primary Contact for the mobile number; the cashier has no Contact permission.
 	customer.insert(ignore_permissions=True)
 	return {fieldname: customer.get(fieldname) for fieldname in CUSTOMER_FIELDS}
 

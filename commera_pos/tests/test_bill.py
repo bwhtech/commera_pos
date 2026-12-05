@@ -1,10 +1,10 @@
 import frappe
 from erpnext.stock.doctype.stock_entry.stock_entry_utils import make_stock_entry
 from frappe.tests import IntegrationTestCase
-from frappe.utils import flt, random_string
+from frappe.utils import add_days, flt, random_string
 
 from commera_pos.api import bill, shift
-from commera_pos.context import SETTINGS_DOCTYPE
+from commera_pos.context import SETTINGS_DOCTYPE, get_pos_profile
 from commera_pos.install import POS_CASHIER_ROLE, after_install
 from commera_pos.tests.test_catalog import (
 	add_customer,
@@ -28,7 +28,7 @@ class TestBill(IntegrationTestCase):
 		cls.cashier = cls.counter.cashier
 		cls.rice = cls.counter.rice
 		frappe.set_user(cls.cashier)
-		shift.open_shift([{"mode_of_payment": "Cash", "amount": 500}])
+		cls.shift = shift.open_shift([{"mode_of_payment": "Cash", "amount": 500}])
 		frappe.set_user("Administrator")
 
 	@classmethod
@@ -95,6 +95,108 @@ class TestBill(IntegrationTestCase):
 		)
 		self.assertEqual(saved["grand_total"], 200)
 
+	def test_counter_price_is_refused_when_the_counter_disallows_it(self):
+		self.set_allow_rate_change(0)
+		self.addCleanup(self.set_allow_rate_change, 1)
+
+		with self.assertRaisesRegex(frappe.PermissionError, "Price change is not allowed"):
+			bill.save_bill(lines=[{"item_code": self.rice, "uom": self.counter.kg, "qty": 1, "rate": 100}])
+		saved = bill.save_bill(lines=self.rice_lines())
+		self.assertEqual(saved["net_total"], 755)
+
+	def test_stale_bill_is_refused(self):
+		created = bill.save_bill(lines=self.rice_lines())
+		stale_modified = "2000-01-01 00:00:00.000000"
+
+		with self.assertRaisesRegex(frappe.ValidationError, "changed on another screen"):
+			bill.save_bill(name=created["name"], lines=self.rice_lines(), modified=stale_modified)
+		with self.assertRaisesRegex(frappe.ValidationError, "changed on another screen"):
+			bill.pay_bill(
+				created["name"], [{"mode_of_payment": "Cash", "amount": 755}], modified=stale_modified
+			)
+
+		updated = bill.save_bill(name=created["name"], lines=self.rice_lines(), modified=created["modified"])
+		paid = bill.pay_bill(
+			created["name"], [{"mode_of_payment": "Cash", "amount": 755}], modified=updated["modified"]
+		)
+		self.assertEqual(paid["grand_total"], 755)
+
+	def test_another_counter_cannot_touch_this_counters_bill(self):
+		frappe.set_user("Administrator")
+		other_profile = add_pos_profile(
+			f"{PREFIX}B", self.counter.company, self.counter.warehouse, self.counter.price_list, ["Cash"]
+		)
+		other_cashier = f"{PREFIX.lower()}-other@example.com"
+		add_user(other_cashier, [POS_CASHIER_ROLE, "Commera User"])
+		add_profile_user(other_profile, other_cashier)
+		frappe.set_user(self.cashier)
+		saved = bill.save_bill(lines=self.rice_lines())
+		frappe.set_user(other_cashier)
+
+		self.assertNotIn(saved["name"], {row["name"] for row in bill.get_held_bills()})
+		with self.assertRaises(frappe.DoesNotExistError):
+			bill.get_bill(saved["name"])
+		with self.assertRaises(frappe.DoesNotExistError):
+			bill.save_bill(name=saved["name"], lines=self.rice_lines())
+		with self.assertRaises(frappe.DoesNotExistError):
+			bill.discard_bill(saved["name"])
+		with self.assertRaises(frappe.DoesNotExistError):
+			bill.pay_bill(saved["name"], [{"mode_of_payment": "Cash", "amount": 755}])
+		other_bill = bill.save_bill(lines=self.rice_lines())
+		self.assertEqual(frappe.db.get_value("Quotation", other_bill["name"], "pos_profile"), other_profile)
+		self.assertEqual(frappe.db.get_value("Quotation", saved["name"], "docstatus"), 0)
+
+	def test_assigned_counter_wins_over_settings_and_strangers_are_refused(self):
+		frappe.set_user("Administrator")
+		other_profile = add_pos_profile(
+			f"{PREFIX}C", self.counter.company, self.counter.warehouse, self.counter.price_list, ["Cash"]
+		)
+		assigned_cashier = f"{PREFIX.lower()}-assigned@example.com"
+		stranger = f"{PREFIX.lower()}-stranger@example.com"
+		add_user(assigned_cashier, [POS_CASHIER_ROLE, "Commera User"])
+		add_user(stranger, [POS_CASHIER_ROLE, "Commera User"])
+		add_profile_user(other_profile, assigned_cashier)
+
+		frappe.set_user(assigned_cashier)
+		self.assertEqual(get_pos_profile().name, other_profile)
+		frappe.set_user(stranger)
+		with self.assertRaisesRegex(frappe.PermissionError, "not a user of counter"):
+			get_pos_profile()
+
+	def test_cashier_cannot_submit_or_create_orders_and_invoices(self):
+		permissions = {
+			(doctype, permission_type): bool(
+				frappe.has_permission(doctype, permission_type, user=self.cashier)
+			)
+			for doctype, permission_type in (
+				("Quotation", "read"),
+				("Quotation", "write"),
+				("Quotation", "create"),
+				("Quotation", "submit"),
+				("Sales Order", "read"),
+				("Sales Order", "create"),
+				("Sales Order", "write"),
+				("Sales Order", "submit"),
+				("Sales Invoice", "read"),
+				("Sales Invoice", "print"),
+				("Sales Invoice", "create"),
+				("Sales Invoice", "write"),
+				("Sales Invoice", "submit"),
+			)
+		}
+
+		self.assertEqual(
+			[key for key, allowed in permissions.items() if allowed],
+			[
+				("Quotation", "read"),
+				("Quotation", "write"),
+				("Quotation", "create"),
+				("Sales Order", "read"),
+				("Sales Invoice", "read"),
+				("Sales Invoice", "print"),
+			],
+		)
+
 	def test_unit_rules_are_enforced(self):
 		with self.assertRaisesRegex(frappe.ValidationError, "whole number"):
 			bill.save_bill(lines=[{"item_code": self.rice, "uom": self.counter.bag, "qty": 1.5}])
@@ -139,6 +241,8 @@ class TestBill(IntegrationTestCase):
 			bill.get_bill(saved["name"])
 		with self.assertRaisesRegex(frappe.ValidationError, "already paid"):
 			bill.discard_bill(saved["name"])
+		with self.assertRaisesRegex(frappe.ValidationError, "already paid"):
+			bill.pay_bill(saved["name"], [{"mode_of_payment": "Cash", "amount": 755}])
 
 	def test_pay_completes_order_moves_stock_and_gives_change(self):
 		stock_before = get_stock(self.rice, self.counter.warehouse)
@@ -184,6 +288,49 @@ class TestBill(IntegrationTestCase):
 		)
 		self.assertEqual(get_stock(self.rice, self.counter.warehouse), flt(stock_before - 6.5))
 		self.assertEqual(frappe.db.count("Email Queue"), emails_before)
+
+	def test_non_round_bill_is_paid_against_the_rounded_total(self):
+		saved = bill.save_bill(
+			lines=[
+				{"item_code": self.rice, "uom": self.counter.kg, "qty": 1.5, "rate": None},
+				{"item_code": self.rice, "uom": self.counter.bag, "qty": 1, "rate": 574.6},
+			]
+		)
+		self.assertEqual((saved["grand_total"], saved["rounded_total"]), (754.6, 755))
+
+		with self.assertRaisesRegex(frappe.ValidationError, "less than the bill"):
+			bill.pay_bill(saved["name"], [{"mode_of_payment": "Cash", "amount": 754.6}])
+		result = bill.pay_bill(saved["name"], [{"mode_of_payment": "Cash", "amount": 1000.004}])
+
+		self.assertEqual(
+			(result["grand_total"], result["paid_amount"], result["change_amount"]), (755, 1000, 245)
+		)
+		sales_invoice = frappe.get_doc("Sales Invoice", result["sales_invoice"])
+		self.assertEqual((sales_invoice.grand_total, sales_invoice.rounding_adjustment), (754.6, 0.4))
+		self.assertEqual(sales_invoice.outstanding_amount, 0)
+		self.assertEqual(sales_invoice.owner, self.cashier)
+
+	def test_pay_needs_sales_invoice_as_the_pos_invoice_type(self):
+		saved = bill.save_bill(lines=self.rice_lines())
+		frappe.db.set_single_value("POS Settings", "invoice_type", "POS Invoice")
+		try:
+			with self.assertRaisesRegex(frappe.ValidationError, "Invoice Type to Sales Invoice"):
+				bill.pay_bill(saved["name"], [{"mode_of_payment": "Cash", "amount": 755}])
+		finally:
+			frappe.db.set_single_value("POS Settings", "invoice_type", "Sales Invoice")
+		self.assertEqual(frappe.db.get_value("Quotation", saved["name"], "docstatus"), 0)
+
+	def test_pay_refuses_a_shift_from_an_earlier_day(self):
+		saved = bill.save_bill(lines=self.rice_lines())
+		started = frappe.db.get_value("POS Opening Entry", self.shift["name"], "period_start_date")
+		frappe.db.set_value(
+			"POS Opening Entry", self.shift["name"], "period_start_date", add_days(started, -1)
+		)
+		try:
+			with self.assertRaisesRegex(frappe.ValidationError, "Close it and open a new shift"):
+				bill.pay_bill(saved["name"], [{"mode_of_payment": "Cash", "amount": 755}])
+		finally:
+			frappe.db.set_value("POS Opening Entry", self.shift["name"], "period_start_date", started)
 
 	def test_underpay_and_non_cash_overpay_are_rejected(self):
 		saved = bill.save_bill(lines=self.rice_lines())
@@ -257,8 +404,15 @@ class TestBill(IntegrationTestCase):
 		self.assertIn(f"1.5 {self.counter.kg}", receipt["html"])
 		self.assertIn(f"1 {self.counter.bag}", receipt["html"])
 		self.assertIn(result["sales_invoice"], receipt["html"])
-		self.assertIn("You saved", receipt["html"])
+		self.assertIn("You saved INR 30.00", receipt["html"])
 		self.assertIn("Change", receipt["html"])
+
+	def set_allow_rate_change(self, value: int):
+		frappe.set_user("Administrator")
+		pos_profile = frappe.get_doc("POS Profile", self.counter.pos_profile)
+		pos_profile.allow_rate_change = value
+		pos_profile.save()
+		frappe.set_user(self.cashier)
 
 	def rice_lines(self) -> list[dict]:
 		return [
@@ -283,13 +437,15 @@ def add_counter(prefix: str) -> frappe._dict:
 	make_stock_entry(item_code=rice, target=warehouse, qty=100, rate=50, company=company)
 
 	upi = add_mode_of_payment(f"{prefix} UPI", company)
-	pos_profile = add_pos_profile(prefix, company, warehouse, price_list, ["Cash", upi])
+	pos_profile = add_pos_profile(prefix, company, warehouse, price_list, ["Cash", upi], allow_rate_change=1)
 	walk_in_customer = add_customer(f"{prefix} Walk In")
 	save_settings(pos_profile, walk_in_customer, None)
 	cashier = f"{prefix.lower()}-cashier@example.com"
 	second_cashier = f"{prefix.lower()}-second@example.com"
 	add_user(cashier, [POS_CASHIER_ROLE, "Commera User"])
 	add_user(second_cashier, [POS_CASHIER_ROLE, "Commera User"])
+	add_profile_user(pos_profile, cashier)
+	add_profile_user(pos_profile, second_cashier)
 	return frappe._dict(
 		company=company,
 		warehouse=warehouse,
@@ -342,7 +498,14 @@ def add_bank_account(account_name: str, company: str) -> str:
 	return account.name
 
 
-def add_pos_profile(prefix: str, company: str, warehouse: str, price_list: str, modes: list[str]) -> str:
+def add_pos_profile(
+	prefix: str,
+	company: str,
+	warehouse: str,
+	price_list: str,
+	modes: list[str],
+	allow_rate_change: int = 0,
+) -> str:
 	company_details = frappe.db.get_value(
 		"Company", company, ["default_currency", "write_off_account", "cost_center"], as_dict=True
 	)
@@ -353,6 +516,7 @@ def add_pos_profile(prefix: str, company: str, warehouse: str, price_list: str, 
 	pos_profile.currency = company_details.default_currency
 	pos_profile.selling_price_list = price_list
 	pos_profile.update_stock = 1
+	pos_profile.allow_rate_change = allow_rate_change
 	pos_profile.write_off_account = company_details.write_off_account
 	pos_profile.write_off_cost_center = company_details.cost_center
 	pos_profile.cost_center = company_details.cost_center
@@ -360,6 +524,12 @@ def add_pos_profile(prefix: str, company: str, warehouse: str, price_list: str, 
 		pos_profile.append("payments", {"mode_of_payment": mode_of_payment, "default": int(index == 0)})
 	pos_profile.insert()
 	return pos_profile.name
+
+
+def add_profile_user(pos_profile: str, user: str):
+	profile = frappe.get_doc("POS Profile", pos_profile)
+	profile.append("applicable_for_users", {"user": user, "default": 1})
+	profile.save()
 
 
 def add_sales_quotation(counter) -> str:

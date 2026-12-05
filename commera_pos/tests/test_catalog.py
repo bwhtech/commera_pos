@@ -60,11 +60,13 @@ class TestCatalog(IntegrationTestCase):
 		super().tearDownClass()
 		frappe.clear_document_cache(SETTINGS_DOCTYPE, SETTINGS_DOCTYPE)
 
+	def setUp(self):
+		frappe.set_user(CASHIER)
+
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
 	def test_context_comes_from_the_pos_profile(self):
-		frappe.set_user(CASHIER)
 		context = catalog.get_pos_context()
 
 		self.assertEqual(context["pos_profile"], self.pos_profile)
@@ -73,6 +75,7 @@ class TestCatalog(IntegrationTestCase):
 		self.assertEqual(context["walk_in_customer"], self.walk_in_customer)
 		self.assertEqual(context["walk_in_customer_name"], f"{PREFIX} Walk In")
 		self.assertEqual(context["favorites_item_group"], self.favorites_group)
+		self.assertEqual(context["allow_rate_change"], 0)
 		self.assertEqual(
 			context["payment_modes"], [{"mode_of_payment": "Cash", "type": "Cash", "is_default": 1}]
 		)
@@ -179,6 +182,7 @@ class TestCatalog(IntegrationTestCase):
 			catalog.create_customer(f"{PREFIX} Nobody")
 
 	def test_variant_image_falls_back_to_template_then_commera_photo(self):
+		frappe.set_user("Administrator")
 		size = add_item_attribute(f"{PREFIX} Size", ["S", "M"])
 		shirt = add_variant(add_template("TEE", self.item_group, size, image="/files/pos-tee.png"), size, "S")
 		cap = add_variant(add_template("CAP", self.item_group, size), size, "M")
@@ -186,6 +190,7 @@ class TestCatalog(IntegrationTestCase):
 		add_child_row("Color Size Item", color_option, "sizes", 1, item_code=cap, size="M")
 		add_child_row("Website Slideshow Item", color_option, "images", 2, image="/files/pos-cap-back.png")
 		add_child_row("Website Slideshow Item", color_option, "images", 1, image="/files/pos-cap-front.png")
+		frappe.set_user(CASHIER)
 
 		self.assertEqual(get_product(shirt)["image"], "/files/pos-tee.png")
 		self.assertEqual(get_product(cap)["image"], "/files/pos-cap-front.png")

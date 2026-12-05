@@ -1,8 +1,8 @@
 import frappe
-from erpnext.selling.doctype.quotation.mapper import make_sales_order
+from erpnext.selling.doctype.quotation.mapper import _make_sales_order
 from erpnext.selling.doctype.sales_order.mapper import make_sales_invoice
 from frappe import _
-from frappe.utils import cint, cstr, flt, nowdate
+from frappe.utils import cint, cstr, flt, get_datetime, getdate, nowdate
 from frappe.www.printview import get_html_and_style
 
 from commera_pos.api.catalog import SELLABLE_ITEM_FILTERS, get_item_unit_rules, get_price_list
@@ -11,6 +11,7 @@ from commera_pos.context import get_pos_profile, get_walk_in_customer
 from commera_pos.install import POS_ORDER_TYPE
 
 RECEIPT_PRINT_FORMAT = "Commera POS Receipt"
+POS_INVOICE_TYPE = "Sales Invoice"
 HELD_BILL_LIMIT = 100
 EMPTY_BILL_TOTAL_FIELDS = (
 	"total_qty",
@@ -37,6 +38,7 @@ def save_bill(
 	customer: str | None = None,
 	lines: list | str | None = None,
 	coupon_code: str | None = None,
+	modified: str | None = None,
 ) -> dict:
 	if cstr(coupon_code).strip():
 		frappe.throw(_("Discount codes cannot be used at the counter yet."))
@@ -44,16 +46,18 @@ def save_bill(
 	pos_profile = get_pos_profile()
 	if name:
 		quotation = get_pos_quotation(name, pos_profile, "write")
+		validate_not_modified(quotation, modified)
 	else:
 		frappe.has_permission("Quotation", "create", throw=True)
 		quotation = frappe.new_doc("Quotation")
 		quotation.quotation_to = "Customer"
 		quotation.order_type = POS_ORDER_TYPE
 		quotation.company = pos_profile.company
+		quotation.pos_profile = pos_profile.name
 
-	customer = get_bill_customer(customer)
-	quotation.party_name = customer
-	quotation.customer_name = frappe.db.get_value("Customer", customer, "customer_name")
+	customer = get_bill_customer(customer, pos_profile)
+	quotation.party_name = customer.name
+	quotation.customer_name = customer.customer_name
 	quotation.transaction_date = nowdate()
 	quotation.valid_till = quotation.transaction_date
 	quotation.selling_price_list = get_price_list(pos_profile)
@@ -63,12 +67,13 @@ def save_bill(
 	quotation.ignore_pricing_rule = cint(pos_profile.ignore_pricing_rule)
 	set_bill_lines(quotation, get_line_rows(lines, pos_profile))
 	quotation.save()
-	return format_bill(quotation)
+	return format_bill(quotation, pos_profile)
 
 
 @frappe.whitelist(methods=["GET"])
 def get_bill(name: str) -> dict:
-	return format_bill(get_pos_quotation(name, get_pos_profile(), "read"))
+	pos_profile = get_pos_profile()
+	return format_bill(get_pos_quotation(name, pos_profile, "read"), pos_profile)
 
 
 @frappe.whitelist(methods=["GET"])
@@ -76,7 +81,7 @@ def get_held_bills() -> list[dict]:
 	pos_profile = get_pos_profile()
 	bills = frappe.get_list(
 		"Quotation",
-		filters={"order_type": POS_ORDER_TYPE, "docstatus": 0, "company": pos_profile.company},
+		filters={"order_type": POS_ORDER_TYPE, "docstatus": 0, "pos_profile": pos_profile.name},
 		fields=["name", "customer_name", "grand_total", "rounded_total", "modified"],
 		order_by="modified desc",
 		limit_page_length=HELD_BILL_LIMIT,
@@ -113,32 +118,36 @@ def discard_bill(name: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-def pay_bill(name: str, payments: list | str | None = None) -> dict:
+def pay_bill(name: str, payments: list | str | None = None, modified: str | None = None) -> dict:
 	pos_profile = get_pos_profile()
-	quotation = get_pos_quotation(name, pos_profile, "submit")
-	if not get_open_shift(pos_profile):
-		frappe.throw(_("Open a shift before taking payment."), title=_("No open shift"))
+	quotation = get_pos_quotation(name, pos_profile, "write", for_update=True)
+	validate_open_shift(pos_profile)
+	validate_invoice_type()
+	validate_not_modified(quotation, modified)
 	if not quotation.items:
 		frappe.throw(_("Add an item to the bill before taking payment."))
-	frappe.has_permission("Sales Order", "submit", throw=True)
-	frappe.has_permission("Sales Invoice", "submit", throw=True)
 	payment_rows = get_payment_rows(payments, pos_profile)
 	validate_payments_against_total(quotation, payment_rows)
+	return complete_sale(quotation, pos_profile, payment_rows)
 
+
+def complete_sale(quotation, pos_profile, payment_rows: list[dict]) -> dict:
 	quotation.transaction_date = nowdate()
 	quotation.valid_till = quotation.transaction_date
+	quotation.flags.ignore_permissions = True
 	quotation.submit()
 
-	sales_order = make_sales_order(quotation.name)
+	sales_order = _make_sales_order(quotation.name, ignore_permissions=True, args={})
 	sales_order.delivery_date = nowdate()
 	sales_order.set_warehouse = pos_profile.warehouse
 	for item in sales_order.items:
 		item.delivery_date = sales_order.delivery_date
 		item.warehouse = pos_profile.warehouse
+	sales_order.flags.ignore_permissions = True
 	sales_order.insert()
 	sales_order.submit()
 
-	sales_invoice = make_sales_invoice(sales_order.name)
+	sales_invoice = make_sales_invoice(sales_order.name, ignore_permissions=True)
 	sales_invoice.is_pos = 1
 	sales_invoice.is_created_using_pos = 1
 	sales_invoice.pos_profile = pos_profile.name
@@ -150,6 +159,7 @@ def pay_bill(name: str, payments: list | str | None = None) -> dict:
 	for row in payment_rows:
 		sales_invoice.append("payments", {"mode_of_payment": row["mode_of_payment"], "amount": row["amount"]})
 	validate_payments_against_total(sales_invoice, payment_rows)
+	sales_invoice.flags.ignore_permissions = True
 	sales_invoice.insert()
 	validate_change_account(sales_invoice)
 	sales_invoice.submit()
@@ -177,9 +187,9 @@ def get_receipt_html(sales_invoice: str) -> dict:
 	)
 
 
-def get_pos_quotation(name: str, pos_profile, permission_type: str):
-	quotation = frappe.get_doc("Quotation", name)
-	if quotation.order_type != POS_ORDER_TYPE or quotation.company != pos_profile.company:
+def get_pos_quotation(name: str, pos_profile, permission_type: str, for_update: bool = False):
+	quotation = frappe.get_doc("Quotation", name, for_update=for_update)
+	if quotation.order_type != POS_ORDER_TYPE or quotation.get("pos_profile") != pos_profile.name:
 		frappe.throw(_("Quotation {0} is not a counter bill.").format(name), frappe.DoesNotExistError)
 	if quotation.docstatus != 0:
 		frappe.throw(_("Bill {0} is already paid or cancelled.").format(name))
@@ -187,19 +197,47 @@ def get_pos_quotation(name: str, pos_profile, permission_type: str):
 	return quotation
 
 
-def get_bill_customer(customer: str | None) -> str:
-	customer = cstr(customer).strip() or get_walk_in_customer()
+def validate_not_modified(quotation, modified: str | None):
+	if modified and get_datetime(modified) != get_datetime(quotation.modified):
+		frappe.throw(_("This bill changed on another screen. Reload it."), title=_("Bill changed"))
+
+
+def validate_open_shift(pos_profile):
+	shift = get_open_shift(pos_profile)
+	if not shift:
+		frappe.throw(_("Open a shift before taking payment."), title=_("No open shift"))
+	if getdate(shift.period_start_date) != getdate():
+		frappe.throw(
+			_("This shift started on {0}. Close it and open a new shift before taking payment.").format(
+				frappe.format(getdate(shift.period_start_date), "Date")
+			),
+			title=_("Outdated shift"),
+		)
+
+
+def validate_invoice_type():
+	if frappe.db.get_single_value("POS Settings", "invoice_type") != POS_INVOICE_TYPE:
+		frappe.throw(
+			_("Set Invoice Type to Sales Invoice in POS Settings before taking payment."),
+			title=_("POS Settings"),
+		)
+
+
+def get_bill_customer(customer: str | None, pos_profile) -> frappe._dict:
+	customer = cstr(customer).strip() or get_walk_in_customer(pos_profile)
 	if not customer:
 		frappe.throw(
 			_("Pick a customer, or set a walk-in customer in Commera POS Settings."),
 			title=_("Customer missing"),
 		)
-	disabled = frappe.db.get_value("Customer", customer, "disabled")
-	if disabled is None:
+	customer_details = frappe.db.get_value(
+		"Customer", customer, ["name", "customer_name", "disabled"], as_dict=True
+	)
+	if not customer_details:
 		frappe.throw(_("Customer {0} does not exist.").format(customer), frappe.DoesNotExistError)
-	if cint(disabled):
+	if cint(customer_details.disabled):
 		frappe.throw(_("Customer {0} is disabled.").format(customer))
-	return customer
+	return customer_details
 
 
 def get_line_rows(lines: list | str | None, pos_profile) -> list[dict]:
@@ -237,6 +275,11 @@ def get_line_row(line: dict, unit_rules: dict, pos_profile) -> dict:
 		frappe.throw(_("Quantity of {0} must be a whole number of {1}.").format(item_code, uom))
 
 	rate = line.get("rate")
+	if rate is not None and not cint(pos_profile.allow_rate_change):
+		frappe.throw(
+			_("Price change is not allowed at counter {0}.").format(pos_profile.name),
+			frappe.PermissionError,
+		)
 	if rate is not None and flt(rate) < 0:
 		frappe.throw(_("Price of {0} cannot be negative.").format(item_code))
 
@@ -275,6 +318,7 @@ def get_payment_rows(payments: list | str | None, pos_profile) -> list[dict]:
 		frappe.throw(_("payments must be a list of mode_of_payment and amount rows."))
 
 	profile_modes = {row.mode_of_payment for row in pos_profile.payments}
+	precision = frappe.get_precision("Sales Invoice Payment", "amount", currency=pos_profile.currency)
 	amount_by_mode = {}
 	for payment in payments:
 		mode_of_payment = cstr(payment.get("mode_of_payment"))
@@ -287,8 +331,10 @@ def get_payment_rows(payments: list | str | None, pos_profile) -> list[dict]:
 			)
 		if amount is None or flt(amount) < 0:
 			frappe.throw(_("Payment amount for {0} cannot be negative.").format(mode_of_payment))
-		if flt(amount):
-			amount_by_mode[mode_of_payment] = flt(amount_by_mode.get(mode_of_payment)) + flt(amount)
+		if flt(amount, precision):
+			amount_by_mode[mode_of_payment] = flt(
+				flt(amount_by_mode.get(mode_of_payment)) + flt(amount, precision), precision
+			)
 
 	mode_types = dict(
 		frappe.get_all(
@@ -336,12 +382,12 @@ def validate_change_account(sales_invoice):
 		)
 
 
-def format_bill(quotation) -> dict:
+def format_bill(quotation, pos_profile) -> dict:
 	return {
 		"name": quotation.name,
 		"customer": quotation.party_name,
 		"customer_name": quotation.customer_name,
-		"is_walk_in": quotation.party_name == get_walk_in_customer(),
+		"is_walk_in": quotation.party_name == get_walk_in_customer(pos_profile),
 		"lines": [
 			{
 				"item_code": item.item_code,

@@ -1,6 +1,10 @@
 import frappe
+from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.custom.doctype.property_setter.property_setter import make_property_setter
-from frappe.permissions import add_permission, update_permission_property
+from frappe.permissions import add_permission, rights, update_permission_property
+from frappe.utils import cint
+
+from commera_pos.context import SETTINGS_DOCTYPE
 
 POS_CASHIER_ROLE = "POS Cashier"
 POS_MANAGER_ROLE = "POS Manager"
@@ -17,10 +21,10 @@ CASHIER_PERMISSIONS = {
 	"Mode of Payment": ("read",),
 	"UOM": ("read",),
 	"Bin": ("read",),
-	"Account": ("select",),
-	"Quotation": ("read", "write", "create", "submit"),
-	"Sales Order": ("read", "write", "create", "submit"),
-	"Sales Invoice": ("read", "write", "create", "submit", "print"),
+	"Account": ("read", "select"),
+	"Quotation": ("read", "write", "create"),
+	"Sales Order": ("read",),
+	"Sales Invoice": ("read", "print"),
 	"POS Opening Entry": ("read", "write", "create", "submit"),
 	"POS Closing Entry": ("read", "write", "create", "submit"),
 }
@@ -36,6 +40,7 @@ MANAGER_CANCEL_DOCTYPES = (
 def after_install():
 	add_roles()
 	add_order_type_option()
+	add_quotation_pos_profile_field()
 	add_permissions(POS_CASHIER_ROLE, CASHIER_PERMISSIONS)
 	add_permissions(
 		POS_MANAGER_ROLE,
@@ -76,11 +81,43 @@ def add_order_type_option():
 		)
 
 
+def add_quotation_pos_profile_field():
+	create_custom_fields(
+		{
+			"Quotation": [
+				{
+					"fieldname": "pos_profile",
+					"label": "POS Profile",
+					"fieldtype": "Link",
+					"options": "POS Profile",
+					"insert_after": "order_type",
+					"depends_on": f"eval:doc.order_type == '{POS_ORDER_TYPE}'",
+					"read_only": 1,
+					"no_copy": 1,
+				}
+			]
+		},
+		update=True,
+	)
+	default_pos_profile = frappe.db.get_single_value(SETTINGS_DOCTYPE, "pos_profile")
+	if default_pos_profile:
+		frappe.db.set_value(
+			"Quotation",
+			{"order_type": POS_ORDER_TYPE, "pos_profile": ["is", "not set"]},
+			"pos_profile",
+			default_pos_profile,
+			update_modified=False,
+		)
+
+
 def add_permissions(role: str, permissions: dict[str, tuple[str, ...]]):
 	for doctype, permission_types in permissions.items():
-		if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "permlevel": 0}):
-			continue
+		rule = {"parent": doctype, "role": role, "permlevel": 0, "if_owner": 0}
+		if not frappe.db.exists("Custom DocPerm", rule):
+			add_permission(doctype, role)
 
-		add_permission(doctype, role)
-		for permission_type in permission_types:
-			update_permission_property(doctype, role, 0, permission_type, 1)
+		current_values = frappe.db.get_value("Custom DocPerm", rule, list(rights), as_dict=True)
+		for permission_type in rights:
+			value = int(permission_type in permission_types)
+			if cint(current_values.get(permission_type)) != value:
+				update_permission_property(doctype, role, 0, permission_type, value)
