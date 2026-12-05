@@ -12,6 +12,7 @@ const props = defineProps({
 	payableTotal: { type: Number, default: 0 },
 	localSubtotal: { type: Number, default: 0 },
 	saveState: { type: String, default: 'saved' },
+	saveProblem: { type: String, default: '' },
 	heldCount: { type: Number, default: 0 },
 	formatMoney: { type: Function, required: true },
 	flashedLine: { type: String, default: null },
@@ -58,14 +59,6 @@ const itemsText = computed(() => {
 	if (Math.abs(totalQty.value - count) < 0.0005) return itemCount(count)
 	return __('{0} · {1} qty', [itemCount(count), formatQty(totalQty.value)])
 })
-const saveFailed = computed(() => ['error', 'conflict'].includes(props.saveState))
-const saveLabel = computed(
-	() =>
-		({
-			error: __('Not saved'),
-			conflict: __('Changed on another screen'),
-		})[props.saveState] ?? ''
-)
 </script>
 
 <template>
@@ -138,12 +131,12 @@ const saveLabel = computed(
 			</dl>
 
 			<p
-				v-if="saveFailed"
+				v-if="saveProblem"
 				class="flex items-center gap-1 text-sm text-ink-red-4"
 				aria-live="polite"
 			>
 				<span class="lucide-cloud-off size-3.5" aria-hidden="true" />
-				{{ saveLabel }}
+				{{ saveProblem }}
 				<Button
 					v-if="saveState === 'error'"
 					variant="ghost"

@@ -9,7 +9,7 @@ import { FILL_LABEL, KEYPAD_KEY } from '../shared/sizes'
 defineProps({
 	lineCount: { type: Number, default: 0 },
 	customerLabel: { type: String, default: '' },
-	saveFailed: { type: Boolean, default: false },
+	saveProblem: { type: String, default: '' },
 	heldCount: { type: Number, default: 0 },
 	payLabel: { type: String, default: '' },
 	loading: { type: Boolean, default: false },
@@ -35,14 +35,12 @@ defineExpose({ bump: () => bump(countText.value) })
 		>
 			<span class="flex w-full items-center gap-3 text-left">
 				<span class="flex min-w-0 flex-col">
-					<span
-						ref="countText"
-						class="origin-left truncate"
-						:class="saveFailed ? 'text-ink-red-4' : 'text-ink-gray-9'"
-					>
-						{{ saveFailed ? __('Not saved') : itemCount(lineCount) }}
+					<span ref="countText" class="origin-left truncate text-ink-gray-9">{{ itemCount(lineCount) }}</span>
+					<span v-if="saveProblem" class="flex min-w-0 items-center gap-1 text-sm font-normal text-ink-red-4">
+						<span class="lucide-cloud-off size-3.5 shrink-0" aria-hidden="true" />
+						<span class="truncate">{{ saveProblem }}</span>
 					</span>
-					<span class="truncate text-sm font-normal text-ink-gray-5">{{ customerLabel }}</span>
+					<span v-else class="truncate text-sm font-normal text-ink-gray-5">{{ customerLabel }}</span>
 				</span>
 				<span class="lucide-chevron-up ms-auto size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
 			</span>

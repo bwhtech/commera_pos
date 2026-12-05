@@ -4,6 +4,7 @@ import { BILL_API } from './api'
 import { errorText, roundQty } from './format'
 
 const SAVE_DELAY = 400
+const RETRY_DELAYS = [2000, 4000, 8000, 15000, 30000]
 const CONFLICT_PATTERN = /changed on another screen/i
 let store = null
 
@@ -51,6 +52,7 @@ function createBillStore() {
 	const bill = reactive(emptyBill())
 	const saveState = ref('saved')
 	const loading = ref(false)
+	const online = ref(navigator.onLine)
 	const saveRequest = useMethodAction(`${BILL_API}save_bill`, { quiet: true })
 	const getRequest = useMethodRead(`${BILL_API}get_bill`, { immediate: false })
 	let revision = 0
@@ -59,6 +61,15 @@ function createBillStore() {
 	let saveTimer = null
 	let savingPromise = null
 	let routed = false
+	let retryTimer = null
+	let retryAttempt = 0
+
+	window.addEventListener('online', () => {
+		online.value = true
+		retryAttempt = 0
+		if (saveState.value === 'error') save()
+	})
+	window.addEventListener('offline', () => (online.value = false))
 
 	const lineCount = computed(() => bill.lines.length)
 	const localSubtotal = computed(() => bill.lines.reduce((sum, line) => sum + line.qty * line.rate, 0))
@@ -206,11 +217,26 @@ function createBillStore() {
 			savedRevision = sentRevision
 			adopt(response, isCurrent)
 			saveState.value = isCurrent ? 'saved' : 'pending'
+			stopRetry()
 			return true
 		} catch (error) {
-			if (sentGeneration === generation) saveState.value = isConflict(errorText(error)) ? 'conflict' : 'error'
+			if (sentGeneration !== generation) return false
+			saveState.value = isConflict(errorText(error)) ? 'conflict' : 'error'
+			if (saveState.value === 'error') scheduleRetry()
 			return false
 		}
+	}
+
+	function scheduleRetry() {
+		clearTimeout(retryTimer)
+		const delay = RETRY_DELAYS[Math.min(retryAttempt, RETRY_DELAYS.length - 1)]
+		retryAttempt += 1
+		retryTimer = setTimeout(() => saveState.value === 'error' && save(), delay)
+	}
+
+	function stopRetry() {
+		clearTimeout(retryTimer)
+		retryAttempt = 0
 	}
 
 	function adopt(response, isCurrent) {
@@ -238,6 +264,7 @@ function createBillStore() {
 	async function load(name) {
 		loading.value = true
 		clearTimeout(saveTimer)
+		stopRetry()
 		if (saveState.value === 'conflict') while (savingPromise) await savingPromise
 		else await save()
 		generation += 1
@@ -279,6 +306,7 @@ function createBillStore() {
 
 	function reset() {
 		clearTimeout(saveTimer)
+		stopRetry()
 		generation += 1
 		Object.assign(bill, emptyBill())
 		revision = savedRevision = 0
@@ -298,6 +326,7 @@ function createBillStore() {
 		bill,
 		saveState,
 		loading,
+		online,
 		lineCount,
 		localSubtotal,
 		payableTotal,

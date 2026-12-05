@@ -7,7 +7,7 @@ import { leaveLayers, useBackHistory } from '../shared/backHistory'
 import { useBill } from '../shared/bill'
 import { useBillViews } from '../shared/billViews'
 import { useCartActions } from '../shared/cartActions'
-import { createMoneyFormatter, errorText } from '../shared/format'
+import { createMoneyFormatter, errorText, saveProblemText } from '../shared/format'
 import { useHeldBills } from '../shared/heldBills'
 import { useKeyReader } from '../shared/keys'
 import { useCompact, usePhone } from '../shared/layout'
@@ -30,7 +30,7 @@ const contextRequest = useMethodRead(`${CATALOG_API}get_pos_context`, { quiet: t
 
 const posContext = computed(() => contextRequest.data)
 const catalog = useProductSearch(posContext)
-const { bill, saveState, loading: billLoading, localSubtotal, payableTotal, save, load, attachRoute, reset } =
+const { bill, saveState, online, loading: billLoading, localSubtotal, payableTotal, save, load, attachRoute, reset } =
 	useBill()
 const compact = useCompact()
 const phone = usePhone()
@@ -55,7 +55,7 @@ const cart = useCartActions({ views, catalog, isBusy: () => billBusy.value, onAd
 const formatMoney = computed(() => createMoneyFormatter(posContext.value?.currency, posContext.value?.number_format))
 const contextFailed = computed(() => Boolean(contextRequest.error) && !posContext.value)
 const paymentModes = computed(() => posContext.value?.payment_modes ?? [])
-const saveFailed = computed(() => ['error', 'conflict'].includes(saveState.value))
+const saveProblem = computed(() => saveProblemText(saveState.value, online.value))
 const canOpenCommera = computed(() => Boolean(posContext.value?.can_open_commera))
 const customerLabel = computed(() =>
 	bill.is_walk_in || !bill.customer ? __('Walk-in customer') : bill.customer_name
@@ -227,6 +227,7 @@ const cartProps = computed(() => ({
 	payableTotal: payableTotal.value,
 	localSubtotal: localSubtotal.value,
 	saveState: saveState.value,
+	saveProblem: saveProblem.value,
 	heldCount: held.heldBills.value.length,
 	allowRateChange: Boolean(posContext.value?.allow_rate_change),
 	formatMoney: formatMoney.value,
@@ -329,7 +330,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 				ref="cartBar"
 				:line-count="bill.lines.length"
 				:customer-label="customerLabel"
-				:save-failed="saveFailed"
+				:save-problem="saveProblem"
 				:held-count="held.heldBills.value.length"
 				:pay-label="__('Pay {0}', [formatMoney(payableTotal)])"
 				:loading="billLoading"

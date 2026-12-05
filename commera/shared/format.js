@@ -35,3 +35,9 @@ export function errorText(error) {
 export function itemCount(count) {
 	return count === 1 ? __('1 item') : __('{0} items', [count])
 }
+
+export function saveProblemText(saveState, online) {
+	if (saveState === 'conflict') return __('Changed on another screen')
+	if (saveState !== 'error') return ''
+	return online ? __('Not saved, will retry') : __('Offline, will retry')
+}
