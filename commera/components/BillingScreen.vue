@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { BottomSheet } from 'frappe-ui'
 import { __, useMethodRead, usePlugin } from '@commera/admin'
 import { CATALOG_API } from '../shared/api'
+import { leaveLayers, useBackHistory } from '../shared/backHistory'
 import { useBill } from '../shared/bill'
 import { useBillViews } from '../shared/billViews'
 import { useCartActions } from '../shared/cartActions'
@@ -24,7 +25,7 @@ import PosMenuSheet from './PosMenuSheet.vue'
 
 const props = defineProps({ billName: { type: String, default: null } })
 
-const { navigate, toast } = usePlugin()
+const { navigate: navigateTo, toast } = usePlugin()
 const contextRequest = useMethodRead(`${CATALOG_API}get_pos_context`, { quiet: true })
 
 const posContext = computed(() => contextRequest.data)
@@ -107,6 +108,37 @@ const blocked = computed(() => {
 		canLeave: phone.value && canOpenCommera.value,
 	}
 })
+
+function navigate(path) {
+	leaveLayers()
+	navigateTo(path)
+}
+
+function layerDepth() {
+	const stack = navigation.stack.value
+	const viewDepth = compact.value
+		? cartOpen.value
+			? stack.length - (stack[1]?.closeOnDone ? 1 : 0)
+			: 0
+		: stack.length - 1
+	const sheets = [menuOpen, held.heldOpen, openShiftOpen, closeShiftOpen].filter((open) => open.value).length
+	return viewDepth + sheets + (held.heldOpen.value && held.estimateName.value ? 1 : 0)
+}
+
+function closeTopLayer() {
+	if (paymentBusy.value) return false
+	if (held.heldOpen.value && held.estimateName.value) return (held.estimateName.value = null)
+	for (const sheet of [menuOpen, held.heldOpen, openShiftOpen, closeShiftOpen]) {
+		if (sheet.value) return (sheet.value = false)
+	}
+	const stack = navigation.stack.value
+	if (compact.value && (stack.length === 1 || (stack.length === 2 && stack[1].closeOnDone))) {
+		return views.closeSheet()
+	}
+	goBack()
+}
+
+useBackHistory({ depth: layerDepth, closeTop: closeTopLayer })
 
 function sheetClosed() {
 	if (paymentResult.value) startNewSale()
@@ -373,6 +405,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 			:as-sheet="compact"
 			:bills="held.heldBills.value"
 			:loading="held.heldRequest.loading"
+			v-model:estimate="held.estimateName.value"
 			:discarding="held.discardingName.value"
 			:format-money="formatMoney"
 			@resume="held.resumeBill"

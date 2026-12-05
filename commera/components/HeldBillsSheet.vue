@@ -14,11 +14,11 @@ defineProps({
 	formatMoney: { type: Function, required: true },
 })
 const open = defineModel('open', { type: Boolean, default: false })
+const estimateName = defineModel('estimate', { type: String, default: null })
 const emit = defineEmits(['resume', 'discard'])
 
 const controlSize = useControlSize()
 const confirming = ref(null)
-const estimateName = ref(null)
 const title = computed(() => (estimateName.value ? __('Estimate {0}', [estimateName.value]) : __('Held bills')))
 watch(open, () => {
 	confirming.value = null
