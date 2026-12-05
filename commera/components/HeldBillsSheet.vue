@@ -91,7 +91,7 @@ function heldAt(modified) {
 							v-else
 							:class="TAP_HEIGHT"
 							:theme="confirming === heldBill.name ? 'red' : 'gray'"
-							:variant="confirming === heldBill.name ? 'solid' : 'subtle'"
+							:variant="confirming === heldBill.name ? 'solid' : 'ghost'"
 							:icon-left="confirming === heldBill.name ? undefined : 'lucide-trash-2'"
 							:label="confirming === heldBill.name ? __('Confirm discard') : __('Discard')"
 							:loading="discarding === heldBill.name"
@@ -99,7 +99,7 @@ function heldAt(modified) {
 						/>
 						<Button
 							v-if="!asSheet"
-							variant="solid"
+							variant="subtle"
 							:class="TAP_HEIGHT"
 							:label="__('Resume')"
 							@click="emit('resume', heldBill.name)"

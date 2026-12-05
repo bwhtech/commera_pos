@@ -51,9 +51,9 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 				@click="emit('open', line)"
 			>
 				<span class="truncate text-base font-medium text-ink-gray-9">{{ line.item_name }}</span>
-				<span class="flex items-center gap-1 truncate text-sm tabular-nums text-ink-gray-5">
-					{{ formatMoney(line.rate) }} / {{ line.uom }}
-					<span v-if="isOverride" class="text-ink-amber-3" :title="__('Price changed')">
+				<span class="flex min-w-0 items-center gap-1 text-sm tabular-nums text-ink-gray-5">
+					<span class="truncate">{{ formatMoney(line.rate) }} / {{ line.uom }}</span>
+					<span v-if="isOverride" class="shrink-0 text-ink-amber-7" :title="__('Price changed')">
 						<span class="lucide-pencil size-3" aria-hidden="true" />
 					</span>
 				</span>
