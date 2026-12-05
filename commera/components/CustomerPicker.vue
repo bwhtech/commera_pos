@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Button, FormControl, Skeleton, TextInput } from 'frappe-ui'
 import { __, useMethodAction, useMethodRead } from '@commera/admin'
 import { CATALOG_API } from '../shared/api'
+import { latestOnly } from '../shared/latestOnly'
 import { useControlSize } from '../shared/sizes'
 import RowButton from './RowButton.vue'
 
@@ -16,6 +17,7 @@ const props = defineProps({
 const emit = defineEmits(['pick', 'create'])
 
 const PHONE_PATTERN = /^[+\d\s-]{6,}$/
+const CUSTOMER_ROWS = 20
 const controlSize = useControlSize()
 const searchRequest = useMethodRead(`${CATALOG_API}search_customers`, { immediate: false })
 const createRequest = useMethodAction(`${CATALOG_API}create_customer`)
@@ -27,7 +29,9 @@ const newCustomer = ref({
 	customer_name: PHONE_PATTERN.test(props.initialText) ? '' : props.initialText,
 	mobile_no: PHONE_PATTERN.test(props.initialText) ? props.initialText : '',
 })
-const customers = computed(() => (searchRequest.data ?? []).filter((customer) => customer.name !== props.walkIn))
+const matches = computed(() => (searchRequest.data ?? []).filter((customer) => customer.name !== props.walkIn))
+const customers = computed(() => matches.value.slice(0, CUSTOMER_ROWS))
+const hasMoreMatches = computed(() => (searchRequest.data?.length ?? 0) > CUSTOMER_ROWS)
 const searchText = computed(() => search.value.trim())
 const hasExactMatch = computed(() =>
 	customers.value.some(
@@ -37,10 +41,14 @@ const hasExactMatch = computed(() =>
 	)
 )
 
+const searchCustomers = latestOnly(searchRequest, () =>
+	searchRequest.submit({ search: search.value, limit: CUSTOMER_ROWS + 1 }).catch(() => null)
+)
+
 watch(
 	search,
-	async () => {
-		if (props.mode === 'search') await searchRequest.submit({ search: search.value, limit: 20 })
+	() => {
+		if (props.mode === 'search') searchCustomers()
 	},
 	{ immediate: true }
 )
@@ -124,6 +132,9 @@ async function create() {
 						{{ customer.mobile_no }}
 					</span>
 				</RowButton>
+			</li>
+			<li v-if="hasMoreMatches" class="px-3 py-1 text-sm text-ink-gray-5">
+				{{ __('Type more to find other customers') }}
 			</li>
 			<li v-if="!hasExactMatch">
 				<RowButton variant="ghost" @click="emit('create', searchText)">

@@ -370,6 +370,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 			<BillPanel
 				:class="compact ? '' : 'flex-1'"
 				:embedded="compact"
+				:full-height="view.name === 'customer'"
 				:view-key="String(view.id ?? 'cart')"
 				:title="views.viewTitle.value"
 				:can-go-back="navigation.canGoBack.value"

@@ -12,3 +12,4 @@ export function useControlSize() {
 	return computed(() => (coarse.value ? 'lg' : 'md'))
 }
 export const SHEET_BODY_MAX = 'max-h-[calc(90dvh-1.75rem)]'
+export const SHEET_BODY_HEIGHT = 'h-[calc(90dvh-1.75rem)]'
