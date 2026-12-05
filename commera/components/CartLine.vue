@@ -42,54 +42,65 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 		</div>
 		<div
 			ref="content"
-			class="relative flex items-center gap-2 rounded-6 px-3 py-1.5 transition-colors duration-300"
+			class="relative flex flex-col gap-0.5 rounded-6 px-3 py-1.5 transition-colors duration-300"
 			:class="flashed ? 'bg-surface-gray-3' : 'bg-surface-gray-1'"
 			v-bind="swipe.handlers"
 		>
 			<button
 				type="button"
-				class="flex min-h-8 min-w-0 flex-1 flex-col justify-center rounded-4 text-left touch-manipulation select-none [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2 [@media(pointer:coarse)]:min-h-11"
+				class="flex min-w-0 items-start gap-3 rounded-4 pt-0.5 text-left touch-manipulation select-none [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2"
 				@click="emit('open', line)"
 			>
-				<span class="truncate text-base font-medium text-ink-gray-9">{{ line.item_name }}</span>
-				<span class="flex min-w-0 items-center gap-1 text-sm tabular-nums text-ink-gray-5">
-					<span class="truncate">{{ formatMoney(line.rate) }} / {{ line.uom }}</span>
-					<span v-if="isOverride" class="shrink-0 text-ink-amber-7" :title="__('Price changed')">
-						<span class="lucide-pencil size-3" aria-hidden="true" />
-					</span>
+				<span class="min-w-0 flex-1 text-base font-medium leading-snug text-ink-gray-9 [overflow-wrap:anywhere]">
+					{{ line.item_name }}
+				</span>
+				<span class="shrink-0 whitespace-nowrap text-base font-semibold tabular-nums text-ink-gray-9">
+					{{ formatMoney(line.qty * line.rate) }}
 				</span>
 			</button>
 
-			<div class="flex shrink-0 items-center rounded-4 bg-surface-gray-2">
-				<Button
-					variant="ghost"
-					:size="controlSize"
-					:class="HIT_AREA"
-					:icon="removesOnMinus ? 'lucide-trash-2' : 'lucide-minus'"
-					:aria-label="removesOnMinus ? __('Remove') : __('Decrease')"
-					@click="emit('step', line, -1)"
-				/>
+			<div class="flex items-center gap-2">
 				<button
 					type="button"
-					class="min-h-8 min-w-10 self-stretch px-1 text-center text-base font-semibold tabular-nums text-ink-gray-9 touch-manipulation [@media(pointer:coarse)]:min-h-11"
-					:aria-label="__('Change quantity')"
+					class="flex min-h-8 min-w-0 flex-1 items-center gap-1 rounded-4 text-left text-sm tabular-nums text-ink-gray-5 touch-manipulation select-none [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2 [@media(pointer:coarse)]:min-h-11"
+					:aria-label="__('Change quantity or unit')"
 					@click="emit('open', line)"
 				>
-					{{ formatQty(line.qty) }}
+					<span class="min-w-0 [overflow-wrap:anywhere]">
+						<span class="whitespace-nowrap">{{ formatMoney(line.rate) }}</span> / {{ line.uom }}
+					</span>
+					<span v-if="isOverride" class="shrink-0 text-ink-amber-7" :title="__('Price changed')">
+						<span class="lucide-pencil size-3" aria-hidden="true" />
+					</span>
 				</button>
-				<Button
-					variant="ghost"
-					:size="controlSize"
-					:class="HIT_AREA"
-					icon="lucide-plus"
-					:aria-label="__('Increase')"
-					@click="emit('step', line, 1)"
-				/>
-			</div>
 
-			<span class="min-w-20 shrink-0 text-right text-base font-semibold tabular-nums text-ink-gray-9">
-				{{ formatMoney(line.qty * line.rate) }}
-			</span>
+				<div class="flex shrink-0 items-center rounded-4 bg-surface-gray-2">
+					<Button
+						variant="ghost"
+						:size="controlSize"
+						:class="HIT_AREA"
+						:icon="removesOnMinus ? 'lucide-trash-2' : 'lucide-minus'"
+						:aria-label="removesOnMinus ? __('Remove') : __('Decrease')"
+						@click="emit('step', line, -1)"
+					/>
+					<button
+						type="button"
+						class="min-h-8 min-w-12 self-stretch px-1 text-center text-base font-semibold tabular-nums text-ink-gray-9 touch-manipulation [@media(pointer:coarse)]:min-h-11"
+						:aria-label="__('Change quantity')"
+						@click="emit('open', line)"
+					>
+						{{ formatQty(line.qty) }}
+					</button>
+					<Button
+						variant="ghost"
+						:size="controlSize"
+						:class="HIT_AREA"
+						icon="lucide-plus"
+						:aria-label="__('Increase')"
+						@click="emit('step', line, 1)"
+					/>
+				</div>
+			</div>
 		</div>
 	</li>
 </template>

@@ -58,7 +58,8 @@ const hasLines = computed(() => props.bill.lines.length > 0)
 const hasCustomer = computed(() => Boolean(props.bill.customer) && !props.bill.is_walk_in)
 const itemsText = computed(() => {
 	const count = props.bill.lines.length
-	if (Math.abs(totalQty.value - count) < 0.0005) return itemCount(count)
+	const mixedUnits = new Set(props.bill.lines.map((line) => line.uom)).size > 1
+	if (mixedUnits || Math.abs(totalQty.value - count) < 0.0005) return itemCount(count)
 	return __('{0} · {1} qty', [itemCount(count), formatQty(totalQty.value)])
 })
 </script>
@@ -157,28 +158,32 @@ const itemsText = computed(() => {
 					:size="controlSize"
 					:class="HIT_AREA"
 					icon-left="lucide-pause"
-					:label="__('Hold')"
+					:aria-label="__('Hold')"
 					:loading="holding"
 					@click="emit('hold')"
-				/>
+				>
+					<span class="[@media(max-width:379.98px)]:sr-only">{{ __('Hold') }}</span>
+				</Button>
 				<Button
 					variant="subtle"
 					:size="controlSize"
 					:class="HIT_AREA"
 					icon-left="lucide-printer"
-					:label="__('Estimate')"
+					:aria-label="__('Estimate')"
 					:loading="estimating"
 					@click="emit('estimate')"
-				/>
+				>
+					<span class="[@media(max-width:379.98px)]:sr-only">{{ __('Estimate') }}</span>
+				</Button>
 				<Button
 					variant="subtle"
 					:size="controlSize"
 					:class="HIT_AREA"
 					icon-left="lucide-layers"
-					:label="__('Held')"
 					:aria-label="__('Held bills')"
 					@click="emit('held-bills')"
 				>
+					<span class="[@media(max-width:379.98px)]:sr-only">{{ __('Held') }}</span>
 					<template v-if="heldCount" #suffix>
 						<Badge theme="gray" variant="subtle" :label="String(heldCount)" />
 					</template>

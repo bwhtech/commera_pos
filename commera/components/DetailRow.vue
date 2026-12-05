@@ -14,7 +14,7 @@ const tone = TONES[props.tone] ?? TONES.strong
 
 <template>
 	<div class="flex justify-between gap-3">
-		<dt class="shrink-0" :class="tone.term">{{ label }}</dt>
-		<dd class="truncate text-right tabular-nums" :class="tone.value"><slot /></dd>
+		<dt class="min-w-0" :class="tone.term">{{ label }}</dt>
+		<dd class="shrink-0 whitespace-nowrap text-right tabular-nums" :class="tone.value"><slot /></dd>
 	</div>
 </template>

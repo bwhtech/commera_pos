@@ -196,20 +196,20 @@ useKeypadKeys(() => props.active && !paying.value, {
 				/>
 			</div>
 
-			<div v-if="quickCash.length" class="grid grid-cols-4 gap-2">
+			<div v-if="quickCash.length" class="flex flex-wrap gap-2">
 				<Button
 					v-for="option in quickCash"
 					:key="option.amount"
 					variant="subtle"
 					:size="controlSize"
-					class="min-w-0 px-1 tabular-nums"
+					class="shrink-0 grow px-2 tabular-nums"
 					:class="HIT_AREA"
 					:label="option.label"
 					@click="payQuickCash(option.amount)"
 				/>
 			</div>
 
-			<div class="flex items-baseline justify-between gap-3 px-1 text-base" aria-live="polite">
+			<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 text-base" aria-live="polite">
 				<span class="text-ink-gray-6">
 					{{ __('Paid') }}
 					<span class="font-semibold tabular-nums text-ink-gray-9">{{ formatMoney(paidTotal) }}</span>
