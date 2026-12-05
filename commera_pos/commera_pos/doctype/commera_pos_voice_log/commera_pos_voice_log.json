@@ -1,0 +1,146 @@
+{
+ "actions": [],
+ "autoname": "format:VOICE-{YYYY}-{#####}",
+ "creation": "2026-12-05 18:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "pos_profile",
+  "pos_opening_entry",
+  "column_break_timing",
+  "recorded_seconds",
+  "sent_seconds",
+  "latency_seconds",
+  "cost_inr",
+  "request_id",
+  "order_section",
+  "audio",
+  "transcript",
+  "lines",
+  "error"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "pos_profile",
+   "fieldtype": "Link",
+   "label": "POS Profile",
+   "options": "POS Profile",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "pos_opening_entry",
+   "fieldtype": "Link",
+   "label": "Shift",
+   "options": "POS Opening Entry"
+  },
+  {
+   "fieldname": "column_break_timing",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "recorded_seconds",
+   "fieldtype": "Float",
+   "label": "Recorded Seconds",
+   "description": "Length the cashier recorded, before silence was trimmed"
+  },
+  {
+   "fieldname": "sent_seconds",
+   "fieldtype": "Float",
+   "label": "Sent Seconds",
+   "description": "Length sent to the speech service"
+  },
+  {
+   "fieldname": "latency_seconds",
+   "fieldtype": "Float",
+   "label": "Latency Seconds",
+   "description": "Time the speech service took to answer"
+  },
+  {
+   "fieldname": "cost_inr",
+   "fieldtype": "Float",
+   "label": "Cost (INR)",
+   "precision": "4",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "request_id",
+   "fieldtype": "Data",
+   "label": "Request ID"
+  },
+  {
+   "fieldname": "order_section",
+   "fieldtype": "Section Break",
+   "label": "Order"
+  },
+  {
+   "fieldname": "audio",
+   "fieldtype": "Attach",
+   "label": "Audio"
+  },
+  {
+   "fieldname": "transcript",
+   "fieldtype": "Small Text",
+   "label": "Transcript",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "lines",
+   "fieldtype": "JSON",
+   "label": "Lines"
+  },
+  {
+   "fieldname": "error",
+   "fieldtype": "Small Text",
+   "label": "Error"
+  }
+ ],
+ "in_create": 1,
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-05 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Commera POS",
+ "name": "Commera POS Voice Log",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "POS Manager"
+  },
+  {
+   "if_owner": 1,
+   "read": 1,
+   "role": "POS Cashier"
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "transcript"
+}
