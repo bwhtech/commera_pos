@@ -11,6 +11,7 @@ POS_MANAGER_ROLE = "POS Manager"
 COMMERA_USER_ROLE = "Commera User"
 POS_ORDER_TYPE = "POS"
 ORDER_TYPE_DOCTYPES = ("Quotation", "Sales Order")
+SPOKEN_NAMES_FIELD = "commera_pos_spoken_names"
 
 CASHIER_PERMISSIONS = {
 	"Item": ("read",),
@@ -41,6 +42,7 @@ def after_install():
 	add_roles()
 	add_order_type_option()
 	add_quotation_pos_profile_field()
+	add_item_spoken_names_field()
 	add_permissions(POS_CASHIER_ROLE, CASHIER_PERMISSIONS)
 	add_permissions(
 		POS_MANAGER_ROLE,
@@ -108,6 +110,24 @@ def add_quotation_pos_profile_field():
 			default_pos_profile,
 			update_modified=False,
 		)
+
+
+def add_item_spoken_names_field():
+	create_custom_fields(
+		{
+			"Item": [
+				{
+					"fieldname": SPOKEN_NAMES_FIELD,
+					"label": "Spoken Names",
+					"fieldtype": "Small Text",
+					"insert_after": "description",
+					"description": "One name per line, in Hindi or roman letters, the way customers say this "
+					"item at the counter. Used by voice billing.",
+				}
+			]
+		},
+		update=True,
+	)
 
 
 def add_permissions(role: str, permissions: dict[str, tuple[str, ...]]):
