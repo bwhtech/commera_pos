@@ -69,6 +69,7 @@ def setup_demo():
 	add_uoms()
 	add_item_group()
 	add_grocery_items(price_list)
+	add_item_images()
 	add_upi_mode_of_payment()
 	add_walk_in_customer()
 	add_cashier()
@@ -144,6 +145,27 @@ def add_grocery_items(price_list: str):
 		item_price.uom = price["uom"]
 		item_price.price_list_rate = price["rate"]
 		item_price.insert()
+
+
+def add_item_images():
+	items_without_image = frappe.get_all(
+		"Item",
+		filters={"name": ["in", [row["item_code"] for row in GROCERY_ITEMS]], "image": ["is", "not set"]},
+		pluck="name",
+	)
+	for item_code in items_without_image:
+		file_name = f"{frappe.scrub(item_code)}.webp"
+		with open(frappe.get_app_path("commera_pos", "demo_images", file_name), "rb") as image_file:
+			content = image_file.read()
+		file = frappe.new_doc("File")
+		file.file_name = file_name
+		file.content = content
+		file.is_private = 0
+		file.attached_to_doctype = "Item"
+		file.attached_to_name = item_code
+		file.attached_to_field = "image"
+		file.insert()
+		frappe.db.set_value("Item", item_code, "image", file.file_url)
 
 
 def add_upi_mode_of_payment():
