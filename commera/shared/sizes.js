@@ -11,4 +11,3 @@ export function useControlSize() {
 	const coarse = useMediaQuery('(pointer: coarse)')
 	return computed(() => (coarse.value ? 'lg' : 'md'))
 }
-export const FILL_LABEL = '[&>.truncate]:min-w-0 [&>.truncate]:flex-1'

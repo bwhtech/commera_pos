@@ -4,7 +4,8 @@ import { Badge, Button } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { itemCount } from '../shared/format'
 import { bump } from '../shared/motion'
-import { FILL_LABEL, KEYPAD_KEY } from '../shared/sizes'
+import { KEYPAD_KEY } from '../shared/sizes'
+import RowButton from './RowButton.vue'
 
 defineProps({
 	lineCount: { type: Number, default: 0 },
@@ -26,15 +27,8 @@ defineExpose({ bump: () => bump(countText.value) })
 		data-toast-above
 		class="flex shrink-0 items-center gap-2 border-t border-outline-gray-1 bg-surface-base px-3 py-2 sm:rounded-6 sm:border sm:p-2"
 	>
-		<Button
-			:class="FILL_LABEL"
-			variant="ghost"
-			size="lg"
-			class="h-auto min-h-11 min-w-0 flex-1 px-2"
-			:aria-label="__('Open cart')"
-			@click="emit('open')"
-		>
-			<span class="flex w-full items-center gap-3 text-left">
+		<RowButton variant="ghost" class="flex-1 px-2" :aria-label="__('Open cart')" @click="emit('open')">
+			<span class="flex min-w-0 flex-1 items-center gap-3">
 				<span class="flex min-w-0 flex-col">
 					<span ref="countText" class="origin-left truncate text-ink-gray-9">{{ itemCount(lineCount) }}</span>
 					<span v-if="saveProblem" class="flex min-w-0 items-center gap-1 text-sm font-normal text-ink-red-4">
@@ -45,7 +39,7 @@ defineExpose({ bump: () => bump(countText.value) })
 				</span>
 				<span class="lucide-chevron-up ms-auto size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
 			</span>
-		</Button>
+		</RowButton>
 		<Button
 			v-if="!lineCount"
 			variant="subtle"

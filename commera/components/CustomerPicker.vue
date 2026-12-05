@@ -3,7 +3,8 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Button, FormControl, Skeleton, TextInput } from 'frappe-ui'
 import { __, useMethodAction, useMethodRead } from '@commera/admin'
 import { CATALOG_API } from '../shared/api'
-import { FILL_LABEL, HIT_AREA, useControlSize } from '../shared/sizes'
+import { useControlSize } from '../shared/sizes'
+import RowButton from './RowButton.vue'
 
 const props = defineProps({
 	walkInName: { type: String, default: '' },
@@ -107,58 +108,30 @@ async function create() {
 
 		<ul class="flex flex-col gap-1">
 			<li>
-				<Button
-					variant="ghost"
-					:size="controlSize"
-					class="w-full"
-					:class="[HIT_AREA, FILL_LABEL]"
-					:aria-pressed="!selected"
-					@click="emit('pick', null)"
-				>
-					<span class="flex w-full items-center gap-3 text-left">
-						<span class="lucide-store size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
-						<span class="min-w-0 flex-1 truncate">{{ walkInName || __('Walk-in customer') }}</span>
-						<span v-if="!selected" class="lucide-check size-4 shrink-0" aria-hidden="true" />
-					</span>
-				</Button>
+				<RowButton variant="ghost" :selected="!selected" @click="emit('pick', null)">
+					<span class="lucide-store size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
+					<span class="min-w-0 flex-1 truncate">{{ walkInName || __('Walk-in customer') }}</span>
+				</RowButton>
 			</li>
 			<template v-if="searchRequest.loading && !customers.length">
 				<li v-for="index in 3" :key="index" class="px-3 py-2"><Skeleton class="h-6 rounded-4" /></li>
 			</template>
 			<li v-for="customer in customers" :key="customer.name">
-				<Button
-					:variant="customer.name === selected ? 'subtle' : 'ghost'"
-					:size="controlSize"
-					class="w-full"
-					:class="[HIT_AREA, FILL_LABEL]"
-					:aria-pressed="customer.name === selected"
-					@click="emit('pick', customer)"
-				>
-					<span class="flex w-full items-center gap-3 text-left">
-						<span class="lucide-user-round size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
-						<span class="min-w-0 flex-1 truncate">{{ customer.customer_name }}</span>
-						<span v-if="customer.mobile_no" class="shrink-0 text-sm font-normal tabular-nums text-ink-gray-5">
-							{{ customer.mobile_no }}
-						</span>
-						<span v-if="customer.name === selected" class="lucide-check size-4 shrink-0" aria-hidden="true" />
+				<RowButton variant="ghost" :selected="customer.name === selected" @click="emit('pick', customer)">
+					<span class="lucide-user-round size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
+					<span class="min-w-0 flex-1 truncate">{{ customer.customer_name }}</span>
+					<span v-if="customer.mobile_no" class="shrink-0 text-sm font-normal tabular-nums text-ink-gray-5">
+						{{ customer.mobile_no }}
 					</span>
-				</Button>
+				</RowButton>
 			</li>
 			<li v-if="!hasExactMatch">
-				<Button
-					variant="ghost"
-					:size="controlSize"
-					class="w-full"
-					:class="[HIT_AREA, FILL_LABEL]"
-					@click="emit('create', searchText)"
-				>
-					<span class="flex w-full items-center gap-3 text-left">
-						<span class="lucide-user-plus size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
-						<span class="min-w-0 flex-1 truncate">
-							{{ searchText ? __('New customer “{0}”', [searchText]) : __('New customer') }}
-						</span>
+				<RowButton variant="ghost" @click="emit('create', searchText)">
+					<span class="lucide-user-plus size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
+					<span class="min-w-0 flex-1 truncate">
+						{{ searchText ? __('New customer “{0}”', [searchText]) : __('New customer') }}
 					</span>
-				</Button>
+				</RowButton>
 			</li>
 		</ul>
 	</div>

@@ -3,9 +3,10 @@ import { computed, ref } from 'vue'
 import { Badge, Button, ContextMenu } from 'frappe-ui'
 import { EmptyState, __ } from '@commera/admin'
 import { formatQty, itemCount } from '../shared/format'
-import { FILL_LABEL, HIT_AREA, KEYPAD_KEY, useControlSize } from '../shared/sizes'
+import { HIT_AREA, KEYPAD_KEY, useControlSize } from '../shared/sizes'
 import CartLine from './CartLine.vue'
 import DetailRow from './DetailRow.vue'
+import RowButton from './RowButton.vue'
 
 const props = defineProps({
 	bill: { type: Object, required: true },
@@ -69,19 +70,11 @@ const itemsText = computed(() => {
 		:aria-label="__('Current bill')"
 	>
 		<header class="flex items-center gap-1 border-b border-outline-gray-1 p-2">
-			<Button
-				variant="ghost"
-				:size="controlSize"
-				class="min-w-0 flex-1"
-				:class="[HIT_AREA, FILL_LABEL]"
-				icon-left="lucide-user-round"
-				icon-right="lucide-chevron-right"
-				@click="emit('customer')"
-			>
-				<span class="block w-full truncate text-left">
-					{{ hasCustomer ? bill.customer_name : __('Walk-in customer') }}
-				</span>
-			</Button>
+			<RowButton variant="ghost" class="flex-1" @click="emit('customer')">
+				<span class="lucide-user-round size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
+				<span class="min-w-0 flex-1 truncate">{{ hasCustomer ? bill.customer_name : __('Walk-in customer') }}</span>
+				<span class="lucide-chevron-right size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
+			</RowButton>
 		</header>
 
 		<ContextMenu :options="menuOptions">
@@ -158,7 +151,7 @@ const itemsText = computed(() => {
 				/>
 			</p>
 
-			<div v-if="hasLines" class="grid grid-cols-[1fr_1fr_auto] gap-2">
+			<div v-if="hasLines" class="grid grid-cols-3 gap-2">
 				<Button
 					variant="subtle"
 					:size="controlSize"
@@ -182,6 +175,7 @@ const itemsText = computed(() => {
 					:size="controlSize"
 					:class="HIT_AREA"
 					icon-left="lucide-layers"
+					:label="__('Held')"
 					:aria-label="__('Held bills')"
 					@click="emit('held-bills')"
 				>
