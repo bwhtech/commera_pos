@@ -91,13 +91,13 @@ useKeypadKeys(() => open.value && !closeRequest.loading, { press: entry.press, e
 
 <template>
 	<Dialog v-model:open="open" :title="__('Close shift')" size="4xl" :dismissible="!closeRequest.loading">
-		<div class="grid grid-cols-[1fr_16rem] gap-6">
-			<div class="flex min-w-0 flex-col gap-3">
+		<div class="grid gap-6 max-md:flex max-md:h-[calc(100dvh-11rem)] max-md:flex-col max-md:gap-3 md:grid-cols-[1fr_16rem]">
+			<div class="flex min-w-0 flex-col gap-3 max-md:-mx-1 max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-1">
 				<template v-if="summaryRequest.loading && !summary">
 					<Skeleton v-for="index in 3" :key="index" class="h-16 rounded-6" />
 				</template>
 				<template v-else-if="summary">
-					<div class="grid grid-cols-[1fr_6.5rem_6.5rem_6.5rem] gap-3 px-4 text-sm text-ink-gray-5">
+					<div class="grid grid-cols-[1fr_6.5rem_6.5rem_6.5rem] gap-3 px-4 text-sm text-ink-gray-5 max-md:hidden">
 						<span>{{ __('Mode') }}</span>
 						<span class="text-right">{{ __('Expected') }}</span>
 						<span class="text-right">{{ __('Counted') }}</span>
@@ -107,7 +107,7 @@ useKeypadKeys(() => open.value && !closeRequest.loading, { press: entry.press, e
 						v-for="row in rows"
 						:key="row.mode_of_payment"
 						type="button"
-						class="grid min-h-16 grid-cols-[1fr_6.5rem_6.5rem_6.5rem] items-center gap-3 rounded-4 border px-4 py-2 text-left touch-manipulation transition-transform duration-150 ease-out active:scale-[0.99]"
+						class="grid min-h-16 items-center gap-x-3 gap-y-0.5 rounded-4 max-md:grid-cols-[1fr_auto] md:grid-cols-[1fr_6.5rem_6.5rem_6.5rem] border px-4 py-2 text-left touch-manipulation transition-transform duration-150 ease-out active:scale-[0.99]"
 						:class="
 							entry.selected.value === row.mode_of_payment
 								? 'border-outline-gray-9 bg-surface-base'
@@ -116,8 +116,11 @@ useKeypadKeys(() => open.value && !closeRequest.loading, { press: entry.press, e
 						:aria-pressed="entry.selected.value === row.mode_of_payment"
 						@click="entry.select(row.mode_of_payment)"
 					>
-						<span class="flex min-w-0 flex-col">
+						<span class="flex min-w-0 flex-col max-md:row-span-2">
 							<span class="truncate text-base font-medium text-ink-gray-9">{{ row.mode_of_payment }}</span>
+							<span class="truncate text-sm tabular-nums text-ink-gray-5 md:hidden">
+								{{ __('Expected {0}', [formatMoney(row.expected)]) }}
+							</span>
 							<span class="truncate text-sm tabular-nums text-ink-gray-5">
 								{{ __('Opening {0}', [formatMoney(row.opening)]) }}
 							</span>
@@ -125,7 +128,7 @@ useKeypadKeys(() => open.value && !closeRequest.loading, { press: entry.press, e
 								{{ __('Sales {0}', [formatMoney(row.sales)]) }}
 							</span>
 						</span>
-						<span class="text-right text-base tabular-nums text-ink-gray-7">{{ formatMoney(row.expected) }}</span>
+						<span class="text-right text-base tabular-nums text-ink-gray-7 max-md:hidden">{{ formatMoney(row.expected) }}</span>
 						<span
 							class="text-right text-xl font-semibold tabular-nums"
 							:class="row.counted === '' ? 'text-ink-gray-4' : 'text-ink-gray-9'"
@@ -146,7 +149,7 @@ useKeypadKeys(() => open.value && !closeRequest.loading, { press: entry.press, e
 					</div>
 				</template>
 			</div>
-			<div class="flex flex-col gap-3">
+			<div class="flex shrink-0 flex-col gap-3">
 				<Keypad @press="entry.press" />
 				<p
 					v-if="closeError || blockReason"

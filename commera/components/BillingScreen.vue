@@ -1,12 +1,13 @@
 <script setup>
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Button } from 'frappe-ui'
+import { BottomSheet, Button } from 'frappe-ui'
 import { EmptyState, __, useMethodAction, useMethodRead, usePage, usePlugin } from '@commera/admin'
 import { lineKey, useBill } from '../shared/bill'
 import { beep, getRememberedUnit, rememberUnit, useFlash } from '../shared/feedback'
 import { createMoneyFormatter, errorText } from '../shared/format'
+import { bump, useMediaQuery } from '../shared/motion'
 import { useHardwareScanner } from '../shared/scanner'
-import { TAP_HEIGHT } from '../shared/sizes'
+import { PAY, TAP_HEIGHT } from '../shared/sizes'
 import CartPanel from './CartPanel.vue'
 import CategoryTabs from './CategoryTabs.vue'
 import CloseShiftDialog from './CloseShiftDialog.vue'
@@ -92,6 +93,10 @@ const heldOpen = ref(false)
 const cameraOpen = ref(false)
 const paymentOpen = ref(false)
 const openShiftOpen = ref(false)
+const cartOpen = ref(false)
+const compact = useMediaQuery('(max-width: 1023.98px)')
+const countBadge = ref(null)
+let barStartY = null
 const closeShiftOpen = ref(false)
 const anyDialogOpen = computed(
 	() =>
@@ -103,6 +108,7 @@ const anyDialogOpen = computed(
 		priceDialog.value.open ||
 		customerOpen.value ||
 		heldOpen.value ||
+		cartOpen.value ||
 		cameraOpen.value
 )
 const unitPickerUnits = computed(() =>
@@ -114,10 +120,20 @@ const unitPickerSelected = computed(() =>
 		: findLine(unitPicker.value.lineKey)?.uom
 )
 
-function addToBill(product, uom) {
-	const key = addProduct(product, uom)
+function addToBill(product, uom, qty = 1) {
+	const key = addProduct(product, uom, qty)
 	flashLine(key)
 	flashItem(product.item_code)
+	bump(countBadge.value)
+}
+
+function startBarSwipe(event) {
+	barStartY = event.clientY
+}
+
+function endBarSwipe(event) {
+	if (barStartY !== null && barStartY - event.clientY > 24) cartOpen.value = true
+	barStartY = null
 }
 
 function selectProduct(product) {
@@ -215,6 +231,7 @@ async function hold() {
 }
 
 async function openHeldBills() {
+	cartOpen.value = false
 	heldOpen.value = true
 	await heldRequest.reload()
 }
@@ -239,6 +256,7 @@ async function discardBill(name) {
 
 async function pay() {
 	if (!bill.lines.length || shiftOutdated.value) return
+	cartOpen.value = false
 	openingPayment.value = true
 	const saved = await save()
 	openingPayment.value = false
@@ -263,6 +281,30 @@ async function shiftClosed() {
 async function shiftOpened(shift) {
 	toast.success(__('Shift {0} opened', [shift.name]))
 	await shiftRequest.reload()
+}
+
+const cartProps = computed(() => ({
+	bill,
+	payableTotal: payableTotal.value,
+	localSubtotal: localSubtotal.value,
+	saveState: saveState.value,
+	heldCount: heldBills.value.length,
+	formatMoney: formatMoney.value,
+	flashedLine: flashedLine.value,
+	holding: holding.value,
+}))
+const cartEvents = {
+	openLine,
+	stepLine,
+	changeUnit,
+	changePrice,
+	removeLine: removeFromBill,
+	customer: () => (customerOpen.value = true),
+	clearCustomer: () => setCustomer(null),
+	hold,
+	heldBills: openHeldBills,
+	pay,
+	retrySave: save,
 }
 
 watch(
@@ -298,7 +340,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 </script>
 
 <template>
-	<div class="-mb-32 flex h-[calc(100dvh-5.5rem)] min-h-[32rem] gap-4">
+	<div
+		class="-mb-32 flex h-[calc(100dvh-5.5rem)] min-h-[32rem] gap-4 max-lg:flex-col max-lg:gap-3 max-sm:h-[calc(100dvh-8rem-env(safe-area-inset-bottom,0px))] max-sm:min-h-0 sm:max-lg:pb-[env(safe-area-inset-bottom,0px)]"
+	>
 		<EmptyState
 			v-if="shiftMissing"
 			class="m-auto"
@@ -324,7 +368,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 		</EmptyState>
 
 		<template v-else>
-			<div class="flex min-w-0 flex-1 flex-col gap-3">
+			<div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
 				<div
 					v-if="shiftOutdated"
 					class="flex items-center gap-3 rounded-6 bg-surface-amber-2 px-4 py-2"
@@ -353,30 +397,50 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 				/>
 			</div>
 
-			<CartPanel
-				class="w-[24rem] shrink-0 xl:w-[26rem]"
-				:bill="bill"
-				:payable-total="payableTotal"
-				:local-subtotal="localSubtotal"
-				:save-state="saveState"
-				:held-count="heldBills.length"
-				:format-money="formatMoney"
-				:flashed-line="flashedLine"
-				:holding="holding"
-				@open-line="openLine"
-				@step-line="stepLine"
-				@change-unit="changeUnit"
-				@change-price="changePrice"
-				@remove-line="removeFromBill"
-				@customer="customerOpen = true"
-				@clear-customer="setCustomer(null)"
-				@hold="hold"
-				@held-bills="openHeldBills"
-				@pay="pay"
-				@retry-save="save"
-			/>
+			<CartPanel v-if="!compact" class="w-[24rem] shrink-0 xl:w-[26rem]" v-bind="cartProps" v-on="cartEvents" />
+			<div
+				v-else
+				class="flex shrink-0 touch-none items-center gap-2 rounded-6 border border-outline-gray-2 bg-surface-base p-2"
+				@pointerdown="startBarSwipe"
+				@pointerup="endBarSwipe"
+			>
+				<button
+					type="button"
+					class="flex min-h-11 min-w-0 flex-1 select-none items-center gap-3 rounded-4 px-2 text-left touch-manipulation [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2"
+					:aria-label="__('Open cart')"
+					@click="cartOpen = true"
+				>
+					<span
+						ref="countBadge"
+						class="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-gray-2 text-base font-semibold tabular-nums text-ink-gray-9"
+					>
+						{{ bill.lines.length }}
+					</span>
+					<span class="flex min-w-0 flex-col">
+						<span class="truncate text-sm text-ink-gray-5">
+							{{ bill.lines.length === 1 ? __('1 item') : __('{0} items', [bill.lines.length]) }}
+						</span>
+						<span class="truncate text-lg font-semibold tabular-nums text-ink-gray-9">
+							{{ formatMoney(payableTotal) }}
+						</span>
+					</span>
+					<span class="lucide-chevron-up ms-auto size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
+				</button>
+				<Button
+					size="lg"
+					variant="solid"
+					class="px-8 text-lg"
+					:class="PAY"
+					:label="__('Pay')"
+					:disabled="!bill.lines.length"
+					@click="pay"
+				/>
+			</div>
 		</template>
 
+		<BottomSheet v-if="compact" v-model:open="cartOpen">
+			<CartPanel embedded class="h-[78dvh]" v-bind="cartProps" v-on="cartEvents" />
+		</BottomSheet>
 		<UnitPicker
 			v-model:open="unitPicker.open"
 			:title="unitPicker.product?.item_name ?? findLine(unitPicker.lineKey)?.item_name"
@@ -408,6 +472,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 		/>
 		<HeldBillsSheet
 			v-model:open="heldOpen"
+			:as-sheet="compact"
 			:bills="heldBills"
 			:loading="heldRequest.loading"
 			:discarding="discardingName"

@@ -15,6 +15,7 @@ const props = defineProps({
 	formatMoney: { type: Function, required: true },
 	flashedLine: { type: String, default: null },
 	holding: { type: Boolean, default: false },
+	embedded: { type: Boolean, default: false },
 })
 const emit = defineEmits([
 	'open-line',
@@ -56,7 +57,8 @@ const saveLabel = computed(
 
 <template>
 	<section
-		class="flex min-h-0 flex-col overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base"
+		class="flex min-h-0 flex-col overflow-hidden bg-surface-base"
+		:class="embedded ? '' : 'rounded-6 border border-outline-gray-1'"
 		:aria-label="__('Current bill')"
 	>
 		<header class="flex items-center gap-2 border-b border-outline-gray-1 p-2">
@@ -104,7 +106,10 @@ const saveLabel = computed(
 			</ul>
 		</ContextMenu>
 
-		<footer class="flex flex-col gap-3 border-t border-outline-gray-1 p-3">
+		<footer
+			class="flex flex-col gap-3 border-t border-outline-gray-1 p-3"
+			:class="embedded ? 'pb-[max(0.75rem,env(safe-area-inset-bottom))]' : ''"
+		>
 			<dl class="flex flex-col gap-1 text-base">
 				<div class="flex justify-between text-ink-gray-6">
 					<dt>{{ __('Items') }}</dt>

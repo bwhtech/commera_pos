@@ -1,6 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
-import { Button, Dialog, Skeleton } from 'frappe-ui'
+import { BottomSheet, Button, Dialog, Skeleton } from 'frappe-ui'
 import { EmptyState, __, shortDate } from '@commera/admin'
 import { TAP_HEIGHT } from '../shared/sizes'
 
@@ -9,6 +9,7 @@ defineProps({
 	loading: { type: Boolean, default: false },
 	discarding: { type: String, default: null },
 	formatMoney: { type: Function, required: true },
+	asSheet: { type: Boolean, default: false },
 })
 const open = defineModel('open', { type: Boolean, default: false })
 const emit = defineEmits(['resume', 'discard'])
@@ -34,8 +35,16 @@ function timeOf(modified) {
 </script>
 
 <template>
-	<Dialog v-model:open="open" :title="__('Held bills')" size="2xl">
-		<div class="flex max-h-[60dvh] flex-col overflow-y-auto overscroll-contain">
+	<component
+		:is="asSheet ? BottomSheet : Dialog"
+		v-model:open="open"
+		:title="__('Held bills')"
+		v-bind="asSheet ? {} : { size: '2xl' }"
+	>
+		<div
+			class="flex flex-col overflow-y-auto overscroll-contain"
+			:class="asSheet ? 'px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]' : 'max-h-[60dvh]'"
+		>
 			<template v-if="loading && !bills.length">
 				<Skeleton v-for="index in 3" :key="index" class="mb-2 h-16 rounded-6" />
 			</template>
@@ -45,7 +54,11 @@ function timeOf(modified) {
 				:title="__('No held bills')"
 			/>
 			<ul v-else class="divide-y divide-outline-gray-1">
-				<li v-for="heldBill in bills" :key="heldBill.name" class="flex items-center gap-3 py-2">
+				<li
+					v-for="heldBill in bills"
+					:key="heldBill.name"
+					class="flex items-center gap-3 py-2 max-md:flex-col max-md:items-stretch max-md:gap-1"
+				>
 					<button
 						type="button"
 						class="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-4 px-2 text-left touch-manipulation active:bg-surface-gray-2"
@@ -56,7 +69,7 @@ function timeOf(modified) {
 								{{ heldBill.customer_name || __('Walk-in customer') }}
 							</span>
 							<span class="truncate text-sm tabular-nums text-ink-gray-5">
-								{{ __('{0} items', [heldBill.item_count]) }} · {{ shortDate(heldBill.modified) }}
+								{{ heldBill.item_count === 1 ? __('1 item') : __('{0} items', [heldBill.item_count]) }} · {{ shortDate(heldBill.modified) }}
 								{{ timeOf(heldBill.modified) }} · {{ heldBill.name }}
 							</span>
 						</span>
@@ -64,23 +77,27 @@ function timeOf(modified) {
 							{{ formatMoney(heldBill.grand_total) }}
 						</span>
 					</button>
-					<Button
-						:class="TAP_HEIGHT"
-						:theme="confirming === heldBill.name ? 'red' : 'gray'"
-						:variant="confirming === heldBill.name ? 'solid' : 'subtle'"
-						:icon-left="confirming === heldBill.name ? undefined : 'lucide-trash-2'"
-						:label="confirming === heldBill.name ? __('Confirm discard') : __('Discard')"
-						:loading="discarding === heldBill.name"
-						@click="discard(heldBill.name)"
-					/>
-					<Button
-						variant="solid"
-						:class="TAP_HEIGHT"
-						:label="__('Resume')"
-						@click="emit('resume', heldBill.name)"
-					/>
+					<div class="flex shrink-0 gap-2">
+						<Button
+							class="max-md:flex-1"
+							:class="TAP_HEIGHT"
+							:theme="confirming === heldBill.name ? 'red' : 'gray'"
+							:variant="confirming === heldBill.name ? 'solid' : 'subtle'"
+							:icon-left="confirming === heldBill.name ? undefined : 'lucide-trash-2'"
+							:label="confirming === heldBill.name ? __('Confirm discard') : __('Discard')"
+							:loading="discarding === heldBill.name"
+							@click="discard(heldBill.name)"
+						/>
+						<Button
+							variant="solid"
+							class="max-md:flex-1"
+							:class="TAP_HEIGHT"
+							:label="__('Resume')"
+							@click="emit('resume', heldBill.name)"
+						/>
+					</div>
 				</li>
 			</ul>
 		</div>
-	</Dialog>
+	</component>
 </template>

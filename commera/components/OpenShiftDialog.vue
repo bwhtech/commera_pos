@@ -53,7 +53,7 @@ useKeypadKeys(() => open.value && !openRequest.loading, { press: entry.press, en
 
 <template>
 	<Dialog v-model:open="open" :title="__('Open shift')" size="2xl" :dismissible="!openRequest.loading">
-		<div class="grid grid-cols-[1fr_16rem] gap-6">
+		<div class="grid gap-6 max-md:gap-4 md:grid-cols-[1fr_16rem]">
 			<div class="flex min-w-0 flex-col gap-3">
 				<p class="text-base text-ink-gray-6">{{ __('Cash in the drawer') }}</p>
 				<AmountRow

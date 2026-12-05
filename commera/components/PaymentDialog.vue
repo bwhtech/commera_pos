@@ -135,11 +135,11 @@ useKeypadKeys(() => open.value && !paying.value, {
 	>
 		<ReceiptView v-if="result" :result="result" :format-money="formatMoney" @new-sale="startNewSale" />
 
-		<div v-else class="grid grid-cols-[1fr_18rem] gap-6">
-			<div class="flex min-w-0 flex-col gap-4">
+		<div v-else class="grid gap-6 max-md:flex max-md:h-[calc(100dvh-11rem)] max-md:flex-col max-md:gap-3 md:grid-cols-[1fr_18rem]">
+			<div class="flex min-w-0 flex-col gap-4 max-md:gap-3 max-md:-mx-1 max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-1">
 				<div class="flex items-baseline justify-between gap-3 rounded-6 bg-surface-gray-2 px-5 py-4">
 					<span class="text-base text-ink-gray-6">{{ __('Total') }}</span>
-					<span class="text-4xl font-semibold tabular-nums text-ink-gray-9">{{ formatMoney(required) }}</span>
+					<span class="text-4xl font-semibold tabular-nums text-ink-gray-9 max-md:text-3xl">{{ formatMoney(required) }}</span>
 				</div>
 
 				<div class="flex flex-col gap-2" role="group" :aria-label="__('Payment modes')">
@@ -185,7 +185,7 @@ useKeypadKeys(() => open.value && !paying.value, {
 				</dl>
 			</div>
 
-			<div class="flex flex-col gap-3">
+			<div class="flex shrink-0 flex-col gap-3">
 				<Keypad @press="entry.press" />
 				<p
 					v-if="payError || blockReason"

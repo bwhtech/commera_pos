@@ -2,10 +2,12 @@
 import { ref } from 'vue'
 import { Button, TextInput } from 'frappe-ui'
 import { __ } from '@commera/admin'
+import { useMediaQuery } from '../shared/motion'
 
 const search = defineModel({ type: String, default: '' })
 const emit = defineEmits(['submit', 'camera'])
 const input = ref(null)
+const hasKeyboardHint = useMediaQuery('(pointer: fine)')
 
 function focus() {
 	input.value?.inputElement?.focus()
@@ -28,7 +30,7 @@ defineExpose({ focus })
 			type="search"
 			size="lg"
 			:debounce="250"
-			:placeholder="__('Search name, code or barcode  (F4)')"
+			:placeholder="hasKeyboardHint ? __('Search name, code or barcode  (F4)') : __('Search name, code or barcode')"
 			enterkeyhint="search"
 			autocomplete="off"
 			@keydown.enter="submit"

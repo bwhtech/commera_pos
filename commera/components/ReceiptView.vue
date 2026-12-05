@@ -29,8 +29,10 @@ function print() {
 </script>
 
 <template>
-	<div class="grid grid-cols-[auto_1fr] gap-6">
-		<div class="flex h-[min(32rem,60dvh)] w-[calc(80mm+2rem)] justify-center rounded-6 bg-surface-gray-2 p-4">
+	<div class="grid gap-6 max-md:flex max-md:h-[calc(100dvh-11rem)] max-md:flex-col max-md:gap-3 md:grid-cols-[auto_1fr]">
+		<div
+			class="flex h-[min(32rem,60dvh)] w-[calc(80mm+2rem)] justify-center rounded-6 bg-surface-gray-2 p-4 max-md:order-2 max-md:h-auto max-md:min-h-0 max-md:w-full max-md:flex-1 max-md:p-2"
+		>
 			<Skeleton v-if="receiptRequest.loading && !receiptDocument" class="h-full w-full rounded-3" />
 			<p v-else-if="receiptRequest.error" class="m-auto text-center text-base text-ink-red-6">
 				{{ errorText(receiptRequest.error) || __('The receipt could not be loaded.') }}
@@ -45,16 +47,16 @@ function print() {
 			/>
 		</div>
 
-		<div class="flex min-w-0 flex-col gap-4">
-			<div class="flex flex-col gap-1 rounded-6 bg-surface-gray-2 p-5">
+		<div class="flex min-w-0 flex-col gap-4 max-md:contents">
+			<div class="flex flex-col gap-1 rounded-6 bg-surface-gray-2 p-5 max-md:order-1 max-md:p-4">
 				<span class="text-base text-ink-gray-6">
 					{{ result.change_amount > 0 ? __('Change due') : __('Paid in full') }}
 				</span>
-				<span class="text-5xl font-semibold tabular-nums text-ink-gray-9">
+				<span class="text-5xl font-semibold tabular-nums text-ink-gray-9 max-md:text-4xl">
 					{{ formatMoney(result.change_amount > 0 ? result.change_amount : result.paid_amount) }}
 				</span>
 			</div>
-			<dl class="flex flex-col gap-2 text-base">
+			<dl class="flex flex-col gap-2 text-base max-md:order-3 max-md:gap-1">
 				<div class="flex justify-between gap-3">
 					<dt class="text-ink-gray-6">{{ __('Bill total') }}</dt>
 					<dd class="tabular-nums text-ink-gray-9">{{ formatMoney(result.grand_total) }}</dd>
@@ -68,7 +70,7 @@ function print() {
 					<dd class="truncate tabular-nums text-ink-gray-9">{{ result.sales_invoice }}</dd>
 				</div>
 			</dl>
-			<div class="mt-auto flex flex-col gap-2">
+			<div class="mt-auto flex flex-col gap-2 max-md:order-4 max-md:shrink-0">
 				<Button
 					class="w-full"
 					:class="TAP_HEIGHT"
