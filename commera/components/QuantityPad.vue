@@ -85,13 +85,20 @@ useKeypadKeys(() => props.active, { press, enter: apply })
 		/>
 		<SummaryBox>
 			<template #label>
-				<span class="text-3xl font-semibold tabular-nums text-ink-gray-9">
-					<span v-if="mode === 'amount'" class="text-lg font-normal text-ink-gray-5">{{ currencySymbol }}</span>
-					{{ entry || '0' }}
-					<span v-if="mode === 'qty'" class="text-lg font-normal text-ink-gray-5">{{ line.uom }}</span>
+				<span class="flex min-w-0 flex-col">
+					<span class="text-3xl font-semibold tabular-nums text-ink-gray-9">
+						<span v-if="mode === 'amount'" class="text-lg font-normal text-ink-gray-5">{{ currencySymbol }}</span>
+						{{ entry || '0' }}
+					</span>
+					<span v-if="mode === 'qty'" class="text-sm text-ink-gray-5 [overflow-wrap:anywhere]">{{ line.uom }}</span>
 				</span>
 			</template>
-			<span class="text-base tabular-nums text-ink-gray-6">= {{ preview }}</span>
+			<span
+				class="text-right text-base tabular-nums text-ink-gray-6"
+				:class="mode === 'qty' ? 'shrink-0 whitespace-nowrap' : 'min-w-0 [overflow-wrap:anywhere]'"
+			>
+				= {{ preview }}
+			</span>
 		</SummaryBox>
 		<p class="text-sm text-ink-gray-5">
 			{{ formatMoney(line.rate) }} / {{ line.uom }}
