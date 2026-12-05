@@ -30,3 +30,20 @@ The hooks in `apps/commera/commera/hooks.py:325-532` for Quotation, Sales Order 
 ## Plugin breadcrumbs outlive their page
 
 `clear()` in `apps/commera/dashboard/src/components/PluginPageFrame.vue:24` is never called, so breadcrumbs set by `pos/<bill>` stay in the header after the route goes back to `pos`. The new-bill page sets empty breadcrumbs itself.
+
+## Commera Orders shows POS orders as cash on delivery and shipped
+
+A paid POS sale opens in Commera Orders with a "Cash on delivery" payment badge and a timeline that goes to Shipped.
+
+- Commera sets `custom_ecommerce_payment_mode` to COD on every Sales Order, and `describe_payment_state` shows "Cash on delivery" for it (`apps/commera/commera/api/admin/orders.py:326-327`).
+- The order timeline (`apps/commera/dashboard/src/components/OrderProgress.vue:16`) has shipping steps that a counter sale never goes through.
+
+Commera must read `order_type == "POS"` and show the sale as paid at the counter, without shipping steps.
+
+## Plugin page-header actions cannot be sized
+
+`usePage().setActions()` takes only label, icon, variant, loading, disabled and onClick (`apps/commera/dashboard/src/components/PluginPageFrame.vue:49-58`). Commera draws the buttons at its own size, so the "Close shift" action cannot follow the POS touch sizes (44px and more on touch screens).
+
+## Commera analytics ignores order_type POS
+
+The sales filter in `apps/commera/commera/api/admin/orders.py:986` keeps only `order_type == "Shopping Cart"`, so POS sales are missing from Commera analytics and the home overview.
