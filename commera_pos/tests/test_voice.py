@@ -8,12 +8,12 @@ from frappe.utils import random_string
 from frappe.utils.password import set_encrypted_password
 from werkzeug.test import EnvironBuilder
 
-from commera_pos.api import shift, voice
+from commera_pos.api import bill, shift, voice
 from commera_pos.context import SETTINGS_DOCTYPE
 from commera_pos.tests.test_bill import add_counter, add_stock_item
 from commera_pos.tests.test_catalog import add_item_price, add_uom
 from commera_pos.voice import speech
-from commera_pos.voice.catalog import ALIAS_DOCTYPE, clear_voice_catalog, get_voice_lexicon
+from commera_pos.voice.catalog import ALIAS_DOCTYPE, clear_voice_catalog, get_keyterms, get_voice_lexicon
 
 PREFIX = f"TVOI{random_string(4).upper()}"
 SUGAR_NAMES = ["चीनी", "शक्कर", "khaand"]
@@ -102,6 +102,19 @@ class TestVoice(IntegrationTestCase):
 		self.assertEqual(
 			(after["item_code"], after["uom"], after["qty"], after["rate"]), (toor, KG_UOM, 1, 150)
 		)
+
+	def test_keyterms_put_an_item_sold_this_month_first(self):
+		saved = bill.save_bill(lines=[{"item_code": self.counter.rice, "uom": self.counter.kg, "qty": 1}])
+		bill.pay_bill(saved["name"], [{"mode_of_payment": "Cash", "amount": 120}])
+		rows = [
+			{"item_code": self.sugar, "item_name": "Aaa Sugar", "aliases": ["चीनी", "khaand"]},
+			{
+				"item_code": self.counter.rice,
+				"item_name": "Sona Rice",
+				"aliases": ["चावल", "chawal", "क" * 65, "बासमती"],
+			},
+		]
+		self.assertEqual(get_keyterms(rows), ["Sona Rice", "चावल", "Aaa Sugar", "चीनी", "बासमती"])
 
 	def test_typed_order_prices_kilo_and_bag_from_the_price_list(self):
 		result = voice.parse_order_text("2 किलो चीनी, 1 बोरी शक्कर")

@@ -1,13 +1,16 @@
 import frappe
+from frappe.query_builder.functions import Count
+from frappe.utils import add_days, today
 
 from commera_pos.api.catalog import SELLABLE_ITEM_FILTERS, get_item_unit_rules, get_item_units_map
 from commera_pos.voice.lexicon import build_lexicon
 from commera_pos.voice.parser import build_index, is_devanagari
-from commera_pos.voice.speech import MAX_KEYTERMS
+from commera_pos.voice.speech import MAX_KEYTERM_LENGTH, MAX_KEYTERMS
 
 ALIAS_DOCTYPE = "Commera POS Item Alias"
 CACHE_KEY = "commera_pos:voice_catalog"
 CACHE_TTL_SECONDS = 60 * 60
+KEYTERM_SALES_DAYS = 30
 
 
 def get_catalog_items() -> list[dict]:
@@ -96,17 +99,44 @@ def build_voice_lexicon(price_list: str) -> dict:
 
 
 def get_keyterms(rows: list[dict]) -> list[str]:
-	names_per_item = [
-		[alias for alias in row["aliases"] if is_devanagari(alias)] + [row["item_name"]] for row in rows
+	sales_counts = get_recent_sales_counts()
+	ranked_rows = sorted(rows, key=lambda row: (-sales_counts.get(row["item_code"], 0), row["item_name"]))
+	terms_per_item = [
+		[row["item_name"], *(alias for alias in row["aliases"] if is_devanagari(alias))]
+		for row in ranked_rows
+	]
+	candidates = [term for terms in terms_per_item for term in terms[:2]] + [
+		terms[position]
+		for position in range(2, max((len(terms) for terms in terms_per_item), default=0))
+		for terms in terms_per_item
+		if position < len(terms)
 	]
 	keyterms = []
-	for position in range(max((len(names) for names in names_per_item), default=0)):
-		for names in names_per_item:
-			if position < len(names) and names[position] not in keyterms:
-				keyterms.append(names[position])
-				if len(keyterms) == MAX_KEYTERMS:
-					return keyterms
+	for term in candidates:
+		if term not in keyterms and len(term) <= MAX_KEYTERM_LENGTH:
+			keyterms.append(term)
+			if len(keyterms) == MAX_KEYTERMS:
+				break
 	return keyterms
+
+
+def get_recent_sales_counts() -> dict[str, int]:
+	sales_invoice = frappe.qb.DocType("Sales Invoice")
+	invoice_item = frappe.qb.DocType("Sales Invoice Item")
+	return dict(
+		frappe.qb.from_(invoice_item)
+		.join(sales_invoice)
+		.on(invoice_item.parent == sales_invoice.name)
+		.select(invoice_item.item_code, Count(invoice_item.name))
+		.where(
+			(sales_invoice.docstatus == 1)
+			& (sales_invoice.is_pos == 1)
+			& (sales_invoice.is_return == 0)
+			& (sales_invoice.posting_date >= add_days(today(), -KEYTERM_SALES_DAYS))
+		)
+		.groupby(invoice_item.item_code)
+		.run()
+	)
 
 
 def clear_voice_catalog(doc=None, method=None):
