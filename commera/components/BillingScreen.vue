@@ -210,7 +210,6 @@ const cartEvents = {
 	removeLine: cart.removeWithUndo,
 	undoRemove: cart.undoRemove,
 	customer: () => views.showView({ name: 'customer' }),
-	clearCustomer: cart.clearCustomer,
 	hold,
 	estimate: printEstimate,
 	heldBills: openHeldBills,

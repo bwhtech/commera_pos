@@ -142,8 +142,15 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 	}
 
 	function pickCustomer(customer) {
+		const previous = bill.is_walk_in ? null : { name: bill.customer, customer_name: bill.customer_name }
 		setCustomer(customer)
 		navigation.reset()
+		if (!previous || customer) return
+		notify.success(__('{0} removed from the bill', [previous.customer_name]), {
+			id: 'commera-pos-customer-cleared',
+			duration: UNDO_MS,
+			action: { label: __('Undo'), onClick: () => setCustomer(previous) },
+		})
 	}
 
 	function removeWithUndo(line) {
@@ -199,6 +206,5 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 		removeWithUndo,
 		undoRemove,
 		stepLine,
-		clearCustomer: () => setCustomer(null),
 	}
 }

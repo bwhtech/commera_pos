@@ -28,7 +28,6 @@ const emit = defineEmits([
 	'remove-line',
 	'undo-remove',
 	'customer',
-	'clear-customer',
 	'hold',
 	'estimate',
 	'held-bills',
@@ -89,15 +88,6 @@ const saveLabel = computed(
 					{{ hasCustomer ? bill.customer_name : __('Walk-in customer') }}
 				</span>
 			</Button>
-			<Button
-				v-if="hasCustomer"
-				variant="ghost"
-				:size="controlSize"
-				:class="HIT_AREA"
-				icon="lucide-x"
-				:aria-label="__('Clear customer')"
-				@click="emit('clear-customer')"
-			/>
 		</header>
 
 		<ContextMenu :options="menuOptions">
