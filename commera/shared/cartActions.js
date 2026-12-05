@@ -41,6 +41,10 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 	function pickUnit(uom) {
 		const product = view.value.product
 		rememberUnit(product.item_code, uom)
+		const unit = product.uoms.find((option) => option.uom === uom)
+		if (unit && !unit.must_be_whole_number) {
+			return navigation.replace(views.makeView({ name: 'add', product, uom, closeOnDone: view.value.closeOnDone }))
+		}
 		addToBill(product, uom)
 		views.finishView()
 	}
