@@ -12,7 +12,6 @@ defineProps({
 	viewLine: { type: Object, default: null },
 	viewUnits: { type: Array, default: () => [] },
 	active: { type: Boolean, default: false },
-	compact: { type: Boolean, default: false },
 	cartProps: { type: Object, required: true },
 	cartEvents: { type: Object, required: true },
 	posContext: { type: Object, default: null },
@@ -42,8 +41,7 @@ const emit = defineEmits([
 	<CartPanel v-if="view.name === 'cart'" class="min-h-0 flex-1" embedded v-bind="cartProps" v-on="cartEvents" />
 	<EstimateView
 		v-else-if="view.name === 'estimate'"
-		class="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-		:class="compact ? 'h-[calc(90dvh-5.5rem)]' : 'min-h-0 flex-1'"
+		class="min-h-0 flex-1 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
 		:bill-name="view.billName"
 	/>
 	<PaymentPanel

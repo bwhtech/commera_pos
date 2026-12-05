@@ -3,9 +3,10 @@ import { computed, ref, watch } from 'vue'
 import { Button, Skeleton } from 'frappe-ui'
 import { EmptyState, __, shortDate } from '@commera/admin'
 import { itemCount } from '../shared/format'
-import { FILL_LABEL, HIT_AREA, useControlSize } from '../shared/sizes'
+import { HIT_AREA, useControlSize } from '../shared/sizes'
 import EstimateView from './EstimateView.vue'
 import ResponsiveSheet from './ResponsiveSheet.vue'
+import RowButton from './RowButton.vue'
 
 defineProps({
 	bills: { type: Array, default: () => [] },
@@ -19,7 +20,7 @@ const emit = defineEmits(['resume', 'discard'])
 
 const controlSize = useControlSize()
 const confirming = ref(null)
-const title = computed(() => (estimateName.value ? __('Estimate {0}', [estimateName.value]) : __('Held bills')))
+const title = computed(() => (estimateName.value ? __('Estimate') : __('Held bills')))
 watch(open, () => {
 	confirming.value = null
 	estimateName.value = null
@@ -43,11 +44,8 @@ function heldAt(modified) {
 
 <template>
 	<ResponsiveSheet v-model:open="open" :title="title" size="2xl">
-		<template #default="{ compact: asSheet }">
-			<div
-				v-if="estimateName"
-				class="flex flex-col gap-2"
-			>
+		<template #default="{ compact }">
+			<div v-if="estimateName" class="flex flex-col gap-2">
 				<Button
 					class="self-start"
 					variant="ghost"
@@ -57,88 +55,56 @@ function heldAt(modified) {
 					:label="__('Back')"
 					@click="estimateName = null"
 				/>
-				<EstimateView
-					:class="asSheet ? 'h-[calc(90dvh-9rem)]' : 'h-[min(36rem,70dvh)]'"
-					:bill-name="estimateName"
-				/>
+				<EstimateView :class="compact ? 'max-h-[calc(90dvh-9rem)]' : 'max-h-[70dvh]'" :bill-name="estimateName" />
 			</div>
-			<div
-				v-else
-				class="flex flex-col"
-				:class="asSheet ? '' : 'max-h-[60dvh] overflow-y-auto overscroll-contain'"
-			>
+			<div v-else class="flex flex-col" :class="compact ? '' : 'max-h-[60dvh] overflow-y-auto overscroll-contain'">
 				<template v-if="loading && !bills.length">
 					<Skeleton v-for="index in 3" :key="index" class="mb-2 h-16 rounded-6" />
 				</template>
-				<EmptyState
-					v-else-if="!bills.length"
-					icon="lucide-layers"
-					:title="__('No held bills')"
-				/>
+				<EmptyState v-else-if="!bills.length" icon="lucide-layers" :title="__('No held bills')" />
 				<ul v-else class="divide-y divide-outline-gray-1">
-					<li
-						v-for="heldBill in bills"
-						:key="heldBill.name"
-						class="flex items-center gap-3 py-2 max-sm:gap-2"
-					>
-						<Button
-							:class="FILL_LABEL"
-							variant="ghost"
-							size="lg"
-							class="h-auto min-h-14 min-w-0 flex-1 px-2 py-1.5"
-							@click="emit('resume', heldBill.name)"
-						>
-							<span class="flex w-full min-w-0 flex-col gap-0.5 text-left">
+					<li v-for="heldBill in bills" :key="heldBill.name" class="flex items-center gap-2 py-2">
+						<RowButton variant="ghost" class="flex-1 px-2" @click="emit('resume', heldBill.name)">
+							<span class="flex min-w-0 flex-1 flex-col gap-0.5">
 								<span class="flex items-center gap-3">
 									<span class="min-w-0 flex-1 truncate">{{ heldBill.customer_name || __('Walk-in customer') }}</span>
 									<span class="shrink-0 font-semibold tabular-nums text-ink-gray-9">
 										{{ formatMoney(heldBill.grand_total) }}
 									</span>
 								</span>
-								<span class="truncate text-xs font-normal tabular-nums text-ink-gray-5">
+								<span class="truncate text-sm font-normal tabular-nums text-ink-gray-5">
 									{{ heldBill.name }} · {{ itemCount(heldBill.item_count) }} · {{ heldAt(heldBill.modified) }}
 								</span>
 							</span>
-						</Button>
-						<div class="flex shrink-0 gap-2">
-							<Button
-								variant="subtle"
-								:size="controlSize"
-								:class="HIT_AREA"
-								icon="lucide-printer"
-								:aria-label="__('Print estimate')"
-								@click="estimateName = heldBill.name"
-							/>
-							<Button
-								v-if="asSheet && confirming !== heldBill.name"
-								variant="subtle"
-								:size="controlSize"
-								:class="HIT_AREA"
-								icon="lucide-trash-2"
-								:aria-label="__('Discard')"
-								:loading="discarding === heldBill.name"
-								@click="discard(heldBill.name)"
-							/>
-							<Button
-								v-else
-								:size="controlSize"
-								:class="HIT_AREA"
-								:theme="confirming === heldBill.name ? 'red' : 'gray'"
-								:variant="confirming === heldBill.name ? 'solid' : 'ghost'"
-								:icon-left="confirming === heldBill.name ? undefined : 'lucide-trash-2'"
-								:label="confirming === heldBill.name ? __('Confirm discard') : __('Discard')"
-								:loading="discarding === heldBill.name"
-								@click="discard(heldBill.name)"
-							/>
-							<Button
-								v-if="!asSheet"
-								variant="subtle"
-								:size="controlSize"
-								:class="HIT_AREA"
-								:label="__('Resume')"
-								@click="emit('resume', heldBill.name)"
-							/>
-						</div>
+						</RowButton>
+						<Button
+							variant="subtle"
+							:size="controlSize"
+							:class="HIT_AREA"
+							icon="lucide-printer"
+							:aria-label="__('Print estimate')"
+							@click="estimateName = heldBill.name"
+						/>
+						<Button
+							v-if="confirming !== heldBill.name"
+							variant="subtle"
+							:size="controlSize"
+							:class="HIT_AREA"
+							icon="lucide-trash-2"
+							:aria-label="__('Discard')"
+							:loading="discarding === heldBill.name"
+							@click="discard(heldBill.name)"
+						/>
+						<Button
+							v-else
+							theme="red"
+							variant="solid"
+							:size="controlSize"
+							:class="HIT_AREA"
+							:label="__('Confirm discard')"
+							:loading="discarding === heldBill.name"
+							@click="discard(heldBill.name)"
+						/>
 					</li>
 				</ul>
 			</div>

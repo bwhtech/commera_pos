@@ -43,7 +43,7 @@ export function useBillViews({ compact, findLine, paymentResult }) {
 				price: __('Change price'),
 				unit: current.product?.item_name,
 				payment: paymentResult.value ? __('Paid') : __('Payment'),
-				estimate: __('Estimate {0}', [current.billName]),
+				estimate: __('Estimate'),
 			}[current.name] ?? ''
 		)
 	})

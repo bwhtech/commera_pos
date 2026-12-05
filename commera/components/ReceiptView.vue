@@ -45,7 +45,7 @@ function print() {
 		</div>
 		<PrintPreview
 			ref="receiptPreview"
-			class="h-[min(28rem,50dvh)] w-full"
+			class="w-full"
 			method="commera_pos.api.bill.get_receipt_html"
 			:params="{ sales_invoice: result.sales_invoice }"
 			:title="__('Receipt {0}', [result.sales_invoice])"

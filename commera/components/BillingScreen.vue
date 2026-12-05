@@ -369,7 +369,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 					:view-line="views.viewLine.value"
 					:view-units="views.viewUnits.value"
 					:active="views.viewOpen.value"
-					:compact="compact"
 					:cart-props="cartProps"
 					:cart-events="cartEvents"
 					:pos-context="posContext"
