@@ -47,3 +47,13 @@ Commera must read `order_type == "POS"` and show the sale as paid at the counter
 ## Commera analytics ignores order_type POS
 
 The sales filter in `apps/commera/commera/api/admin/orders.py:986` keeps only `order_type == "Shopping Cart"`, so POS sales are missing from Commera analytics and the home overview.
+
+## The POS page height is tied to Commera's page padding
+
+On tablets and desktops the plugin page sits inside Commera's `PageBody`, which pads the bottom with `pb-32` (`apps/commera/dashboard/src/components/PageBody.vue:14`, used by `PluginPageFrame.vue:99`). The billing screen cancels it with `sm:-mb-32 sm:h-[calc(100dvh-5.5rem)]` (`commera/components/BillingScreen.vue`), where 5.5rem is Commera's header plus top padding. A change to either size in Commera breaks the POS height. `fullscreen` for tablets, or a "fill" page width option, would remove this.
+
+The cart sheet body is capped with `SHEET_BODY_MAX` (`commera/shared/sizes.js`), which allows for frappe-ui BottomSheet's drag handle (1.75rem).
+
+## Toasts cover the POS Pay bar
+
+Commera mounts one bottom toaster for the whole dashboard, so error toasts sit over the phone Pay bar and sheet buttons. The plugin lifts it while the POS is open: `commera/shared/toastPlacement.js` adds classes to `[data-sonner-toaster]` and sets the bottom offset above every `[data-toast-above]` element. Commera could take a per-page toast offset instead.
