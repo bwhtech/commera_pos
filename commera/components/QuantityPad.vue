@@ -1,11 +1,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Button, TabButtons } from 'frappe-ui'
+import { Button } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { formatQty, roundQty } from '../shared/format'
 import { useKeypadKeys, useNumberEntry } from '../shared/keypad'
 import { HIT_AREA, KEYPAD_KEY, useControlSize } from '../shared/sizes'
 import Keypad from './Keypad.vue'
+import Segmented from './Segmented.vue'
 import SummaryBox from './SummaryBox.vue'
 
 const props = defineProps({
@@ -68,23 +69,18 @@ useKeypadKeys(() => props.active, { press, enter: apply })
 
 <template>
 	<div class="flex flex-col gap-3">
-		<TabButtons
+		<Segmented
 			v-if="unitOptions.length > 1"
 			:model-value="line.uom"
-			fluid
-			:size="controlSize"
-			class="[&_[data-slot=tab-button]]:flex-1 [&_[data-slot=tab-button]]:items-center"
 			:options="unitOptions"
-			:aria-label="__('Unit')"
+			:label="__('Unit')"
 			@update:model-value="emit('change-unit', $event)"
 		/>
-		<TabButtons
+		<Segmented
 			v-if="allowsDecimals"
 			:model-value="mode"
-			fluid
-			:size="controlSize"
-			class="[&_[data-slot=tab-button]]:flex-1 [&_[data-slot=tab-button]]:items-center"
 			:options="modes"
+			:label="__('Enter by')"
 			@update:model-value="switchMode"
 		/>
 		<SummaryBox>

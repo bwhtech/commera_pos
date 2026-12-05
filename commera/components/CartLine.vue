@@ -71,7 +71,7 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 				/>
 				<button
 					type="button"
-					class="min-w-10 px-1 text-center text-base font-semibold tabular-nums text-ink-gray-9 touch-manipulation"
+					class="min-h-8 min-w-10 self-stretch px-1 text-center text-base font-semibold tabular-nums text-ink-gray-9 touch-manipulation [@media(pointer:coarse)]:min-h-11"
 					:aria-label="__('Change quantity')"
 					@click="emit('open', line)"
 				>
