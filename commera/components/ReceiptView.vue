@@ -56,7 +56,7 @@ function print() {
 			<DetailRow :label="__('Received')">{{ formatMoney(result.paid_amount) }}</DetailRow>
 			<DetailRow :label="__('Invoice')">{{ result.sales_invoice }}</DetailRow>
 		</dl>
-		<div class="sticky bottom-0 -mx-3 -mb-3 flex flex-col gap-2 bg-surface-base px-3 pb-3 pt-1">
+		<div data-toast-above class="sticky bottom-0 -mx-3 -mb-3 flex flex-col gap-2 bg-surface-base px-3 pb-3 pt-1">
 			<Button
 				variant="subtle"
 				:size="controlSize"

@@ -22,6 +22,7 @@ const compact = useCompact()
 			</div>
 			<div
 				v-if="$slots.actions"
+				data-toast-above
 				class="sticky bottom-0 flex flex-col gap-2 bg-surface-base px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2"
 			>
 				<slot name="actions" :compact="true" />

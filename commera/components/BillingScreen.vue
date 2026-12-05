@@ -13,6 +13,7 @@ import { useKeyReader } from '../shared/keys'
 import { useCompact, usePhone } from '../shared/layout'
 import { useProductSearch } from '../shared/productSearch'
 import { useShift } from '../shared/shift'
+import { useToastPlacement } from '../shared/toastPlacement'
 import BillPanel from './BillPanel.vue'
 import BillViews from './BillViews.vue'
 import BlockedState from './BlockedState.vue'
@@ -139,6 +140,7 @@ function closeTopLayer() {
 }
 
 useBackHistory({ depth: layerDepth, closeTop: closeTopLayer })
+useToastPlacement()
 
 function sheetClosed() {
 	if (paymentResult.value) startNewSale()

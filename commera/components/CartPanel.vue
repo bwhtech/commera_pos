@@ -118,6 +118,7 @@ const itemsText = computed(() => {
 		</ContextMenu>
 
 		<footer
+			data-toast-above
 			class="flex flex-col gap-3 border-t border-outline-gray-1 p-3"
 			:class="embedded ? 'pb-[max(0.75rem,env(safe-area-inset-bottom))]' : ''"
 		>

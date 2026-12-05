@@ -233,7 +233,7 @@ useKeypadKeys(() => props.active && !paying.value, {
 			:label="__('Reload')"
 			@click="emit('reload')"
 		/>
-		<div class="sticky bottom-0 -mx-3 -mb-3 bg-surface-base px-3 pb-3 pt-1">
+		<div data-toast-above class="sticky bottom-0 -mx-3 -mb-3 bg-surface-base px-3 pb-3 pt-1">
 			<Button
 				variant="solid"
 				size="lg"

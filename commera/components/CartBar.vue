@@ -23,6 +23,7 @@ defineExpose({ bump: () => bump(countText.value) })
 
 <template>
 	<div
+		data-toast-above
 		class="flex shrink-0 items-center gap-2 border-t border-outline-gray-1 bg-surface-base px-3 py-2 sm:rounded-6 sm:border sm:p-2"
 	>
 		<Button
