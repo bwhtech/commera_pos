@@ -1,0 +1,28 @@
+# Commera gaps for the POS
+
+Things Commera does not do for a POS sale yet. Commera is not changed for the POS (decision 10), so each gap stays open until Commera supports it.
+
+## Discount codes cannot be used at the counter
+
+`save_bill` refuses a `coupon_code`, and a bill always returns `coupon_code: null`.
+
+- Commera applies code discounts only to a storefront cart. `is_storefront_cart` needs `order_type == "Shopping Cart"` (`apps/commera/commera/discounts/pricing.py:25`), and `is_repriced` uses it (`pricing.py:29-31`).
+- For a POS Quotation, `apply_code_discounts` (`pricing.py:88-91`) only replays allocations that are already recorded. It never reads `custom_discount_codes`, so a code on the quotation gives no discount.
+- The SDK entry point `add_discount_code` (`apps/commera/commera/sdk/cart.py:194-197`) works on the shopper's session Commera Cart (`get_existing_cart`, `cart.py:218`), not on a quotation chosen by name.
+- The only other way in is `doc.flags.commera_discounts` (`apps/commera/commera/discounts/selection.py:108-110`). It takes discounts without their codes, so code checks and per-code use counts would be skipped. The POS does not use it.
+
+To support codes, Commera must reprice a Quotation with `order_type == "POS"`, or give the SDK a call that applies codes to a named quotation.
+
+## POS sales are not in Commera analytics
+
+`apps/commera/commera/api/admin/orders.py:986` counts only "Shopping Cart" orders (already accepted in decision 10).
+
+## Commera hooks checked on POS documents
+
+The hooks in `apps/commera/commera/hooks.py:325-532` for Quotation, Sales Order and Sales Invoice run on POS documents. They do no harm:
+
+- The discount hooks do nothing, because a POS document has no code allocations.
+- `update_so_status_from_related_doc` queues the ecommerce status job. That job fires storefront events only for "Shopping Cart" orders (`apps/commera/commera/utils.py:1053`), and `invoice_cod_order` returns early for other order types (`apps/commera/commera/api/payments.py:1234-1242`).
+- `refuse_cart_quotation_invoice` blocks only "Shopping Cart" quotations.
+
+`test_pay_completes_order_moves_stock_and_gives_change` checks that paying a bill adds no Email Queue rows.

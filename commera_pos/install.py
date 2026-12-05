@@ -17,6 +17,7 @@ CASHIER_PERMISSIONS = {
 	"Mode of Payment": ("read",),
 	"UOM": ("read",),
 	"Bin": ("read",),
+	"Account": ("select",),
 	"Quotation": ("read", "write", "create", "submit"),
 	"Sales Order": ("read", "write", "create", "submit"),
 	"Sales Invoice": ("read", "write", "create", "submit", "print"),

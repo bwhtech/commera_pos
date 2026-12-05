@@ -1,0 +1,130 @@
+<style>
+	.pos-receipt, .pos-receipt * { box-sizing: border-box; margin: 0; padding: 0; }
+	.pos-receipt {
+		width: 76mm;
+		margin: 0 auto;
+		font-family: "Courier New", Courier, monospace;
+		font-size: 9pt;
+		line-height: 1.3;
+		color: #000;
+		background: #fff;
+	}
+	.pos-receipt .center { text-align: center; }
+	.pos-receipt .right { text-align: right; }
+	.pos-receipt .store-name { font-size: 13pt; font-weight: bold; text-transform: uppercase; }
+	.pos-receipt .store-line { font-size: 8pt; }
+	.pos-receipt .rule { border: none; border-top: 1px dashed #000; margin: 4px 0; }
+	.pos-receipt .rule-solid { border: none; border-top: 1px solid #000; margin: 4px 0; }
+	.pos-receipt .pair { display: flex; justify-content: space-between; gap: 4px; font-size: 8.5pt; margin: 1px 0; }
+	.pos-receipt table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+	.pos-receipt th { border-bottom: 1px solid #000; padding: 2px 1px; text-align: left; }
+	.pos-receipt td { padding: 2px 1px; vertical-align: top; }
+	.pos-receipt .line-name td { padding-bottom: 0; font-weight: bold; }
+	.pos-receipt .line-saving { font-size: 7.5pt; }
+	.pos-receipt .bill-amount { display: flex; justify-content: space-between; font-size: 12pt; font-weight: bold; margin: 3px 0; }
+	.pos-receipt .you-saved { text-align: center; font-weight: bold; font-size: 10pt; border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 3px 0; margin: 4px 0; }
+	.pos-receipt .footer { text-align: center; font-size: 8pt; margin-top: 4px; }
+	@media print {
+		@page { size: 80mm auto; margin: 2mm; }
+		body { margin: 0; padding: 0; }
+	}
+</style>
+
+{%- macro money(value) -%}{{ frappe.utils.fmt_money(value or 0, precision=2) }}{%- endmacro -%}
+{%- macro quantity(value) -%}{{ ("%.3f" | format(value or 0)).rstrip("0").rstrip(".") }}{%- endmacro -%}
+
+{%- set totals = namespace(list_amount=0) -%}
+{%- for item in doc.items -%}
+	{%- set totals.list_amount = totals.list_amount + ([item.price_list_rate or 0, item.rate or 0] | max) * item.qty -%}
+{%- endfor -%}
+{%- set bill_amount = doc.rounded_total or doc.grand_total -%}
+{%- set you_saved = totals.list_amount - doc.net_total -%}
+{%- set company = frappe.get_cached_doc("Company", doc.company) -%}
+{%- set tax_id = doc.get("company_gstin") or company.tax_id -%}
+
+<div class="pos-receipt">
+	<div class="center">
+		<div class="store-name">{{ company.company_name or doc.company }}</div>
+		{% if doc.company_address_display %}<div class="store-line">{{ doc.company_address_display }}</div>{% endif %}
+		{% if company.phone_no %}<div class="store-line">{{ _("Phone") }}: {{ company.phone_no }}</div>{% endif %}
+		{% if tax_id %}<div class="store-line">{{ _("GSTIN") }}: {{ tax_id }}</div>{% endif %}
+		<div class="store-line"><b>{{ _("TAX INVOICE") if tax_id else _("BILL") }}</b></div>
+	</div>
+	<hr class="rule-solid">
+
+	<div class="pair"><span>{{ _("Bill") }}: {{ doc.name }}</span></div>
+	<div class="pair">
+		<span>{{ frappe.utils.formatdate(doc.posting_date) }}</span>
+		<span>{{ frappe.utils.cstr(doc.posting_time).split(".")[0].rsplit(":", 1)[0] }}</span>
+	</div>
+	<div class="pair"><span>{{ _("Cashier") }}: {{ frappe.db.get_value("User", doc.owner, "full_name") or doc.owner }}</span></div>
+	<div class="pair"><span>{{ _("Customer") }}: {{ doc.customer_name or doc.customer }}</span></div>
+
+	<table>
+		<thead>
+			<tr>
+				<th>{{ _("Qty") }}</th>
+				<th class="right">{{ _("MRP") }}</th>
+				<th class="right">{{ _("Rate") }}</th>
+				<th class="right">{{ _("Amount") }}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for item in doc.items %}
+			{%- set list_rate = [item.price_list_rate or 0, item.rate or 0] | max -%}
+			{%- set line_saving = (list_rate - item.rate) * item.qty -%}
+			<tr class="line-name"><td colspan="4">{{ loop.index }}. {{ item.item_name }}</td></tr>
+			<tr>
+				<td>{{ quantity(item.qty) }} {{ item.uom }}</td>
+				<td class="right">{{ money(list_rate) }}</td>
+				<td class="right">{{ money(item.rate) }}</td>
+				<td class="right">{{ money(item.amount) }}</td>
+			</tr>
+			{% if line_saving > 0.005 %}
+			<tr class="line-saving">
+				<td colspan="4">{{ _("Discount") }} {{ "%.1f" | format((list_rate - item.rate) / list_rate * 100) }}%: {{ money(line_saving) }}</td>
+			</tr>
+			{% endif %}
+			{% endfor %}
+		</tbody>
+	</table>
+	<hr class="rule">
+
+	<div class="pair"><span>{{ _("Items") }} {{ doc.items | length }}, {{ _("Qty") }} {{ quantity(doc.total_qty) }}</span></div>
+	<div class="pair"><span>{{ _("Total MRP") }}</span><span>{{ money(totals.list_amount) }}</span></div>
+	{% if you_saved > 0.005 %}
+	<div class="pair"><span>{{ _("Discount") }}</span><span>-{{ money(you_saved) }}</span></div>
+	{% endif %}
+	<div class="pair"><span>{{ _("Net Total") }}</span><span>{{ money(doc.net_total) }}</span></div>
+	{% for tax in doc.taxes %}
+	{% if tax.tax_amount %}
+	<div class="pair"><span>{{ tax.description }}</span><span>{{ money(tax.tax_amount_after_discount_amount or tax.tax_amount) }}</span></div>
+	{% endif %}
+	{% endfor %}
+	{% if doc.rounding_adjustment %}
+	<div class="pair"><span>{{ _("Rounding") }}</span><span>{{ money(doc.rounding_adjustment) }}</span></div>
+	{% endif %}
+	<hr class="rule-solid">
+	<div class="bill-amount"><span>{{ _("TOTAL") }}</span><span>{{ doc.currency }} {{ money(bill_amount) }}</span></div>
+	<hr class="rule-solid">
+
+	{% for payment in doc.payments %}
+	{% if payment.amount %}
+	<div class="pair"><span>{{ payment.mode_of_payment }}</span><span>{{ money(payment.amount) }}</span></div>
+	{% endif %}
+	{% endfor %}
+	{% if doc.change_amount %}
+	<div class="pair"><span>{{ _("Change") }}</span><span>{{ money(doc.change_amount) }}</span></div>
+	{% endif %}
+
+	{% if you_saved > 0.005 %}
+	<div class="you-saved">{{ _("You saved") }} {{ doc.currency }} {{ money(you_saved) }}</div>
+	{% else %}
+	<hr class="rule">
+	{% endif %}
+
+	<div class="footer">
+		{{ _("Thank you, visit again") }}<br>
+		{{ company.company_name or doc.company }}
+	</div>
+</div>

@@ -11,6 +11,7 @@ WALK_IN_CUSTOMER = "Walk-in Customer"
 GROCERIES = "Groceries"
 CASH = "Cash"
 UPI = "UPI"
+UPI_ACCOUNT = "UPI Collections"
 BAG_UOM = "Bag 5 Kg"
 CASHIER_EMAIL = "cashier@pos.localhost"
 CASHIER_PASSWORD = "cashier"
@@ -146,18 +147,36 @@ def add_grocery_items(price_list: str):
 
 
 def add_upi_mode_of_payment():
+	upi_account = add_upi_account()
 	if frappe.db.exists("Mode of Payment", UPI):
+		mode_of_payment = frappe.get_doc("Mode of Payment", UPI)
+	else:
+		mode_of_payment = frappe.new_doc("Mode of Payment")
+		mode_of_payment.mode_of_payment = UPI
+		mode_of_payment.type = "Bank"
+	company_row = next((row for row in mode_of_payment.accounts if row.company == COMPANY), None)
+	if company_row and company_row.default_account == upi_account:
 		return
-	default_bank_account, default_cash_account = frappe.db.get_value(
-		"Company", COMPANY, ["default_bank_account", "default_cash_account"]
+	if company_row:
+		company_row.default_account = upi_account
+	else:
+		mode_of_payment.append("accounts", {"company": COMPANY, "default_account": upi_account})
+	mode_of_payment.save()
+
+
+def add_upi_account() -> str:
+	account_name = frappe.db.get_value("Account", {"account_name": UPI_ACCOUNT, "company": COMPANY})
+	if account_name:
+		return account_name
+	account = frappe.new_doc("Account")
+	account.account_name = UPI_ACCOUNT
+	account.company = COMPANY
+	account.parent_account = frappe.db.get_value(
+		"Account", {"company": COMPANY, "account_type": "Bank", "is_group": 1}
 	)
-	mode_of_payment = frappe.new_doc("Mode of Payment")
-	mode_of_payment.mode_of_payment = UPI
-	mode_of_payment.type = "Bank"
-	mode_of_payment.append(
-		"accounts", {"company": COMPANY, "default_account": default_bank_account or default_cash_account}
-	)
-	mode_of_payment.insert()
+	account.account_type = "Bank"
+	account.insert()
+	return account.name
 
 
 def add_walk_in_customer():
