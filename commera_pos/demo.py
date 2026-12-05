@@ -62,6 +62,225 @@ GROCERY_ITEMS = [
 	},
 ]
 RICE_BAG = {"item_code": "POS-RICE", "uom": BAG_UOM, "conversion_factor": 5, "rate": 575}
+KIRANA_GROUP = "Groceries"
+KIRANA_FAVORITES_GROUP = "Daily Essentials"
+KIRANA_UOMS = ("Bag", "Box", "Pack", "Pcs", "Tin")
+KIRANA_IMAGE_FOLDER = "kirana"
+COMMERA_DEMO_GROUP = "Demo products"
+RETIRED_KIRANA_CODES = ("AS-Jeera", "AS-Chanadal", "AS-Matar White", "AS-Udda White", "AS-Sugar")
+KIRANA_ITEMS = [
+	{
+		"item_code": "AS-Atta Ashirvad 5kg",
+		"item_name": "Atta Ashirvad 5kg",
+		"stock_uom": "Bag",
+		"uoms": {"Box": 6},
+		"prices": {"Bag": 220, "Box": 1400},
+		"image": "atta_ashirvad_5kg.webp",
+		"favorite": True,
+	},
+	{
+		"item_code": "AS-Atta Lalgulab 5kg",
+		"item_name": "Atta Lalgulab 5kg",
+		"stock_uom": "Bag",
+		"uoms": {},
+		"prices": {"Bag": 200},
+		"image": "atta_lalgulab_5kg.webp",
+	},
+	{
+		"item_code": "AS-Atta Silver Coin",
+		"item_name": "Atta Silver Coin",
+		"stock_uom": "Bag",
+		"uoms": {},
+		"prices": {"Bag": 210},
+		"image": None,
+	},
+	{
+		"item_code": "AS-Atta Vidyashree 750g",
+		"item_name": "Atta Vidyashree 750g",
+		"stock_uom": "Bag",
+		"uoms": {},
+		"prices": {"Bag": 1304.6},
+		"image": None,
+	},
+	{
+		"item_code": "AS-Badi 5kg Green",
+		"item_name": "Badi 5kg Green",
+		"stock_uom": "Bag",
+		"uoms": {},
+		"prices": {"Bag": 533.5},
+		"image": None,
+	},
+	{
+		"item_code": "AS-Badi 5kg Red",
+		"item_name": "Badi 5kg Red",
+		"stock_uom": "Bag",
+		"uoms": {},
+		"prices": {"Bag": 533.5},
+		"image": None,
+	},
+	{
+		"item_code": "AS-Badi Green 10/-",
+		"item_name": "Badi Green 10/-",
+		"stock_uom": "Pack",
+		"uoms": {},
+		"prices": {"Pack": 411.71},
+		"image": None,
+	},
+	{
+		"item_code": "AS-Badi Red 10/-",
+		"item_name": "Badi Red 10/-",
+		"stock_uom": "Bag",
+		"uoms": {},
+		"prices": {"Bag": 2882},
+		"image": None,
+	},
+	{
+		"item_code": "AS-Balaji 1kg",
+		"item_name": "Balaji 1kg",
+		"stock_uom": "Bag",
+		"uoms": {},
+		"prices": {"Bag": 1491.6},
+		"image": None,
+	},
+	{
+		"item_code": "AS-Balaji 500g",
+		"item_name": "Balaji 500g",
+		"stock_uom": "Bag",
+		"uoms": {},
+		"prices": {"Bag": 1513.6},
+		"image": None,
+	},
+	{
+		"item_code": "AS-Chanadal Loose",
+		"item_name": "Chanadal",
+		"stock_uom": "Kg",
+		"sales_uom": "Bag",
+		"uoms": {"Bag": 30},
+		"prices": {"Bag": 3088.8, "Kg": 102.96},
+		"image": "chanadal.webp",
+	},
+	{
+		"item_code": "AS-Dalia 500g",
+		"item_name": "Dalia 500g",
+		"stock_uom": "Bag",
+		"uoms": {},
+		"prices": {"Bag": 27},
+		"image": None,
+	},
+	{
+		"item_code": "AS-Dhokla",
+		"item_name": "Dhokla",
+		"stock_uom": "Pcs",
+		"uoms": {},
+		"prices": {"Pcs": 93.92},
+		"image": None,
+	},
+	{
+		"item_code": "AS-Jeera Loose",
+		"item_name": "Jeera",
+		"stock_uom": "Kg",
+		"sales_uom": "Bag",
+		"uoms": {"Bag": 25},
+		"prices": {"Bag": 8052, "Kg": 322.08},
+		"image": None,
+	},
+	{
+		"item_code": "AS-Matar White Loose",
+		"item_name": "Matar White",
+		"stock_uom": "Kg",
+		"sales_uom": "Bag",
+		"uoms": {"Bag": 30},
+		"prices": {"Bag": 1686.3, "Kg": 56.21},
+		"image": "matar_white.webp",
+	},
+	{
+		"item_code": "AS-Mayur Soda",
+		"item_name": "Mayur Soda",
+		"stock_uom": "Bag",
+		"uoms": {},
+		"prices": {"Bag": 473},
+		"image": None,
+	},
+	{
+		"item_code": "AS-Milk 10/-",
+		"item_name": "Milk 10/-",
+		"stock_uom": "Box",
+		"uoms": {},
+		"prices": {"Box": 247.5},
+		"image": None,
+	},
+	{
+		"item_code": "AS-Milk 1L",
+		"item_name": "Milk 1L",
+		"stock_uom": "Box",
+		"uoms": {},
+		"prices": {"Box": 825},
+		"image": None,
+		"favorite": True,
+	},
+	{
+		"item_code": "AS-Oil Mahakosh Tin",
+		"item_name": "Oil Mahakosh Tin",
+		"stock_uom": "Tin",
+		"uoms": {},
+		"prices": {"Tin": 2497},
+		"image": "oil_mahakosh_tin.webp",
+		"favorite": True,
+	},
+	{
+		"item_code": "AS-Poha Packet 30pcs",
+		"item_name": "Poha Packet 30pcs",
+		"stock_uom": "Bag",
+		"uoms": {},
+		"prices": {"Bag": 1353},
+		"image": "poha_packet_30pcs.webp",
+		"favorite": True,
+	},
+	{
+		"item_code": "AS-Salt 1kg",
+		"item_name": "Salt 1kg",
+		"stock_uom": "Bag",
+		"uoms": {},
+		"prices": {"Bag": 209},
+		"image": None,
+	},
+	{
+		"item_code": "AS-Soda 10/-",
+		"item_name": "Soda 10/-",
+		"stock_uom": "Bag",
+		"uoms": {},
+		"prices": {"Bag": 1584},
+		"image": None,
+	},
+	{
+		"item_code": "AS-Sugar Loose",
+		"item_name": "Sugar",
+		"stock_uom": "Kg",
+		"sales_uom": "Bag",
+		"uoms": {"Bag": 50},
+		"prices": {"Bag": 2997.5, "Kg": 59.95},
+		"image": None,
+		"favorite": True,
+	},
+	{
+		"item_code": "AS-Tata Salt 1kg",
+		"item_name": "Tata Salt 1kg",
+		"stock_uom": "Bag",
+		"uoms": {},
+		"prices": {"Bag": 974.6},
+		"image": "tata_salt_1kg.webp",
+		"favorite": True,
+	},
+	{
+		"item_code": "AS-Udda White Loose",
+		"item_name": "Udda White",
+		"stock_uom": "Kg",
+		"sales_uom": "Bag",
+		"uoms": {"Bag": 30},
+		"prices": {"Bag": 3902.17, "Kg": 130.07},
+		"image": None,
+	},
+]
 
 
 def setup_demo():
@@ -154,18 +373,21 @@ def add_item_images():
 		pluck="name",
 	)
 	for item_code in items_without_image:
-		file_name = f"{frappe.scrub(item_code)}.webp"
-		with open(frappe.get_app_path("commera_pos", "demo_images", file_name), "rb") as image_file:
-			content = image_file.read()
-		file = frappe.new_doc("File")
-		file.file_name = file_name
-		file.content = content
-		file.is_private = 0
-		file.attached_to_doctype = "Item"
-		file.attached_to_name = item_code
-		file.attached_to_field = "image"
-		file.insert()
-		frappe.db.set_value("Item", item_code, "image", file.file_url)
+		attach_item_image(item_code, f"{frappe.scrub(item_code)}.webp")
+
+
+def attach_item_image(item_code: str, file_name: str, folder: str = ""):
+	with open(frappe.get_app_path("commera_pos", "demo_images", folder, file_name), "rb") as image_file:
+		content = image_file.read()
+	file = frappe.new_doc("File")
+	file.file_name = file_name
+	file.content = content
+	file.is_private = 0
+	file.attached_to_doctype = "Item"
+	file.attached_to_name = item_code
+	file.attached_to_field = "image"
+	file.insert()
+	frappe.db.set_value("Item", item_code, "image", file.file_url)
 
 
 def add_upi_mode_of_payment():
@@ -270,21 +492,32 @@ def add_opening_stock(price_list: str):
 
 
 def restock_demo():
+	receive_stock(get_restock_quantities(targets=get_kirana_stock_targets()), get_selling_price_list())
+	frappe.db.commit()
+
+
+def get_kirana_stock_targets() -> dict:
+	return {
+		row["item_code"]: OPENING_QTY * row["uoms"][row["sales_uom"]]
+		for row in KIRANA_ITEMS
+		if row.get("sales_uom")
+	}
+
+
+def get_restock_quantities(item_codes: list[str] | None = None, targets: dict | None = None) -> dict:
+	targets = targets or {}
 	stock_levels = {
 		stock_bin.item_code: flt(stock_bin.actual_qty)
 		for stock_bin in frappe.get_all(
 			"Bin", filters={"warehouse": WAREHOUSE}, fields=["item_code", "actual_qty"]
 		)
 	}
-	receive_stock(
-		{
-			item.name: OPENING_QTY - stock_levels.get(item.name, 0)
-			for item in get_stock_items()
-			if stock_levels.get(item.name, 0) < OPENING_QTY
-		},
-		get_selling_price_list(),
-	)
-	frappe.db.commit()
+	return {
+		item.name: targets.get(item.name, OPENING_QTY) - stock_levels.get(item.name, 0)
+		for item in get_stock_items()
+		if stock_levels.get(item.name, 0) < targets.get(item.name, OPENING_QTY)
+		and (item_codes is None or item.name in item_codes)
+	}
 
 
 def get_stock_items() -> list:
@@ -326,3 +559,185 @@ def receive_stock(quantities: dict, price_list: str):
 		)
 	stock_entry.insert()
 	stock_entry.submit()
+
+
+def setup_kirana_demo():
+	price_list = get_selling_price_list()
+	add_kirana_uoms()
+	add_kirana_item_groups()
+	add_kirana_items()
+	save_kirana_prices(price_list)
+	add_kirana_images()
+	retire_old_demo_items()
+	discard_retired_bills()
+	frappe.db.set_single_value("Commera POS Settings", "favorites_item_group", KIRANA_FAVORITES_GROUP)
+	kirana_codes = [row["item_code"] for row in KIRANA_ITEMS]
+	receive_stock(get_restock_quantities(kirana_codes, get_kirana_stock_targets()), price_list)
+	frappe.db.commit()
+
+
+def add_kirana_uoms():
+	existing_uoms = set(frappe.get_all("UOM", filters={"name": ["in", KIRANA_UOMS]}, pluck="name"))
+	for uom_name in KIRANA_UOMS:
+		if uom_name in existing_uoms:
+			continue
+		uom = frappe.new_doc("UOM")
+		uom.uom_name = uom_name
+		uom.must_be_whole_number = 1
+		uom.insert()
+	frappe.db.set_value("UOM", "Kg", "must_be_whole_number", 0)
+
+
+def add_kirana_item_groups():
+	existing_groups = set(
+		frappe.get_all(
+			"Item Group", filters={"name": ["in", [KIRANA_GROUP, KIRANA_FAVORITES_GROUP]]}, pluck="name"
+		)
+	)
+	for group_name in (KIRANA_GROUP, KIRANA_FAVORITES_GROUP):
+		if group_name in existing_groups:
+			continue
+		item_group = frappe.new_doc("Item Group")
+		item_group.item_group_name = group_name
+		item_group.parent_item_group = "All Item Groups"
+		item_group.insert()
+
+
+def get_kirana_item_group(row: dict) -> str:
+	return KIRANA_FAVORITES_GROUP if row.get("favorite") else KIRANA_GROUP
+
+
+def add_kirana_items():
+	kirana_codes = [row["item_code"] for row in KIRANA_ITEMS]
+	existing_items = {
+		item.name: item
+		for item in frappe.get_all(
+			"Item",
+			filters={"name": ["in", kirana_codes]},
+			fields=["name", "item_name", "item_group", "stock_uom", "disabled"],
+		)
+	}
+	existing_units = {
+		(unit.parent, unit.uom): flt(unit.conversion_factor)
+		for unit in frappe.get_all(
+			"UOM Conversion Detail",
+			filters={"parenttype": "Item", "parent": ["in", kirana_codes]},
+			fields=["parent", "uom", "conversion_factor"],
+		)
+	}
+	drifted_items = []
+	for row in KIRANA_ITEMS:
+		item = existing_items.get(row["item_code"])
+		if not item:
+			insert_kirana_item(row)
+			continue
+		if item.stock_uom != row["stock_uom"]:
+			frappe.throw(f"{row['item_code']} already exists with stock unit {item.stock_uom}")
+		item_values = {"item_name": row["item_name"], "item_group": get_kirana_item_group(row), "disabled": 0}
+		if any(item.get(fieldname) != value for fieldname, value in item_values.items()):
+			frappe.db.set_value("Item", item.name, item_values)
+		if any(existing_units.get((item.name, uom)) != flt(factor) for uom, factor in row["uoms"].items()):
+			drifted_items.append(row)
+
+	for row in drifted_items:
+		item = frappe.get_doc("Item", row["item_code"])
+		for uom, factor in row["uoms"].items():
+			unit = next((unit for unit in item.uoms if unit.uom == uom), None) or item.append(
+				"uoms", {"uom": uom}
+			)
+			unit.conversion_factor = factor
+		item.save()
+
+
+def insert_kirana_item(row: dict):
+	item = frappe.new_doc("Item")
+	item.item_code = row["item_code"]
+	item.item_name = row["item_name"]
+	item.item_group = get_kirana_item_group(row)
+	item.stock_uom = row["stock_uom"]
+	item.sales_uom = row.get("sales_uom")
+	item.is_stock_item = 1
+	item.valuation_rate = flt(row["prices"][row["stock_uom"]]) * 0.7
+	for uom, factor in row["uoms"].items():
+		item.append("uoms", {"uom": uom, "conversion_factor": factor})
+	item.insert()
+
+
+def save_kirana_prices(price_list: str):
+	existing_prices = {
+		(price.item_code, price.uom): price
+		for price in frappe.get_all(
+			"Item Price",
+			filters={
+				"price_list": price_list,
+				"item_code": ["in", [row["item_code"] for row in KIRANA_ITEMS]],
+				"customer": ["is", "not set"],
+			},
+			fields=["name", "item_code", "uom", "price_list_rate"],
+		)
+	}
+	for row in KIRANA_ITEMS:
+		for uom, rate in row["prices"].items():
+			price = existing_prices.get((row["item_code"], uom))
+			if price and flt(price.price_list_rate) != flt(rate):
+				frappe.db.set_value("Item Price", price.name, "price_list_rate", rate)
+			if price:
+				continue
+			item_price = frappe.new_doc("Item Price")
+			item_price.price_list = price_list
+			item_price.item_code = row["item_code"]
+			item_price.uom = uom
+			item_price.price_list_rate = rate
+			item_price.insert()
+
+
+def add_kirana_images():
+	items_without_image = set(
+		frappe.get_all(
+			"Item",
+			filters={
+				"name": ["in", [row["item_code"] for row in KIRANA_ITEMS if row["image"]]],
+				"image": ["is", "not set"],
+			},
+			pluck="name",
+		)
+	)
+	for row in KIRANA_ITEMS:
+		if row["item_code"] in items_without_image:
+			attach_item_image(row["item_code"], row["image"], KIRANA_IMAGE_FOLDER)
+
+
+def get_retired_item_codes() -> list[str]:
+	return frappe.get_all(
+		"Item",
+		or_filters={
+			"name": ["in", [row["item_code"] for row in GROCERY_ITEMS] + list(RETIRED_KIRANA_CODES)],
+			"item_group": COMMERA_DEMO_GROUP,
+		},
+		pluck="name",
+	)
+
+
+def retire_old_demo_items():
+	enabled_items = frappe.get_all(
+		"Item", filters={"name": ["in", get_retired_item_codes()], "disabled": 0}, pluck="name"
+	)
+	for item_code in enabled_items:
+		frappe.db.set_value("Item", item_code, "disabled", 1)
+
+
+def discard_retired_bills():
+	draft_bills = frappe.get_all("Quotation", filters={"order_type": "POS", "docstatus": 0}, pluck="name")
+	retired_bills = set(
+		frappe.get_all(
+			"Quotation Item",
+			filters={
+				"parenttype": "Quotation",
+				"parent": ["in", draft_bills],
+				"item_code": ["in", get_retired_item_codes()],
+			},
+			pluck="parent",
+		)
+	)
+	for bill_name in retired_bills:
+		frappe.delete_doc("Quotation", bill_name, ignore_permissions=True)
