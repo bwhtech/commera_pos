@@ -5,6 +5,7 @@ import { __ } from '@commera/admin'
 import { formatQty } from '../shared/format'
 import { PAY, TAP_HEIGHT, TAP_MIN_HEIGHT, TAP_SQUARE } from '../shared/sizes'
 import CartLine from './CartLine.vue'
+import DetailRow from './DetailRow.vue'
 
 const props = defineProps({
 	bill: { type: Object, required: true },
@@ -17,6 +18,7 @@ const props = defineProps({
 	holding: { type: Boolean, default: false },
 	embedded: { type: Boolean, default: false },
 	removedName: { type: String, default: null },
+	allowRateChange: { type: Boolean, default: true },
 })
 const emit = defineEmits([
 	'open-line',
@@ -32,6 +34,7 @@ const emit = defineEmits([
 	'held-bills',
 	'pay',
 	'retry-save',
+	'reload',
 ])
 
 const menuLine = ref(null)
@@ -41,19 +44,23 @@ const menuOptions = computed(() => {
 	return [
 		{ label: __('Change quantity'), icon: 'lucide-hash', onClick: () => emit('open-line', line) },
 		{ label: __('Change unit'), icon: 'lucide-ruler', onClick: () => emit('change-unit', line) },
-		{ label: __('Change price'), icon: 'lucide-tag', onClick: () => emit('change-price', line) },
+		...(props.allowRateChange
+			? [{ label: __('Change price'), icon: 'lucide-tag', onClick: () => emit('change-price', line) }]
+			: []),
 		{ label: __('Remove'), icon: 'lucide-trash-2', theme: 'red', onClick: () => emit('remove-line', line) },
 	]
 })
 
 const totalQty = computed(() => props.bill.lines.reduce((sum, line) => sum + line.qty, 0))
 const hasLines = computed(() => props.bill.lines.length > 0)
+const saveFailed = computed(() => ['error', 'conflict'].includes(props.saveState))
 const saveLabel = computed(
 	() =>
 		({
 			pending: __('Unsaved changes'),
 			saving: __('Saving…'),
 			error: __('Not saved'),
+			conflict: __('Changed on another screen'),
 		})[props.saveState] ?? (props.bill.name ? __('Saved') : '')
 )
 </script>
@@ -129,31 +136,23 @@ const saveLabel = computed(
 			:class="embedded ? 'pb-[max(0.75rem,env(safe-area-inset-bottom))]' : ''"
 		>
 			<dl class="flex flex-col gap-1 text-base">
-				<div class="flex justify-between text-ink-gray-6">
-					<dt>{{ __('Items') }}</dt>
-					<dd class="tabular-nums">{{ bill.lines.length }} · {{ formatQty(totalQty) }} {{ __('qty') }}</dd>
-				</div>
-				<div class="flex justify-between text-ink-gray-6">
-					<dt>{{ __('Subtotal') }}</dt>
-					<dd class="tabular-nums">{{ formatMoney(localSubtotal) }}</dd>
-				</div>
-				<div v-if="bill.discount_amount" class="flex justify-between text-ink-green-3">
-					<dt>{{ __('Discount') }}</dt>
-					<dd class="tabular-nums">−{{ formatMoney(bill.discount_amount) }}</dd>
-				</div>
-				<div v-if="bill.tax_total" class="flex justify-between text-ink-gray-6">
-					<dt>{{ __('Tax') }}</dt>
-					<dd class="tabular-nums">{{ formatMoney(bill.tax_total) }}</dd>
-				</div>
+				<DetailRow :label="__('Items')" tone="muted">
+					{{ bill.lines.length }} · {{ formatQty(totalQty) }} {{ __('qty') }}
+				</DetailRow>
+				<DetailRow :label="__('Subtotal')" tone="muted">{{ formatMoney(localSubtotal) }}</DetailRow>
+				<DetailRow v-if="bill.discount_amount" :label="__('Discount')" tone="green">
+					−{{ formatMoney(bill.discount_amount) }}
+				</DetailRow>
+				<DetailRow v-if="bill.tax_total" :label="__('Tax')" tone="muted">{{ formatMoney(bill.tax_total) }}</DetailRow>
 			</dl>
 
 			<div class="flex items-center justify-between gap-2">
 				<span
 					class="flex items-center gap-1 text-sm"
-					:class="saveState === 'error' ? 'text-ink-red-4' : 'text-ink-gray-5'"
+					:class="saveFailed ? 'text-ink-red-4' : 'text-ink-gray-5'"
 					aria-live="polite"
 				>
-					<span v-if="saveState === 'error'" class="lucide-cloud-off size-3.5" aria-hidden="true" />
+					<span v-if="saveFailed" class="lucide-cloud-off size-3.5" aria-hidden="true" />
 					{{ saveLabel }}
 					<Button
 						v-if="saveState === 'error'"
@@ -161,6 +160,13 @@ const saveLabel = computed(
 						variant="ghost"
 						:label="__('Retry')"
 						@click="emit('retry-save')"
+					/>
+					<Button
+						v-if="saveState === 'conflict'"
+						size="sm"
+						variant="ghost"
+						:label="__('Reload')"
+						@click="emit('reload')"
 					/>
 				</span>
 				<span class="flex items-center gap-1.5">

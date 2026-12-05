@@ -2,11 +2,12 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { BottomSheet, Button, toast as notify } from 'frappe-ui'
 import { EmptyState, __, useMethodAction, useMethodRead, usePage, usePlugin } from '@commera/admin'
+import { CATALOG_API, BILL_API, SHIFT_API } from '../shared/api'
 import { lineKey, useBill } from '../shared/bill'
 import { beep, getRememberedUnit, rememberUnit, useFlash } from '../shared/feedback'
-import { createMoneyFormatter, errorText } from '../shared/format'
+import { createMoneyFormatter, errorText, itemCount } from '../shared/format'
+import { useKeyReader } from '../shared/keys'
 import { bump, useMediaQuery } from '../shared/motion'
-import { useHardwareScanner } from '../shared/scanner'
 import { PAY, TAP_HEIGHT } from '../shared/sizes'
 import CartPanel from './CartPanel.vue'
 import CategoryTabs from './CategoryTabs.vue'
@@ -25,18 +26,18 @@ const BarcodeScanner = defineAsyncComponent(() => import('./BarcodeScanner.vue')
 
 const props = defineProps({ billName: { type: String, default: null } })
 
-const CATALOG_API = 'commera_pos.api.catalog.'
 const PAGE_LENGTH = 40
 const { navigate, toast } = usePlugin()
 
 const contextRequest = useMethodRead(`${CATALOG_API}get_pos_context`, { quiet: true })
-const shiftRequest = useMethodRead('commera_pos.api.shift.get_shift', { quiet: true })
-const heldRequest = useMethodRead('commera_pos.api.bill.get_held_bills', { quiet: true })
-const discardRequest = useMethodAction('commera_pos.api.bill.discard_bill')
+const shiftRequest = useMethodRead(`${SHIFT_API}get_shift`, { quiet: true })
+const heldRequest = useMethodRead(`${BILL_API}get_held_bills`, { quiet: true })
+const discardRequest = useMethodAction(`${BILL_API}discard_bill`)
 const barcodeRequest = useMethodRead(`${CATALOG_API}get_product_by_barcode`, { immediate: false, quiet: true })
 const productLookup = useMethodRead(`${CATALOG_API}get_products`, { immediate: false })
 
 const search = ref('')
+const searchedText = ref(null)
 const category = ref('all')
 const pageLength = ref(PAGE_LENGTH)
 const productsRequest = useMethodRead(`${CATALOG_API}get_products`, {
@@ -49,12 +50,14 @@ const productsRequest = useMethodRead(`${CATALOG_API}get_products`, {
 	}),
 	refetch: true,
 	quiet: true,
+	onSuccess: () => (searchedText.value = search.value.trim()),
 })
 watch([search, category], () => (pageLength.value = PAGE_LENGTH))
 
 const {
 	bill,
 	saveState,
+	loading: billLoading,
 	localSubtotal,
 	payableTotal,
 	addProduct,
@@ -68,6 +71,7 @@ const {
 	findLine,
 	save,
 	load,
+	attachRoute,
 	reset,
 } = useBill()
 const { flashedKey: flashedLine, flash: flashLine } = useFlash()
@@ -80,6 +84,7 @@ const contextFailed = computed(() => Boolean(contextRequest.error) && !posContex
 const shiftMissing = computed(() => shiftRequest.data === null && !shiftRequest.loading && !shiftRequest.error)
 const shiftOutdated = computed(() => Boolean(shiftRequest.data?.is_outdated))
 const paymentModes = computed(() => posContext.value?.payment_modes ?? [])
+const allowRateChange = computed(() => Boolean(posContext.value?.allow_rate_change))
 const emptyProductsTitle = computed(() => {
 	if (search.value.trim()) return __('No products match “{0}”', [search.value.trim()])
 	if (category.value === 'favorites') return __('No favorites yet')
@@ -88,8 +93,10 @@ const emptyProductsTitle = computed(() => {
 })
 const heldBills = computed(() => (heldRequest.data ?? []).filter((heldBill) => heldBill.name !== bill.name))
 const billLoadFailed = ref(false)
+const saveFailed = computed(() => ['error', 'conflict'].includes(saveState.value))
 const holding = ref(false)
 const openingPayment = ref(false)
+const billBusy = computed(() => billLoading.value || holding.value)
 const keepsRoute = computed(() => holding.value || openingPayment.value || paymentOpen.value)
 const discardingName = ref(null)
 
@@ -145,6 +152,7 @@ const unitPickerSelected = computed(() =>
 )
 
 function addToBill(product, uom, qty = 1) {
+	if (billBusy.value) return
 	const key = addProduct(product, uom, qty)
 	flashLine(key)
 	flashItem(product.item_code)
@@ -199,9 +207,9 @@ async function scan(barcode, fallbackProduct = null) {
 
 async function submitSearch(text) {
 	if (!text) return
-	const onlyProduct = products.value.length === 1 ? products.value[0] : null
+	const onlyProduct = text === searchedText.value && products.value.length === 1 ? products.value[0] : null
+	searchBar.value?.clear()
 	await scan(text, onlyProduct)
-	search.value = ''
 }
 
 async function withUnits(key) {
@@ -291,8 +299,8 @@ async function hold() {
 	if (!saved) return
 	toast.success(__('Bill {0} held', [bill.name]))
 	heldRequest.reload()
-	if (props.billName) return navigate('pos')
 	reset()
+	if (props.billName) navigate('pos')
 }
 
 async function openHeldBills() {
@@ -320,7 +328,7 @@ async function discardBill(name) {
 }
 
 async function pay() {
-	if (!bill.lines.length || shiftOutdated.value) return
+	if (!bill.lines.length || shiftOutdated.value || billLoading.value) return
 	cartOpen.value = false
 	openingPayment.value = true
 	const saved = await save()
@@ -329,7 +337,12 @@ async function pay() {
 }
 
 async function saveForPayment() {
-	return (await save()) ? bill.name : null
+	return (await save()) ? { name: bill.name, modified: bill.modified } : null
+}
+
+async function reloadBill() {
+	if (!bill.name) return
+	billLoadFailed.value = !(await load(bill.name))
 }
 
 function retryContext() {
@@ -341,8 +354,8 @@ function retryContext() {
 
 function startNewSale() {
 	heldRequest.reload()
-	if (props.billName) return navigate('pos')
 	reset()
+	if (props.billName) navigate('pos')
 }
 
 async function shiftClosed() {
@@ -361,6 +374,7 @@ const cartProps = computed(() => ({
 	localSubtotal: localSubtotal.value,
 	saveState: saveState.value,
 	heldCount: heldBills.value.length,
+	allowRateChange: allowRateChange.value,
 	formatMoney: formatMoney.value,
 	flashedLine: flashedLine.value,
 	holding: holding.value,
@@ -380,13 +394,14 @@ const cartEvents = {
 	heldBills: openHeldBills,
 	pay,
 	retrySave: save,
+	reload: reloadBill,
 }
 
 watch(
 	() => bill.name,
-	async (name, previousName) => {
-		if (!name || previousName || props.billName || keepsRoute.value) return
-		if ((await save()) && !keepsRoute.value && bill.name === name) navigate(`pos/${name}`)
+	(name, previousName) => {
+		if (!name || previousName || name === props.billName || keepsRoute.value) return
+		navigate(`pos/${name}`)
 	}
 )
 
@@ -397,7 +412,7 @@ usePage().setActions(() =>
 )
 
 function readShortcut(event) {
-	if (event.key === 'F4') {
+	if (event.key === 'F4' && !anyDialogOpen.value) {
 		event.preventDefault()
 		searchBar.value?.focus()
 	} else if (event.key === 'F9' && !anyDialogOpen.value && !shiftMissing.value) {
@@ -406,12 +421,20 @@ function readShortcut(event) {
 	}
 }
 
-useHardwareScanner(scan, () => !anyDialogOpen.value && !shiftMissing.value)
+useKeyReader({
+	isActive: () => !anyDialogOpen.value && !shiftMissing.value && !billBusy.value,
+	onScan: scan,
+})
 onMounted(async () => {
 	window.addEventListener('keydown', readShortcut)
-	if (props.billName) billLoadFailed.value = !(await load(props.billName).catch(() => false))
+	const opened = await attachRoute(props.billName)
+	if (!props.billName && bill.name) return navigate(`pos/${bill.name}`)
+	billLoadFailed.value = !opened
 })
-onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
+onBeforeUnmount(() => {
+	window.removeEventListener('keydown', readShortcut)
+	clearTimeout(removedTimer)
+})
 </script>
 
 <template>
@@ -452,7 +475,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 		</EmptyState>
 
 		<template v-else>
-			<div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+			<div
+				class="flex min-h-0 min-w-0 flex-1 flex-col gap-3 transition-opacity"
+				:class="billLoading ? 'opacity-60' : ''"
+				:inert="billBusy"
+				:aria-busy="billBusy"
+			>
 				<div
 					v-if="shiftOutdated"
 					class="flex items-center gap-3 rounded-6 bg-surface-amber-2 px-4 py-2"
@@ -486,7 +514,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 				/>
 			</div>
 
-			<CartPanel v-if="!compact" class="w-[24rem] shrink-0 xl:w-[26rem]" v-bind="cartProps" v-on="cartEvents" />
+			<CartPanel
+				v-if="!compact"
+				class="w-[24rem] shrink-0 xl:w-[26rem]"
+				:inert="billLoading"
+				v-bind="cartProps"
+				v-on="cartEvents"
+			/>
 			<div
 				v-else
 				class="flex shrink-0 touch-none items-center gap-2 rounded-6 border border-outline-gray-2 bg-surface-base p-2"
@@ -508,15 +542,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 					<span class="flex min-w-0 flex-col">
 						<span
 							class="truncate text-sm"
-							:class="saveState === 'error' ? 'text-ink-red-4' : 'text-ink-gray-5'"
+							:class="saveFailed ? 'text-ink-red-4' : 'text-ink-gray-5'"
 						>
-							{{
-								saveState === 'error'
-									? __('Not saved')
-									: bill.lines.length === 1
-										? __('1 item')
-										: __('{0} items', [bill.lines.length])
-							}}
+							{{ saveFailed ? __('Not saved') : itemCount(bill.lines.length) }}
 						</span>
 						<span class="whitespace-nowrap text-lg font-semibold tabular-nums text-ink-gray-9">
 							{{ formatMoney(payableTotal) }}
@@ -530,14 +558,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 					class="px-6 text-lg"
 					:class="PAY"
 					:label="__('Pay')"
-					:disabled="!bill.lines.length"
+					:disabled="!bill.lines.length || billLoading"
 					@click="pay"
 				/>
 			</div>
 		</template>
 
 		<BottomSheet v-if="compact" v-model:open="cartOpen">
-			<CartPanel embedded class="h-[78dvh]" v-bind="cartProps" v-on="cartEvents" />
+			<CartPanel embedded class="h-[78dvh]" :inert="billLoading" v-bind="cartProps" v-on="cartEvents" />
 		</BottomSheet>
 		<UnitPicker
 			v-model:open="unitPicker.open"
@@ -551,6 +579,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 			v-model:open="quantityPad.open"
 			:line="quantityLine"
 			:adding="Boolean(quantityPad.product)"
+			:allow-rate-change="allowRateChange"
 			:format-money="formatMoney"
 			@apply="applyQuantity"
 			@remove="removeFromPad"
@@ -587,6 +616,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 			:save="saveForPayment"
 			@new-sale="startNewSale"
 			@outdated-shift="shiftRequest.reload()"
+			@reload="reloadBill"
 		/>
 		<OpenShiftDialog
 			v-model:open="openShiftOpen"

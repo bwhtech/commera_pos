@@ -3,10 +3,12 @@ import { computed, ref, watch } from 'vue'
 import { Button, Dialog } from 'frappe-ui'
 import { __, useMethodAction } from '@commera/admin'
 import { errorText } from '../shared/format'
+import { isConflict } from '../shared/bill'
 import { roundMoney, useAmountEntry, useKeypadKeys } from '../shared/keypad'
 import AmountRow from './AmountRow.vue'
 import Keypad from './Keypad.vue'
 import ReceiptView from './ReceiptView.vue'
+import SummaryBox from './SummaryBox.vue'
 import { PAY, TAP_HEIGHT } from '../shared/sizes'
 
 const props = defineProps({
@@ -16,7 +18,7 @@ const props = defineProps({
 	save: { type: Function, required: true },
 })
 const open = defineModel('open', { type: Boolean, default: false })
-const emit = defineEmits(['paid', 'new-sale', 'outdated-shift'])
+const emit = defineEmits(['paid', 'new-sale', 'outdated-shift', 'reload'])
 
 const QUICK_CASH_STEPS = [50, 100, 500]
 const payRequest = useMethodAction('commera_pos.api.bill.pay_bill', { quiet: true })
@@ -24,6 +26,7 @@ const entry = useAmountEntry()
 const result = ref(null)
 const paying = ref(false)
 const payError = ref('')
+const payConflict = computed(() => isConflict(payError.value))
 
 const modes = computed(() =>
 	[...props.paymentModes].sort((first, second) => second.is_default - first.is_default)
@@ -81,13 +84,14 @@ async function pay() {
 	paying.value = true
 	payError.value = ''
 	try {
-		const billName = await props.save()
-		if (!billName) {
+		const saved = await props.save()
+		if (!saved) {
 			payError.value = __('The bill could not be saved. Check the connection and try again.')
 			return
 		}
 		result.value = await payRequest.submit({
-			name: billName,
+			name: saved.name,
+			modified: saved.modified,
 			payments: modes.value
 				.filter((mode) => entry.amountOf(mode.mode_of_payment) > 0)
 				.map((mode) => ({
@@ -106,6 +110,11 @@ async function pay() {
 
 function startNewSale() {
 	open.value = false
+}
+
+function reload() {
+	open.value = false
+	emit('reload')
 }
 
 function sumOf(modeList) {
@@ -138,10 +147,9 @@ useKeypadKeys(() => open.value && !paying.value, {
 		<div v-else class="grid gap-6 max-md:flex max-md:h-[calc(100dvh-11rem)] max-md:flex-col max-md:gap-3 md:grid-cols-[1fr_18rem]">
 			<div class="flex min-w-0 flex-col gap-4 max-md:min-h-0 max-md:flex-1 max-md:gap-3">
 				<div class="flex flex-col gap-4 max-md:-mx-1 max-md:min-h-0 max-md:flex-1 max-md:gap-3 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-1">
-					<div class="flex items-baseline justify-between gap-3 rounded-6 bg-surface-gray-2 px-5 py-4 max-md:py-3">
-						<span class="text-base text-ink-gray-6">{{ __('Total') }}</span>
+					<SummaryBox :label="__('Total')">
 						<span class="text-4xl font-semibold tabular-nums text-ink-gray-9 max-md:text-3xl">{{ formatMoney(required) }}</span>
-					</div>
+					</SummaryBox>
 
 					<div class="flex flex-col gap-2" role="group" :aria-label="__('Payment modes')">
 						<AmountRow
@@ -197,6 +205,7 @@ useKeypadKeys(() => open.value && !paying.value, {
 				>
 					{{ payError || blockReason }}
 				</p>
+				<Button v-if="payConflict" class="w-full" :class="TAP_HEIGHT" icon-left="lucide-refresh-cw" :label="__('Reload')" @click="reload" />
 				<Button
 					size="lg"
 					variant="solid"

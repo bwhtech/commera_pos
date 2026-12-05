@@ -3,23 +3,28 @@ import { computed, ref, watch } from 'vue'
 import { Button, Dialog, TabButtons } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { formatQty, roundQty } from '../shared/format'
-import { pressKey, useKeypadKeys } from '../shared/keypad'
-import Keypad from './Keypad.vue'
+import { useKeypadKeys, useNumberEntry } from '../shared/keypad'
 import { TAP_HEIGHT } from '../shared/sizes'
+import Keypad from './Keypad.vue'
+import SummaryBox from './SummaryBox.vue'
 
 const props = defineProps({
 	line: { type: Object, default: null },
 	formatMoney: { type: Function, required: true },
 	adding: { type: Boolean, default: false },
+	allowRateChange: { type: Boolean, default: true },
 })
 const open = defineModel('open', { type: Boolean, default: false })
 const emit = defineEmits(['apply', 'remove', 'change-unit', 'change-price'])
 
 const mode = ref('qty')
-const entry = ref('')
-const fresh = ref(true)
-
 const allowsDecimals = computed(() => !props.line?.must_be_whole_number)
+const { value: entry, set: setEntry, press } = useNumberEntry(() => ({
+	allowDecimals: allowsDecimals.value,
+	maxDecimals: mode.value === 'amount' ? 2 : 3,
+	maxIntegerDigits: mode.value === 'amount' ? 7 : 5,
+}))
+
 const modes = computed(() => [
 	{ label: __('Quantity'), value: 'qty' },
 	{ label: __('Amount'), value: 'amount', disabled: !allowsDecimals.value },
@@ -39,22 +44,9 @@ const preview = computed(() =>
 watch(open, (isOpen) => {
 	if (!isOpen || !props.line) return
 	mode.value = 'qty'
-	entry.value = String(props.line.qty)
-	fresh.value = true
+	setEntry(String(props.line.qty))
 })
-watch(mode, () => {
-	entry.value = ''
-	fresh.value = false
-})
-
-function press(key) {
-	const current = fresh.value ? '' : entry.value
-	fresh.value = false
-	entry.value = pressKey(current, key, {
-		allowDecimals: allowsDecimals.value,
-		maxDecimals: mode.value === 'amount' ? 2 : 3,
-	})
-}
+watch(mode, () => setEntry(''))
 
 function apply() {
 	if (resultQty.value <= 0) return emit('remove', props.line)
@@ -69,13 +61,15 @@ useKeypadKeys(() => open.value, { press, enter: apply })
 	<Dialog v-model:open="open" :title="line?.item_name" size="sm">
 		<div v-if="line" class="flex flex-col gap-3">
 			<TabButtons v-model="mode" :options="modes" />
-			<div class="flex items-baseline justify-between gap-3 rounded-6 bg-surface-gray-2 px-4 py-3">
-				<span class="text-3xl font-semibold tabular-nums text-ink-gray-9">
-					{{ entry || '0' }}
-					<span v-if="mode === 'qty'" class="text-lg font-normal text-ink-gray-5">{{ line.uom }}</span>
-				</span>
+			<SummaryBox>
+				<template #label>
+					<span class="text-3xl font-semibold tabular-nums text-ink-gray-9">
+						{{ entry || '0' }}
+						<span v-if="mode === 'qty'" class="text-lg font-normal text-ink-gray-5">{{ line.uom }}</span>
+					</span>
+				</template>
 				<span class="text-base tabular-nums text-ink-gray-6">= {{ preview }}</span>
-			</div>
+			</SummaryBox>
 			<p class="text-sm text-ink-gray-5">
 				{{ formatMoney(line.rate) }} / {{ line.uom }}
 				<template v-if="!allowsDecimals"> · {{ __('Whole numbers only') }}</template>
@@ -90,6 +84,7 @@ useKeypadKeys(() => open.value, { press, enter: apply })
 					@click="emit('change-unit', line)"
 				/>
 				<Button
+					v-if="allowRateChange"
 					class="flex-1"
 					:class="TAP_HEIGHT"
 					icon-left="lucide-tag"

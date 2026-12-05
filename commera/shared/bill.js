@@ -1,9 +1,15 @@
-import { computed, onBeforeUnmount, reactive, ref } from 'vue'
+import { computed, effectScope, reactive, ref } from 'vue'
 import { useMethodAction, useMethodRead } from '@commera/admin'
-import { roundQty } from './format'
+import { BILL_API } from './api'
+import { errorText, roundQty } from './format'
 
 const SAVE_DELAY = 400
-const BILL_API = 'commera_pos.api.bill.'
+const CONFLICT_PATTERN = /changed on another screen/i
+let store = null
+
+export function isConflict(message) {
+	return CONFLICT_PATTERN.test(message || '')
+}
 
 export function lineKey(itemCode, uom) {
 	return `${itemCode}::${uom}`
@@ -16,6 +22,7 @@ function emptyBill() {
 		customer_name: '',
 		is_walk_in: true,
 		coupon_code: null,
+		modified: null,
 		lines: [],
 		total_qty: 0,
 		net_total: 0,
@@ -30,16 +37,23 @@ function unitOf(product, uom) {
 	return product.uoms.find((unit) => unit.uom === uom) ?? product.uoms[0]
 }
 
-// The server is the truth for rates and totals; the client keeps only what the server does not return.
 export function useBill() {
+	store ??= effectScope(true).run(createBillStore)
+	return store
+}
+
+function createBillStore() {
 	const bill = reactive(emptyBill())
 	const saveState = ref('saved')
+	const loading = ref(false)
 	const saveRequest = useMethodAction(`${BILL_API}save_bill`, { quiet: true })
 	const getRequest = useMethodRead(`${BILL_API}get_bill`, { immediate: false })
 	let revision = 0
 	let savedRevision = 0
+	let generation = 0
 	let saveTimer = null
 	let savingPromise = null
+	let routed = false
 
 	const lineCount = computed(() => bill.lines.length)
 	const localSubtotal = computed(() => bill.lines.reduce((sum, line) => sum + line.qty * line.rate, 0))
@@ -166,12 +180,14 @@ export function useBill() {
 
 	async function sendSave() {
 		const sentRevision = revision
+		const sentGeneration = generation
 		saveState.value = 'saving'
 		try {
 			const response = await saveRequest.submit({
 				name: bill.name,
 				customer: bill.customer,
 				coupon_code: bill.coupon_code,
+				modified: bill.modified,
 				lines: bill.lines.map((line) => ({
 					item_code: line.item_code,
 					uom: line.uom,
@@ -179,20 +195,26 @@ export function useBill() {
 					rate: line.override_rate,
 				})),
 			})
+			if (sentGeneration !== generation) return true
+			const isCurrent = sentRevision === revision
 			savedRevision = sentRevision
-			adopt(response, sentRevision === revision)
-			saveState.value = sentRevision === revision ? 'saved' : 'pending'
+			adopt(response, isCurrent)
+			saveState.value = isCurrent ? 'saved' : 'pending'
 			return true
-		} catch {
-			saveState.value = 'error'
+		} catch (error) {
+			if (sentGeneration === generation) saveState.value = isConflict(errorText(error)) ? 'conflict' : 'error'
 			return false
 		}
 	}
 
-	function adopt(response, withLines) {
+	function adopt(response, isCurrent) {
+		if (!isCurrent) {
+			bill.name = response.name
+			bill.modified = response.modified
+			return
+		}
 		const { lines, ...fields } = response
 		Object.assign(bill, fields)
-		if (!withLines) return
 		bill.lines = lines.map((serverLine) => {
 			const key = lineKey(serverLine.item_code, serverLine.uom)
 			const local = findLine(key)
@@ -208,24 +230,53 @@ export function useBill() {
 	}
 
 	async function load(name) {
-		const response = await getRequest.submit({ name })
-		if (!response) return false
+		loading.value = true
+		clearTimeout(saveTimer)
+		if (saveState.value === 'conflict') while (savingPromise) await savingPromise
+		else await save()
+		generation += 1
+		const loadGeneration = generation
+		let response = null
+		try {
+			response = await getRequest.submit({ name })
+		} catch {
+			response = null
+		}
+		if (loadGeneration !== generation) return false
+		loading.value = false
+		if (!response) {
+			reset()
+			return false
+		}
+		Object.assign(bill, emptyBill())
 		adopt(response, true)
 		revision = savedRevision = 0
 		saveState.value = 'saved'
+		routed = true
 		return true
+	}
+
+	async function attachRoute(name) {
+		if (!name) {
+			if (routed) reset()
+			return true
+		}
+		if (bill.name === name && !routed) {
+			routed = true
+			return true
+		}
+		return load(name)
 	}
 
 	function reset() {
 		clearTimeout(saveTimer)
+		generation += 1
 		Object.assign(bill, emptyBill())
 		revision = savedRevision = 0
 		saveState.value = 'saved'
+		loading.value = false
+		routed = false
 	}
-
-	onBeforeUnmount(() => {
-		if (revision !== savedRevision) save()
-	})
 
 	function attachUnits(itemCode, product) {
 		for (const line of bill.lines.filter((candidate) => candidate.item_code === itemCode)) {
@@ -237,8 +288,7 @@ export function useBill() {
 	return {
 		bill,
 		saveState,
-		loading: computed(() => getRequest.loading),
-		loadError: computed(() => getRequest.error),
+		loading,
 		lineCount,
 		localSubtotal,
 		payableTotal,
@@ -254,6 +304,7 @@ export function useBill() {
 		findLine,
 		save,
 		load,
+		attachRoute,
 		reset,
 	}
 }
