@@ -7,7 +7,10 @@
  "field_order": [
   "pos_profile",
   "walk_in_customer",
-  "favorites_item_group"
+  "favorites_item_group",
+  "voice_billing_section",
+  "enable_voice_billing",
+  "sarvam_api_key"
  ],
  "fields": [
   {
@@ -30,12 +33,32 @@
    "fieldtype": "Link",
    "label": "Favorites Item Group",
    "options": "Item Group"
+  },
+  {
+   "fieldname": "voice_billing_section",
+   "fieldtype": "Section Break",
+   "label": "Voice Billing"
+  },
+  {
+   "default": "0",
+   "description": "Cashiers can speak or type an order and get bill lines back",
+   "fieldname": "enable_voice_billing",
+   "fieldtype": "Check",
+   "label": "Enable Voice Billing"
+  },
+  {
+   "depends_on": "enable_voice_billing",
+   "description": "Sarvam speech-to-text key, from dashboard.sarvam.ai. Billed per second of audio.",
+   "fieldname": "sarvam_api_key",
+   "fieldtype": "Password",
+   "label": "Sarvam API Key",
+   "length": 255
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-05 10:00:00.000000",
+ "modified": "2026-12-05 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Commera POS",
  "name": "Commera POS Settings",
