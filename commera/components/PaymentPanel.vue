@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Button, ErrorMessage } from 'frappe-ui'
 import { __, useMethodAction } from '@commera/admin'
 import { errorText } from '../shared/format'
@@ -23,6 +23,7 @@ const result = defineModel('result', { type: Object, default: null })
 const emit = defineEmits(['new-sale', 'outdated-shift', 'reload', 'busy'])
 
 const QUICK_CASH_STEPS = [50, 100, 500]
+const TAP_GUARD_MS = 400
 const controlSize = useControlSize()
 const payRequest = useMethodAction('commera_pos.api.bill.pay_bill', { quiet: true })
 const entry = useAmountEntry()
@@ -59,6 +60,15 @@ const quickCash = computed(() => {
 		label: index === 0 ? __('Exact') : props.formatMoney(amount),
 	}))
 })
+
+let shownAt = 0
+watch(
+	() => props.active,
+	(active) => {
+		if (active) shownAt = performance.now()
+	},
+	{ immediate: true }
+)
 
 start()
 
@@ -102,8 +112,14 @@ function payQuickCash(amount) {
 	entry.select(cashMode.value.mode_of_payment, amount)
 }
 
+// The Pay button opens under the finger that tapped the cart's Pay, so the second tap of a double tap lands on it.
+function payFromTap() {
+	if (performance.now() - shownAt < TAP_GUARD_MS) return
+	pay()
+}
+
 async function pay() {
-	if (blockReason.value || paying.value) return
+	if (blockReason.value || paying.value || payRequest.loading) return
 	paying.value = true
 	emit('busy', true)
 	payError.value = ''
@@ -227,7 +243,7 @@ useKeypadKeys(() => props.active && !paying.value, {
 				:label="__('Pay {0}', [formatMoney(required)])"
 				:disabled="Boolean(blockReason)"
 				:loading="paying"
-				@click="pay"
+				@click="payFromTap"
 			/>
 		</div>
 	</div>
@@ -306,7 +322,7 @@ useKeypadKeys(() => props.active && !paying.value, {
 				:disabled="Boolean(blockReason)"
 				:loading="paying"
 				autofocus
-				@click="pay"
+				@click="payFromTap"
 			/>
 		</div>
 	</div>

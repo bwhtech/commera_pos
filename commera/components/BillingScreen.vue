@@ -453,7 +453,7 @@ async function discardBill(name) {
 }
 
 async function pay() {
-	if (!bill.lines.length || shiftOutdated.value || billLoading.value) return
+	if (!bill.lines.length || shiftOutdated.value || billLoading.value || view.value.name === 'payment') return
 	if (!compact.value) {
 		navigation.reset()
 		paymentOpen.value = true
