@@ -42,7 +42,6 @@ function timeOf(modified) {
 				v-else-if="!bills.length"
 				icon="lucide-layers"
 				:title="__('No held bills')"
-				:description="__('Bills you hold show here so you can finish them later.')"
 			/>
 			<ul v-else class="divide-y divide-outline-gray-1">
 				<li v-for="heldBill in bills" :key="heldBill.name" class="flex items-center gap-3 py-2">

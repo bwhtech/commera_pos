@@ -1,8 +1,10 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Button, Dialog, TabButtons } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { formatQty, roundQty } from '../shared/format'
+import { pressKey, useKeypadKeys } from '../shared/keypad'
+import Keypad from './Keypad.vue'
 
 const props = defineProps({
 	line: { type: Object, default: null },
@@ -11,7 +13,6 @@ const props = defineProps({
 const open = defineModel('open', { type: Boolean, default: false })
 const emit = defineEmits(['apply', 'remove', 'change-unit', 'change-price'])
 
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'backspace']
 const mode = ref('qty')
 const entry = ref('')
 const fresh = ref(true)
@@ -47,15 +48,10 @@ watch(mode, () => {
 function press(key) {
 	const current = fresh.value ? '' : entry.value
 	fresh.value = false
-	if (key === 'backspace') {
-		entry.value = current.slice(0, -1)
-		return
-	}
-	if (key === '.' && !allowsDecimals.value) return
-	if (key === '.' && current.includes('.')) return
-	const decimals = current.split('.')[1]
-	if (decimals && decimals.length >= (mode.value === 'amount' ? 2 : 3)) return
-	entry.value = current === '0' && key !== '.' ? key : current + key
+	entry.value = pressKey(current, key, {
+		allowDecimals: allowsDecimals.value,
+		maxDecimals: mode.value === 'amount' ? 2 : 3,
+	})
 }
 
 function apply() {
@@ -64,17 +60,7 @@ function apply() {
 	open.value = false
 }
 
-function readKey(event) {
-	if (!open.value) return
-	if (/^[0-9.]$/.test(event.key)) press(event.key)
-	else if (event.key === 'Backspace') press('backspace')
-	else if (event.key === 'Enter') apply()
-	else return
-	event.preventDefault()
-}
-
-onMounted(() => window.addEventListener('keydown', readKey))
-onBeforeUnmount(() => window.removeEventListener('keydown', readKey))
+useKeypadKeys(() => open.value, { press, enter: apply })
 </script>
 
 <template>
@@ -92,19 +78,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readKey))
 				{{ formatMoney(line.rate) }} / {{ line.uom }}
 				<template v-if="!allowsDecimals"> · {{ __('Whole numbers only') }}</template>
 			</p>
-			<div class="grid grid-cols-3 gap-2">
-				<Button
-					v-for="key in KEYS"
-					:key="key"
-					size="lg"
-					class="h-14 w-full text-xl"
-					:disabled="key === '.' && !allowsDecimals"
-					:icon="key === 'backspace' ? 'lucide-delete' : undefined"
-					:label="key === 'backspace' ? undefined : key"
-					:aria-label="key === 'backspace' ? __('Delete') : key"
-					@click="press(key)"
-				/>
-			</div>
+			<Keypad :allow-decimals="allowsDecimals" @press="press" />
 			<div class="flex gap-2">
 				<Button
 					size="lg"

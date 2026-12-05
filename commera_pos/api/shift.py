@@ -4,7 +4,7 @@ from erpnext.accounts.doctype.pos_closing_entry.pos_closing_entry import (
 	make_closing_entry_from_opening,
 )
 from frappe import _
-from frappe.utils import cstr, flt, now_datetime, nowdate
+from frappe.utils import cstr, flt, getdate, now_datetime, nowdate
 
 from commera_pos.context import get_pos_profile
 
@@ -138,6 +138,7 @@ def format_shift(shift) -> dict:
 	return {
 		"name": shift.name,
 		"period_start_date": shift.period_start_date,
+		"is_outdated": getdate(shift.period_start_date) != getdate(),
 		"opening_balances": [
 			{"mode_of_payment": row.mode_of_payment, "amount": flt(row.opening_amount)}
 			for row in shift.balance_details

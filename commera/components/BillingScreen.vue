@@ -1,15 +1,18 @@
 <script setup>
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Button } from 'frappe-ui'
-import { EmptyState, __, useMethodAction, useMethodRead, usePlugin } from '@commera/admin'
+import { EmptyState, __, useMethodAction, useMethodRead, usePage, usePlugin } from '@commera/admin'
 import { lineKey, useBill } from '../shared/bill'
 import { beep, getRememberedUnit, rememberUnit, useFlash } from '../shared/feedback'
 import { createMoneyFormatter, errorText } from '../shared/format'
 import { useHardwareScanner } from '../shared/scanner'
 import CartPanel from './CartPanel.vue'
 import CategoryTabs from './CategoryTabs.vue'
+import CloseShiftDialog from './CloseShiftDialog.vue'
 import CustomerPicker from './CustomerPicker.vue'
 import HeldBillsSheet from './HeldBillsSheet.vue'
+import OpenShiftDialog from './OpenShiftDialog.vue'
+import PaymentDialog from './PaymentDialog.vue'
 import PriceChangeDialog from './PriceChangeDialog.vue'
 import ProductGrid from './ProductGrid.vue'
 import QuantityPad from './QuantityPad.vue'
@@ -70,9 +73,13 @@ const posContext = computed(() => contextRequest.data)
 const formatMoney = computed(() => createMoneyFormatter(posContext.value?.currency))
 const products = computed(() => productsRequest.data?.products ?? [])
 const shiftMissing = computed(() => shiftRequest.data === null && !shiftRequest.loading && !shiftRequest.error)
+const shiftOutdated = computed(() => Boolean(shiftRequest.data?.is_outdated))
+const paymentModes = computed(() => posContext.value?.payment_modes ?? [])
 const heldBills = computed(() => (heldRequest.data ?? []).filter((heldBill) => heldBill.name !== bill.name))
 const billLoadFailed = ref(false)
 const holding = ref(false)
+const openingPayment = ref(false)
+const keepsRoute = computed(() => holding.value || openingPayment.value || paymentOpen.value)
 const discardingName = ref(null)
 
 const searchBar = ref(null)
@@ -82,8 +89,14 @@ const priceDialog = ref({ open: false, lineKey: null })
 const customerOpen = ref(false)
 const heldOpen = ref(false)
 const cameraOpen = ref(false)
+const paymentOpen = ref(false)
+const openShiftOpen = ref(false)
+const closeShiftOpen = ref(false)
 const anyDialogOpen = computed(
 	() =>
+		paymentOpen.value ||
+		openShiftOpen.value ||
+		closeShiftOpen.value ||
 		unitPicker.value.open ||
 		quantityPad.value.open ||
 		priceDialog.value.open ||
@@ -224,15 +237,52 @@ async function discardBill(name) {
 }
 
 async function pay() {
-	if (!bill.lines.length || !(await save())) return
-	toast.info(__('Payment opens here in the next update. Bill {0} is saved.', [bill.name]))
+	if (!bill.lines.length || shiftOutdated.value) return
+	openingPayment.value = true
+	const saved = await save()
+	openingPayment.value = false
+	if (saved) paymentOpen.value = true
 }
+
+async function saveForPayment() {
+	return (await save()) ? bill.name : null
+}
+
+function startNewSale() {
+	heldRequest.reload()
+	if (props.billName) return navigate('pos')
+	reset()
+}
+
+async function shiftClosed() {
+	toast.success(__('Shift closed'))
+	await shiftRequest.reload()
+}
+
+async function shiftOpened(shift) {
+	toast.success(__('Shift {0} opened', [shift.name]))
+	await shiftRequest.reload()
+}
+
+watch(
+	() => bill.name,
+	async (name, previousName) => {
+		if (!name || previousName || props.billName || keepsRoute.value) return
+		if ((await save()) && !keepsRoute.value && bill.name === name) navigate(`pos/${name}`)
+	}
+)
+
+usePage().setActions(() =>
+	shiftRequest.data
+		? [{ label: __('Close shift'), icon: 'clock', onClick: () => (closeShiftOpen.value = true) }]
+		: []
+)
 
 function readShortcut(event) {
 	if (event.key === 'F4') {
 		event.preventDefault()
 		searchBar.value?.focus()
-	} else if (event.key === 'F9' && !anyDialogOpen.value) {
+	} else if (event.key === 'F9' && !anyDialogOpen.value && !shiftMissing.value) {
 		event.preventDefault()
 		pay()
 	}
@@ -253,9 +303,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 			class="m-auto"
 			icon="lucide-lock"
 			:title="__('Open a shift to start selling')"
-			:description="__('Count the cash in the drawer and open a shift. Shift opening arrives in the next update.')"
 		>
-			<Button size="lg" variant="solid" :label="__('Open shift')" disabled />
+			<Button
+				size="lg"
+				variant="solid"
+				:label="__('Open shift')"
+				:disabled="!posContext"
+				@click="openShiftOpen = true"
+			/>
 		</EmptyState>
 
 		<EmptyState
@@ -263,13 +318,23 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 			class="m-auto"
 			icon="lucide-file-x"
 			:title="__('This bill could not be opened')"
-			:description="__('It may have been paid or discarded already.')"
 		>
 			<Button size="lg" variant="solid" :label="__('Start a new bill')" @click="navigate('pos')" />
 		</EmptyState>
 
 		<template v-else>
 			<div class="flex min-w-0 flex-1 flex-col gap-3">
+				<div
+					v-if="shiftOutdated"
+					class="flex items-center gap-3 rounded-5 bg-surface-amber-2 px-4 py-2"
+					role="alert"
+				>
+					<span class="lucide-triangle-alert size-5 shrink-0 text-ink-amber-8" aria-hidden="true" />
+					<span class="flex-1 text-base font-medium text-ink-amber-8">
+						{{ __('This shift is from an earlier day. Close it and open a new one to take payment.') }}
+					</span>
+					<Button size="lg" variant="solid" :label="__('Close shift')" @click="closeShiftOpen = true" />
+				</div>
 				<SearchBar ref="searchBar" v-model="search" @submit="submitSearch" @camera="cameraOpen = true" />
 				<CategoryTabs
 					v-model="category"
@@ -348,6 +413,27 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 			:format-money="formatMoney"
 			@resume="resumeBill"
 			@discard="discardBill"
+		/>
+		<PaymentDialog
+			v-model:open="paymentOpen"
+			:total="payableTotal"
+			:payment-modes="paymentModes"
+			:format-money="formatMoney"
+			:save="saveForPayment"
+			@new-sale="startNewSale"
+			@outdated-shift="shiftRequest.reload()"
+		/>
+		<OpenShiftDialog
+			v-model:open="openShiftOpen"
+			:payment-modes="paymentModes"
+			:format-money="formatMoney"
+			@opened="shiftOpened"
+		/>
+		<CloseShiftDialog
+			v-model:open="closeShiftOpen"
+			:payment-modes="paymentModes"
+			:format-money="formatMoney"
+			@closed="shiftClosed"
 		/>
 		<BarcodeScanner v-if="cameraOpen" v-model:open="cameraOpen" @scan="scan" />
 	</div>

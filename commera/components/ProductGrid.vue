@@ -26,7 +26,6 @@ defineEmits(['select', 'load-more'])
 			v-else-if="!products.length"
 			icon="lucide-package-search"
 			:title="__('No products found')"
-			:description="__('Try another name, code or barcode.')"
 		/>
 
 		<template v-else>

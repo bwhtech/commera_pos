@@ -1,0 +1,90 @@
+<script setup>
+import { computed, ref } from 'vue'
+import { Button, Skeleton } from 'frappe-ui'
+import { __, useMethodRead } from '@commera/admin'
+import { errorText } from '../shared/format'
+
+const props = defineProps({
+	result: { type: Object, required: true },
+	formatMoney: { type: Function, required: true },
+})
+const emit = defineEmits(['new-sale'])
+
+const receiptFrame = ref(null)
+const receiptRequest = useMethodRead('commera_pos.api.bill.get_receipt_html', {
+	params: () => ({ sales_invoice: props.result.sales_invoice }),
+	quiet: true,
+})
+
+const receiptDocument = computed(() => {
+	const receipt = receiptRequest.data
+	if (!receipt) return ''
+	return `<!doctype html><html><head><meta charset="utf-8"><style>${receipt.style || ''}</style><style>body{margin:0;padding:8px 0;background:#fff;color:#000}</style></head><body>${receipt.html}</body></html>`
+})
+
+function print() {
+	receiptFrame.value?.contentWindow?.print()
+}
+</script>
+
+<template>
+	<div class="grid grid-cols-[auto_1fr] gap-6">
+		<div class="flex h-[min(32rem,60dvh)] w-[calc(80mm+2rem)] justify-center rounded-5 bg-surface-gray-2 p-4">
+			<Skeleton v-if="receiptRequest.loading && !receiptDocument" class="h-full w-full rounded-3" />
+			<p v-else-if="receiptRequest.error" class="m-auto text-center text-base text-ink-red-6">
+				{{ errorText(receiptRequest.error) || __('The receipt could not be loaded.') }}
+			</p>
+			<iframe
+				v-else
+				ref="receiptFrame"
+				class="h-full w-[80mm] rounded-3 shadow-sm"
+				sandbox="allow-same-origin allow-modals"
+				:title="__('Receipt {0}', [result.sales_invoice])"
+				:srcdoc="receiptDocument"
+			/>
+		</div>
+
+		<div class="flex min-w-0 flex-col gap-4">
+			<div class="flex flex-col gap-1 rounded-5 bg-surface-gray-2 p-5">
+				<span class="text-base text-ink-gray-6">
+					{{ result.change_amount > 0 ? __('Change due') : __('Paid in full') }}
+				</span>
+				<span class="text-5xl font-semibold tabular-nums text-ink-gray-9">
+					{{ formatMoney(result.change_amount > 0 ? result.change_amount : result.paid_amount) }}
+				</span>
+			</div>
+			<dl class="flex flex-col gap-2 text-base">
+				<div class="flex justify-between gap-3">
+					<dt class="text-ink-gray-6">{{ __('Bill total') }}</dt>
+					<dd class="tabular-nums text-ink-gray-9">{{ formatMoney(result.grand_total) }}</dd>
+				</div>
+				<div class="flex justify-between gap-3">
+					<dt class="text-ink-gray-6">{{ __('Received') }}</dt>
+					<dd class="tabular-nums text-ink-gray-9">{{ formatMoney(result.paid_amount) }}</dd>
+				</div>
+				<div class="flex justify-between gap-3">
+					<dt class="text-ink-gray-6">{{ __('Invoice') }}</dt>
+					<dd class="truncate tabular-nums text-ink-gray-9">{{ result.sales_invoice }}</dd>
+				</div>
+			</dl>
+			<div class="mt-auto flex flex-col gap-2">
+				<Button
+					size="lg"
+					class="h-12 w-full"
+					icon-left="lucide-printer"
+					:label="__('Print')"
+					:disabled="!receiptDocument"
+					@click="print"
+				/>
+				<Button
+					size="lg"
+					variant="solid"
+					class="h-14 w-full text-lg"
+					icon-left="lucide-plus"
+					:label="__('New sale')"
+					@click="emit('new-sale')"
+				/>
+			</div>
+		</div>
+	</div>
+</template>
