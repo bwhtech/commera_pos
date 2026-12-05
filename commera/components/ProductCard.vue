@@ -44,11 +44,11 @@ const stockLabel = computed(() => {
 <template>
 	<button
 		type="button"
-		class="group relative block aspect-square w-full touch-manipulation select-none overflow-hidden rounded-6 border p-0 text-left transition-[transform,box-shadow,border-color] ease-out motion-reduce:transition-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4 disabled:cursor-not-allowed disabled:opacity-50"
+		class="group relative block aspect-square w-full touch-manipulation select-none overflow-hidden rounded-6 border p-0 text-left transition-[transform,border-color] ease-out motion-reduce:transition-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4 disabled:cursor-not-allowed disabled:opacity-50"
 		:class="
 			longPress.pressing.value
 				? 'scale-[0.94] border-outline-gray-3 duration-[450ms]'
-				: 'border-outline-gray-2 duration-200 active:scale-[0.97] [@media(hover:hover)]:enabled:hover:-translate-y-1 [@media(hover:hover)]:enabled:hover:border-outline-gray-3 [@media(hover:hover)]:enabled:hover:shadow-xl'
+				: 'border-outline-gray-2 duration-200 active:scale-[0.97] [@media(hover:hover)]:enabled:hover:border-outline-gray-3'
 		"
 		:disabled="outOfStock"
 		:aria-label="`${product.item_name}, ${price}`"
@@ -66,7 +66,7 @@ const stockLabel = computed(() => {
 					decoding="async"
 					width="400"
 					height="400"
-					class="size-full object-cover transition-[transform,opacity] duration-500 ease-out [@media(hover:hover)]:group-hover:scale-105"
+					class="size-full object-cover transition-opacity duration-200 ease-out"
 					:class="imageLoaded ? 'opacity-100' : 'opacity-0'"
 					@load="imageLoaded = true"
 					@error="imageFailed = true"
