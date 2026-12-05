@@ -76,6 +76,7 @@ class TestCatalog(IntegrationTestCase):
 		self.assertEqual(context["walk_in_customer_name"], f"{PREFIX} Walk In")
 		self.assertEqual(context["favorites_item_group"], self.favorites_group)
 		self.assertEqual(context["allow_rate_change"], 0)
+		self.assertIsInstance(context["rounds_total"], bool)
 		self.assertEqual(
 			context["payment_modes"], [{"mode_of_payment": "Cash", "type": "Cash", "is_default": 1}]
 		)

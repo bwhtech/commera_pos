@@ -53,6 +53,7 @@ function createBillStore() {
 	const saveState = ref('saved')
 	const loading = ref(false)
 	const online = ref(navigator.onLine)
+	const roundsTotal = ref(true)
 	const saveRequest = useMethodAction(`${BILL_API}save_bill`, { quiet: true })
 	const getRequest = useMethodRead(`${BILL_API}get_bill`, { immediate: false })
 	let revision = 0
@@ -74,11 +75,14 @@ function createBillStore() {
 	const lineCount = computed(() => bill.lines.length)
 	const localSubtotal = computed(() => bill.lines.reduce((sum, line) => sum + line.qty * line.rate, 0))
 	const isDirty = computed(() => saveState.value !== 'saved')
-	const payableTotal = computed(() =>
-		isDirty.value
-			? localSubtotal.value - bill.discount_amount + bill.tax_total
-			: bill.rounded_total || bill.grand_total
+	const billTotal = computed(() =>
+		isDirty.value ? localSubtotal.value - bill.discount_amount + bill.tax_total : bill.grand_total
 	)
+	const payableTotal = computed(() => {
+		if (!isDirty.value) return bill.rounded_total || bill.grand_total
+		return roundsTotal.value ? Math.round(billTotal.value) : billTotal.value
+	})
+	const rounding = computed(() => Math.round((payableTotal.value - billTotal.value) * 100) / 100)
 
 	function findLine(key) {
 		return bill.lines.find((line) => line.key === key)
@@ -327,6 +331,8 @@ function createBillStore() {
 		saveState,
 		loading,
 		online,
+		roundsTotal,
+		rounding,
 		lineCount,
 		localSubtotal,
 		payableTotal,

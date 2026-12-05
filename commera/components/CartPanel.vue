@@ -11,6 +11,7 @@ const props = defineProps({
 	bill: { type: Object, required: true },
 	payableTotal: { type: Number, default: 0 },
 	localSubtotal: { type: Number, default: 0 },
+	rounding: { type: Number, default: 0 },
 	saveState: { type: String, default: 'saved' },
 	saveProblem: { type: String, default: '' },
 	heldCount: { type: Number, default: 0 },
@@ -129,6 +130,7 @@ const itemsText = computed(() => {
 					−{{ formatMoney(bill.discount_amount) }}
 				</DetailRow>
 				<DetailRow v-if="bill.tax_total" :label="__('Tax')" tone="muted">{{ formatMoney(bill.tax_total) }}</DetailRow>
+				<DetailRow v-if="rounding" :label="__('Rounding')" tone="muted">{{ formatMoney(rounding) }}</DetailRow>
 			</dl>
 
 			<p

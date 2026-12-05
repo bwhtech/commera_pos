@@ -30,6 +30,8 @@ def get_pos_context() -> dict:
 		else None,
 		"payment_modes": get_payment_modes(pos_profile),
 		"allow_rate_change": cint(pos_profile.allow_rate_change),
+		"rounds_total": not cint(pos_profile.disable_rounded_total)
+		and not cint(frappe.db.get_single_value("Global Defaults", "disable_rounded_total")),
 		"item_groups": get_item_groups(),
 		"favorites_item_group": settings.favorites_item_group,
 		"number_format": str(get_number_format()),

@@ -30,8 +30,20 @@ const { navigate: navigateTo, toast } = usePlugin()
 const contextRequest = useMethodRead(`${CATALOG_API}get_pos_context`, { quiet: true })
 
 const posContext = computed(() => contextRequest.data)
-const { bill, saveState, online, loading: billLoading, localSubtotal, payableTotal, save, load, attachRoute, reset } =
-	useBill()
+const {
+	bill,
+	saveState,
+	online,
+	roundsTotal,
+	rounding,
+	loading: billLoading,
+	localSubtotal,
+	payableTotal,
+	save,
+	load,
+	attachRoute,
+	reset,
+} = useBill()
 const compact = useCompact()
 const phone = usePhone()
 const catalog = useProductSearch(posContext, phone)
@@ -229,6 +241,7 @@ const cartProps = computed(() => ({
 	bill,
 	payableTotal: payableTotal.value,
 	localSubtotal: localSubtotal.value,
+	rounding: rounding.value,
 	saveState: saveState.value,
 	saveProblem: saveProblem.value,
 	heldCount: held.heldBills.value.length,
@@ -254,6 +267,7 @@ const cartEvents = {
 	reload: reloadBill,
 }
 
+watch(posContext, (context) => context && (roundsTotal.value = Boolean(context.rounds_total)))
 watch(closeShiftOpen, (isOpen) => isOpen && held.heldRequest.reload())
 watch(
 	() => bill.name,
