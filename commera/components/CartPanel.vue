@@ -1,9 +1,9 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { Badge, Button, ContextMenu } from 'frappe-ui'
-import { __ } from '@commera/admin'
-import { formatQty } from '../shared/format'
-import { PAY, TAP_HEIGHT, TAP_MIN_HEIGHT, TAP_SQUARE } from '../shared/sizes'
+import { EmptyState, __ } from '@commera/admin'
+import { formatQty, itemCount } from '../shared/format'
+import { FILL_LABEL, HIT_AREA, KEYPAD_KEY, useControlSize } from '../shared/sizes'
 import CartLine from './CartLine.vue'
 import DetailRow from './DetailRow.vue'
 
@@ -23,7 +23,6 @@ const props = defineProps({
 const emit = defineEmits([
 	'open-line',
 	'step-line',
-	'change-unit',
 	'change-price',
 	'remove-line',
 	'swipe-remove-line',
@@ -37,13 +36,13 @@ const emit = defineEmits([
 	'reload',
 ])
 
+const controlSize = useControlSize()
 const menuLine = ref(null)
 const menuOptions = computed(() => {
 	const line = menuLine.value
 	if (!line) return []
 	return [
-		{ label: __('Change quantity'), icon: 'lucide-hash', onClick: () => emit('open-line', line) },
-		{ label: __('Change unit'), icon: 'lucide-ruler', onClick: () => emit('change-unit', line) },
+		{ label: __('Change quantity or unit'), icon: 'lucide-hash', onClick: () => emit('open-line', line) },
 		...(props.allowRateChange
 			? [{ label: __('Change price'), icon: 'lucide-tag', onClick: () => emit('change-price', line) }]
 			: []),
@@ -53,15 +52,19 @@ const menuOptions = computed(() => {
 
 const totalQty = computed(() => props.bill.lines.reduce((sum, line) => sum + line.qty, 0))
 const hasLines = computed(() => props.bill.lines.length > 0)
+const hasCustomer = computed(() => Boolean(props.bill.customer) && !props.bill.is_walk_in)
+const itemsText = computed(() => {
+	const count = props.bill.lines.length
+	if (Math.abs(totalQty.value - count) < 0.0005) return itemCount(count)
+	return __('{0} · {1} qty', [itemCount(count), formatQty(totalQty.value)])
+})
 const saveFailed = computed(() => ['error', 'conflict'].includes(props.saveState))
 const saveLabel = computed(
 	() =>
 		({
-			pending: __('Unsaved changes'),
-			saving: __('Saving…'),
 			error: __('Not saved'),
 			conflict: __('Changed on another screen'),
-		})[props.saveState] ?? (props.bill.name ? __('Saved') : '')
+		})[props.saveState] ?? ''
 )
 </script>
 
@@ -71,24 +74,26 @@ const saveLabel = computed(
 		:class="embedded ? '' : 'rounded-6 border border-outline-gray-1'"
 		:aria-label="__('Current bill')"
 	>
-		<header class="flex items-center gap-2 border-b border-outline-gray-1 p-2">
-			<button
-				type="button"
-				class="flex min-w-0 flex-1 items-center gap-2 rounded-4 px-2 text-left touch-manipulation select-none [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2"
-				:class="TAP_MIN_HEIGHT"
+		<header class="flex items-center gap-1 border-b border-outline-gray-1 p-2">
+			<Button
+				variant="ghost"
+				:size="controlSize"
+				class="min-w-0 flex-1"
+				:class="[HIT_AREA, FILL_LABEL]"
+				icon-left="lucide-user-round"
+				icon-right="lucide-chevron-right"
 				@click="emit('customer')"
 			>
-				<span class="lucide-user-round size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
-				<span class="truncate text-base font-medium text-ink-gray-9">
-					{{ bill.is_walk_in || !bill.customer ? __('Walk-in customer') : bill.customer_name }}
+				<span class="block w-full truncate text-left">
+					{{ hasCustomer ? bill.customer_name : __('Walk-in customer') }}
 				</span>
-				<span class="lucide-chevron-down size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
-			</button>
+			</Button>
 			<Button
-				v-if="bill.customer && !bill.is_walk_in"
+				v-if="hasCustomer"
 				variant="ghost"
+				:size="controlSize"
+				:class="HIT_AREA"
 				icon="lucide-x"
-				:class="TAP_SQUARE"
 				:aria-label="__('Clear customer')"
 				@click="emit('clear-customer')"
 			/>
@@ -104,7 +109,8 @@ const saveLabel = computed(
 					<span class="truncate text-base text-ink-gray-7">{{ __('{0} removed', [removedName]) }}</span>
 					<Button
 						variant="ghost"
-						:class="TAP_HEIGHT"
+						:size="controlSize"
+						:class="HIT_AREA"
 						icon-left="lucide-undo-2"
 						:label="__('Undo')"
 						@click="emit('undo-remove')"
@@ -121,12 +127,8 @@ const saveLabel = computed(
 					@menu="menuLine = $event"
 					@remove="emit('swipe-remove-line', $event)"
 				/>
-				<li
-					v-if="!hasLines && !removedName"
-					class="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center"
-				>
-					<span class="lucide-scan-barcode size-8 text-ink-gray-4" aria-hidden="true" />
-					<span class="text-base font-medium text-ink-gray-7">{{ __('No items yet') }}</span>
+				<li v-if="!hasLines && !removedName" class="m-auto">
+					<EmptyState icon="lucide-scan-barcode" :title="__('No items yet')" />
 				</li>
 			</ul>
 		</ContextMenu>
@@ -135,10 +137,8 @@ const saveLabel = computed(
 			class="flex flex-col gap-3 border-t border-outline-gray-1 p-3"
 			:class="embedded ? 'pb-[max(0.75rem,env(safe-area-inset-bottom))]' : ''"
 		>
-			<dl class="flex flex-col gap-1 text-base">
-				<DetailRow :label="__('Items')" tone="muted">
-					{{ bill.lines.length }} · {{ formatQty(totalQty) }} {{ __('qty') }}
-				</DetailRow>
+			<dl v-if="hasLines" class="flex flex-col gap-1 text-base">
+				<DetailRow :label="__('Items')" tone="muted">{{ itemsText }}</DetailRow>
 				<DetailRow :label="__('Subtotal')" tone="muted">{{ formatMoney(localSubtotal) }}</DetailRow>
 				<DetailRow v-if="bill.discount_amount" :label="__('Discount')" tone="green">
 					−{{ formatMoney(bill.discount_amount) }}
@@ -146,65 +146,73 @@ const saveLabel = computed(
 				<DetailRow v-if="bill.tax_total" :label="__('Tax')" tone="muted">{{ formatMoney(bill.tax_total) }}</DetailRow>
 			</dl>
 
-			<div class="flex items-center justify-between gap-2">
-				<span
-					class="flex items-center gap-1 text-sm"
-					:class="saveFailed ? 'text-ink-red-4' : 'text-ink-gray-5'"
-					aria-live="polite"
-				>
-					<span v-if="saveFailed" class="lucide-cloud-off size-3.5" aria-hidden="true" />
-					{{ saveLabel }}
-					<Button
-						v-if="saveState === 'error'"
-						size="sm"
-						variant="ghost"
-						:label="__('Retry')"
-						@click="emit('retry-save')"
-					/>
-					<Button
-						v-if="saveState === 'conflict'"
-						size="sm"
-						variant="ghost"
-						:label="__('Reload')"
-						@click="emit('reload')"
-					/>
-				</span>
-				<span class="flex items-center gap-1.5">
-					<Badge v-if="bill.name" variant="outline" :label="bill.name" />
-				</span>
-			</div>
+			<p
+				v-if="saveFailed"
+				class="flex items-center gap-1 text-sm text-ink-red-4"
+				aria-live="polite"
+			>
+				<span class="lucide-cloud-off size-3.5" aria-hidden="true" />
+				{{ saveLabel }}
+				<Button
+					v-if="saveState === 'error'"
+					variant="ghost"
+					:size="controlSize"
+					:class="HIT_AREA"
+					:label="__('Retry')"
+					@click="emit('retry-save')"
+				/>
+				<Button
+					v-if="saveState === 'conflict'"
+					variant="ghost"
+					:size="controlSize"
+					:class="HIT_AREA"
+					:label="__('Reload')"
+					@click="emit('reload')"
+				/>
+			</p>
 
-			<div class="grid grid-cols-2 gap-2">
+			<div v-if="hasLines" class="grid grid-cols-2 gap-2">
 				<Button
 					variant="subtle"
-					:class="TAP_HEIGHT"
+					:size="controlSize"
+					:class="HIT_AREA"
 					icon-left="lucide-pause"
 					:label="__('Hold')"
-					:disabled="!hasLines"
 					:loading="holding"
 					@click="emit('hold')"
 				/>
-				<Button variant="subtle" :class="TAP_HEIGHT" icon-left="lucide-layers" @click="emit('held-bills')">
+				<Button variant="subtle" :size="controlSize" :class="HIT_AREA" icon-left="lucide-layers" @click="emit('held-bills')">
 					{{ __('Held bills') }}
-					<template #suffix>
-						<Badge v-if="heldCount" theme="blue" variant="solid" :label="String(heldCount)" />
+					<template v-if="heldCount" #suffix>
+						<Badge theme="gray" variant="subtle" :label="String(heldCount)" />
 					</template>
 				</Button>
 			</div>
 
 			<Button
+				v-if="!hasLines"
+				variant="subtle"
 				size="lg"
-				variant="solid"
 				class="w-full"
-				:class="PAY"
-				:disabled="!hasLines"
-				@click="emit('pay')"
+				:class="KEYPAD_KEY"
+				icon-left="lucide-layers"
+				:disabled="!heldCount"
+				@click="emit('held-bills')"
 			>
-				<span class="flex items-center gap-3 text-lg font-semibold">
-					<span>{{ __('Pay') }}</span>
-					<span class="tabular-nums">{{ formatMoney(payableTotal) }}</span>
-				</span>
+				{{ __('Held bills') }}
+				<template v-if="heldCount" #suffix>
+					<Badge theme="gray" variant="subtle" :label="String(heldCount)" />
+				</template>
 			</Button>
+			<Button
+				v-else
+				variant="solid"
+				size="lg"
+				class="w-full"
+				:class="KEYPAD_KEY"
+				:label="__('Pay {0}', [formatMoney(payableTotal)])"
+				@click="emit('pay')"
+			/>
 		</footer>
 	</section>
 </template>

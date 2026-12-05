@@ -3,7 +3,7 @@ import { ref, watch } from 'vue'
 import { BottomSheet, Button, Dialog, Skeleton } from 'frappe-ui'
 import { EmptyState, __, shortDate } from '@commera/admin'
 import { itemCount } from '../shared/format'
-import { TAP_HEIGHT, TAP_SQUARE } from '../shared/sizes'
+import { FILL_LABEL, HIT_AREA, useControlSize } from '../shared/sizes'
 
 defineProps({
 	bills: { type: Array, default: () => [] },
@@ -15,6 +15,7 @@ defineProps({
 const open = defineModel('open', { type: Boolean, default: false })
 const emit = defineEmits(['resume', 'discard'])
 
+const controlSize = useControlSize()
 const confirming = ref(null)
 watch(open, () => (confirming.value = null))
 
@@ -42,8 +43,12 @@ function heldAt(modified) {
 		v-bind="asSheet ? {} : { size: '2xl' }"
 	>
 		<div
-			class="flex flex-col overflow-y-auto overscroll-contain"
-			:class="asSheet ? 'px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]' : 'max-h-[60dvh]'"
+			class="flex flex-col"
+			:class="
+				asSheet
+					? 'px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]'
+					: 'max-h-[60dvh] overflow-y-auto overscroll-contain'
+			"
 		>
 			<template v-if="loading && !bills.length">
 				<Skeleton v-for="index in 3" :key="index" class="mb-2 h-16 rounded-6" />
@@ -57,31 +62,33 @@ function heldAt(modified) {
 				<li
 					v-for="heldBill in bills"
 					:key="heldBill.name"
-					class="flex items-center gap-3 py-2 max-md:gap-2"
+					class="flex items-center gap-3 py-2 max-sm:gap-2"
 				>
-					<button
-						type="button"
-						class="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-4 px-2 text-left touch-manipulation active:bg-surface-gray-2"
+					<Button
+						:class="FILL_LABEL"
+						variant="ghost"
+						size="lg"
+						class="h-auto min-h-14 min-w-0 flex-1 px-2 py-1.5"
 						@click="emit('resume', heldBill.name)"
 					>
-						<span class="flex min-w-0 flex-1 flex-col">
-							<span class="truncate text-base font-medium text-ink-gray-9">
-								{{ heldBill.customer_name || __('Walk-in customer') }}
+						<span class="flex w-full items-center gap-3 text-left">
+							<span class="flex min-w-0 flex-1 flex-col">
+								<span class="truncate">{{ heldBill.customer_name || __('Walk-in customer') }}</span>
+								<span class="truncate text-sm font-normal tabular-nums text-ink-gray-5">
+									{{ itemCount(heldBill.item_count) }} · {{ heldAt(heldBill.modified) }} · {{ heldBill.name }}
+								</span>
 							</span>
-							<span class="truncate text-sm tabular-nums text-ink-gray-5">
-								{{ itemCount(heldBill.item_count) }} ·
-								{{ heldAt(heldBill.modified) }} · {{ heldBill.name }}
+							<span class="shrink-0 font-semibold tabular-nums text-ink-gray-9">
+								{{ formatMoney(heldBill.grand_total) }}
 							</span>
 						</span>
-						<span class="shrink-0 text-base font-semibold tabular-nums text-ink-gray-9">
-							{{ formatMoney(heldBill.grand_total) }}
-						</span>
-					</button>
+					</Button>
 					<div class="flex shrink-0 gap-2">
 						<Button
 							v-if="asSheet && confirming !== heldBill.name"
 							variant="subtle"
-							:class="TAP_SQUARE"
+							:size="controlSize"
+							:class="HIT_AREA"
 							icon="lucide-trash-2"
 							:aria-label="__('Discard')"
 							:loading="discarding === heldBill.name"
@@ -89,7 +96,8 @@ function heldAt(modified) {
 						/>
 						<Button
 							v-else
-							:class="TAP_HEIGHT"
+							:size="controlSize"
+							:class="HIT_AREA"
 							:theme="confirming === heldBill.name ? 'red' : 'gray'"
 							:variant="confirming === heldBill.name ? 'solid' : 'ghost'"
 							:icon-left="confirming === heldBill.name ? undefined : 'lucide-trash-2'"
@@ -100,7 +108,8 @@ function heldAt(modified) {
 						<Button
 							v-if="!asSheet"
 							variant="subtle"
-							:class="TAP_HEIGHT"
+							:size="controlSize"
+							:class="HIT_AREA"
 							:label="__('Resume')"
 							@click="emit('resume', heldBill.name)"
 						/>

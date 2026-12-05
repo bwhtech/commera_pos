@@ -4,7 +4,7 @@ import { Button } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { formatQty } from '../shared/format'
 import { useSwipeReveal } from '../shared/gestures'
-import { TAP_MIN_HEIGHT, TAP_SQUARE } from '../shared/sizes'
+import { HIT_AREA, useControlSize } from '../shared/sizes'
 
 const props = defineProps({
 	line: { type: Object, required: true },
@@ -13,6 +13,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['open', 'step', 'menu', 'remove'])
 
+const controlSize = useControlSize()
 const content = ref(null)
 const swipe = useSwipeReveal(content, { onCommit: () => emit('remove', props.line) })
 
@@ -30,7 +31,8 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 			<Button
 				theme="red"
 				variant="solid"
-				class="!h-full w-full"
+				size="lg"
+				class="h-full w-full"
 				icon="lucide-trash-2"
 				:aria-label="__('Remove')"
 				:tabindex="swipe.isOpen.value ? 0 : -1"
@@ -41,13 +43,12 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 		<div
 			ref="content"
 			class="relative flex items-center gap-2 rounded-6 px-3 py-1.5 transition-colors duration-300"
-			:class="flashed ? 'bg-surface-amber-2' : 'bg-surface-gray-1'"
+			:class="flashed ? 'bg-surface-gray-3' : 'bg-surface-gray-1'"
 			v-bind="swipe.handlers"
 		>
 			<button
 				type="button"
-				class="flex min-w-0 flex-1 flex-col justify-center rounded-4 text-left touch-manipulation select-none [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2"
-				:class="TAP_MIN_HEIGHT"
+				class="flex min-h-8 min-w-0 flex-1 flex-col justify-center rounded-4 text-left touch-manipulation select-none [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2 [@media(pointer:coarse)]:min-h-11"
 				@click="emit('open', line)"
 			>
 				<span class="truncate text-base font-medium text-ink-gray-9">{{ line.item_name }}</span>
@@ -62,7 +63,8 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 			<div class="flex shrink-0 items-center rounded-4 bg-surface-gray-2">
 				<Button
 					variant="ghost"
-					:class="TAP_SQUARE"
+					:size="controlSize"
+					:class="HIT_AREA"
 					:icon="removesOnMinus ? 'lucide-trash-2' : 'lucide-minus'"
 					:aria-label="removesOnMinus ? __('Remove') : __('Decrease')"
 					@click="emit('step', line, -1)"
@@ -77,7 +79,8 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 				</button>
 				<Button
 					variant="ghost"
-					:class="TAP_SQUARE"
+					:size="controlSize"
+					:class="HIT_AREA"
 					icon="lucide-plus"
 					:aria-label="__('Increase')"
 					@click="emit('step', line, 1)"

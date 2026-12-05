@@ -4,7 +4,7 @@ import { Button, Skeleton } from 'frappe-ui'
 import { __, useMethodRead } from '@commera/admin'
 import { errorText } from '../shared/format'
 import { animate } from '../shared/motion'
-import { PAY, TAP_HEIGHT } from '../shared/sizes'
+import { HIT_AREA, KEYPAD_KEY, useControlSize } from '../shared/sizes'
 import DetailRow from './DetailRow.vue'
 
 const props = defineProps({
@@ -12,6 +12,7 @@ const props = defineProps({
 	formatMoney: { type: Function, required: true },
 })
 const emit = defineEmits(['new-sale'])
+const controlSize = useControlSize()
 
 const receiptFrame = ref(null)
 const successMark = ref(null)
@@ -43,9 +44,9 @@ function print() {
 </script>
 
 <template>
-	<div class="grid gap-6 max-md:flex max-md:h-[calc(100dvh-11rem)] max-md:flex-col max-md:gap-3 md:grid-cols-[auto_1fr]">
+	<div class="grid gap-6 max-sm:flex max-sm:h-[calc(90dvh-6rem)] max-sm:flex-col max-sm:gap-3 sm:grid-cols-[auto_1fr]">
 		<div
-			class="flex h-[min(32rem,60dvh)] w-[calc(80mm+2rem)] justify-center rounded-6 bg-surface-gray-2 p-4 max-md:order-2 max-md:h-auto max-md:min-h-0 max-md:w-full max-md:flex-1 max-md:p-2"
+			class="flex h-[min(32rem,60dvh)] w-[calc(80mm+2rem)] justify-center rounded-6 bg-surface-gray-2 p-4 max-sm:order-2 max-sm:h-auto max-sm:min-h-0 max-sm:w-full max-sm:flex-1 max-sm:p-2"
 		>
 			<Skeleton v-if="receiptRequest.loading && !receiptDocument" class="h-full w-full rounded-3" />
 			<p v-else-if="receiptRequest.error" class="m-auto text-center text-base text-ink-red-6">
@@ -61,29 +62,31 @@ function print() {
 			/>
 		</div>
 
-		<div class="flex min-w-0 flex-col gap-4 max-md:contents">
-			<div class="flex flex-col gap-1 rounded-6 bg-surface-gray-2 p-5 max-md:order-1 max-md:p-4">
+		<div class="flex min-w-0 flex-col gap-4 max-sm:contents">
+			<div class="flex flex-col gap-1 rounded-6 bg-surface-gray-2 p-5 max-sm:order-1 max-sm:p-4">
 				<span class="flex items-center gap-2 text-base text-ink-gray-6">
 					<span
 						ref="successMark"
-						class="lucide-circle-check size-5 shrink-0 text-ink-green-3"
+						class="lucide-circle-check size-5 shrink-0 text-ink-green-7"
 						aria-hidden="true"
 					/>
 					{{ result.change_amount > 0 ? __('Change due') : __('Paid in full') }}
 				</span>
-				<span class="text-5xl font-semibold tabular-nums text-ink-gray-9 max-md:text-4xl">
+				<span class="text-5xl font-semibold tabular-nums text-ink-gray-9 max-sm:text-4xl">
 					{{ formatMoney(result.change_amount > 0 ? result.change_amount : result.paid_amount) }}
 				</span>
 			</div>
-			<dl class="flex flex-col gap-2 text-base max-md:order-3 max-md:gap-1">
+			<dl class="flex flex-col gap-2 text-base max-sm:order-3 max-sm:gap-1">
 				<DetailRow :label="__('Bill total')">{{ formatMoney(result.grand_total) }}</DetailRow>
 				<DetailRow :label="__('Received')">{{ formatMoney(result.paid_amount) }}</DetailRow>
 				<DetailRow :label="__('Invoice')">{{ result.sales_invoice }}</DetailRow>
 			</dl>
-			<div class="mt-auto flex flex-col gap-2 max-md:order-4 max-md:shrink-0">
+			<div class="mt-auto flex flex-col gap-2 max-sm:order-4 max-sm:shrink-0">
 				<Button
+					variant="subtle"
+					:size="controlSize"
 					class="w-full"
-					:class="TAP_HEIGHT"
+					:class="HIT_AREA"
 					icon-left="lucide-printer"
 					:label="__('Print')"
 					:disabled="!receiptDocument"
@@ -92,8 +95,8 @@ function print() {
 				<Button
 					size="lg"
 					variant="solid"
-					class="w-full text-lg"
-					:class="PAY"
+					class="w-full"
+					:class="KEYPAD_KEY"
 					icon-left="lucide-plus"
 					:label="__('New sale')"
 					@click="emit('new-sale')"

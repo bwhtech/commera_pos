@@ -1,48 +1,45 @@
 <script setup>
-import { Dialog } from 'frappe-ui'
+import { Button } from 'frappe-ui'
 import { __ } from '@commera/admin'
+import { formatQty } from '../shared/format'
+import { FILL_LABEL, HIT_AREA } from '../shared/sizes'
 
 defineProps({
-	title: { type: String, default: '' },
 	units: { type: Array, default: () => [] },
 	selected: { type: String, default: null },
+	stockUom: { type: String, default: '' },
 	formatMoney: { type: Function, required: true },
 })
-const open = defineModel('open', { type: Boolean, default: false })
 const emit = defineEmits(['pick'])
-
-function pick(unit) {
-	emit('pick', unit.uom)
-	open.value = false
-}
 </script>
 
 <template>
-	<Dialog v-model:open="open" :title="title || __('Choose a unit')" size="sm">
-		<ul class="flex flex-col gap-2">
-			<li v-for="unit in units" :key="unit.uom">
-				<button
-					type="button"
-					class="flex min-h-14 w-full items-center justify-between gap-3 rounded-4 border px-4 text-left touch-manipulation select-none [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2"
-					:class="unit.uom === selected ? 'border-outline-gray-5 bg-surface-gray-1' : 'border-outline-gray-2'"
-					@click="pick(unit)"
-				>
-					<span class="flex flex-col">
-						<span class="text-base font-medium text-ink-gray-9">{{ unit.uom }}</span>
-						<span v-if="unit.conversion_factor !== 1" class="text-sm text-ink-gray-5">
-							{{ __('{0} per unit', [unit.conversion_factor]) }}
+	<ul class="flex flex-col gap-2" :aria-label="__('Choose a unit')">
+		<li v-for="unit in units" :key="unit.uom">
+			<Button
+				size="lg"
+				class="w-full"
+				:class="[HIT_AREA, FILL_LABEL]"
+				:variant="unit.uom === selected ? 'subtle' : 'outline'"
+				:aria-pressed="unit.uom === selected"
+				@click="emit('pick', unit.uom)"
+			>
+				<span class="flex w-full items-center justify-between gap-3">
+					<span class="flex min-w-0 items-baseline gap-2">
+						<span class="truncate">{{ unit.uom }}</span>
+						<span
+							v-if="unit.conversion_factor !== 1 && stockUom"
+							class="shrink-0 text-sm font-normal text-ink-gray-5"
+						>
+							{{ formatQty(unit.conversion_factor) }} {{ stockUom }}
 						</span>
 					</span>
-					<span class="flex items-center gap-2 text-base font-semibold tabular-nums text-ink-gray-9">
+					<span class="flex shrink-0 items-center gap-2 tabular-nums">
 						{{ formatMoney(unit.rate) }}
-						<span
-							v-if="unit.uom === selected"
-							class="lucide-check size-4 text-ink-gray-7"
-							:aria-label="__('Last used')"
-						/>
+						<span v-if="unit.uom === selected" class="lucide-check size-4" aria-hidden="true" />
 					</span>
-				</button>
-			</li>
-		</ul>
-	</Dialog>
+				</span>
+			</Button>
+		</li>
+	</ul>
 </template>
