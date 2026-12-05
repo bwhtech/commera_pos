@@ -86,7 +86,6 @@ const emit = defineEmits([
 		<PaymentPanel
 			v-else-if="view.name === 'payment'"
 			v-model:result="paymentResult"
-			phone
 			:total="payableTotal"
 			:payment-modes="posContext?.payment_modes ?? []"
 			:format-money="formatMoney"

@@ -16,7 +16,6 @@ const props = defineProps({
 	paymentModes: { type: Array, default: () => [] },
 	formatMoney: { type: Function, required: true },
 	save: { type: Function, required: true },
-	phone: { type: Boolean, default: false },
 	active: { type: Boolean, default: true },
 })
 const result = defineModel('result', { type: Object, default: null })
@@ -173,7 +172,7 @@ useKeypadKeys(() => props.active && !paying.value, {
 <template>
 	<ReceiptView v-if="result" :result="result" :format-money="formatMoney" @new-sale="emit('new-sale')" />
 
-	<div v-else-if="phone" class="flex flex-col gap-3">
+	<div v-else class="flex flex-col gap-3">
 		<SummaryBox :label="__('Total')" class="py-2">
 			<span class="text-2xl font-semibold tabular-nums text-ink-gray-9">{{ formatMoney(required) }}</span>
 		</SummaryBox>
@@ -243,85 +242,6 @@ useKeypadKeys(() => props.active && !paying.value, {
 				:label="__('Pay {0}', [formatMoney(required)])"
 				:disabled="Boolean(blockReason)"
 				:loading="paying"
-				@click="payFromTap"
-			/>
-		</div>
-	</div>
-
-	<div v-else class="grid gap-6 md:grid-cols-[1fr_18rem]">
-		<div class="flex min-w-0 flex-col gap-4">
-			<SummaryBox :label="__('Total')">
-				<span class="text-4xl font-semibold tabular-nums text-ink-gray-9">{{ formatMoney(required) }}</span>
-			</SummaryBox>
-
-			<div class="flex flex-col gap-2" role="group" :aria-label="__('Payment modes')">
-				<AmountRow
-					v-for="mode in modes"
-					:key="mode.mode_of_payment"
-					:label="mode.mode_of_payment"
-					:amount="amountText(mode.mode_of_payment)"
-					:placeholder="formatMoney(0)"
-					:selected="entry.selected.value === mode.mode_of_payment"
-					@select="selectMode(mode)"
-				/>
-			</div>
-
-			<div v-if="quickCash.length" class="flex flex-wrap gap-2">
-				<Button
-					v-for="option in quickCash"
-					:key="option.amount"
-					variant="subtle"
-					:size="controlSize"
-					class="min-w-24 shrink-0 tabular-nums"
-					:class="HIT_AREA"
-					:label="option.label"
-					@click="payQuickCash(option.amount)"
-				/>
-			</div>
-
-			<dl class="mt-auto grid grid-cols-2 gap-3">
-				<div class="flex flex-col gap-0.5 rounded-6 bg-surface-gray-2 px-4 py-3">
-					<dt class="text-sm text-ink-gray-6">{{ __('Paid') }}</dt>
-					<dd class="text-2xl font-semibold tabular-nums text-ink-gray-9">{{ formatMoney(paidTotal) }}</dd>
-				</div>
-				<div
-					class="flex flex-col gap-0.5 rounded-6 px-4 py-3"
-					:class="change > 0 ? 'bg-surface-green-2' : remaining > 0 ? 'bg-surface-amber-2' : 'bg-surface-gray-2'"
-					aria-live="polite"
-				>
-					<dt class="text-sm text-ink-gray-6">{{ change > 0 ? __('Change') : __('Remaining') }}</dt>
-					<dd
-						class="text-2xl font-semibold tabular-nums"
-						:class="change > 0 ? 'text-ink-green-7' : remaining > 0 ? 'text-ink-amber-8' : 'text-ink-gray-9'"
-					>
-						{{ formatMoney(change > 0 ? change : Math.max(remaining, 0)) }}
-					</dd>
-				</div>
-			</dl>
-		</div>
-
-		<div class="flex flex-col gap-3">
-			<Keypad @press="press" />
-			<ErrorMessage v-if="payError" :message="payError" />
-			<p v-else-if="blockReason" class="text-center text-base text-ink-gray-6">{{ blockReason }}</p>
-			<Button
-				v-if="payConflict"
-				variant="subtle"
-				:size="controlSize"
-				:class="HIT_AREA"
-				icon-left="lucide-refresh-cw"
-				:label="__('Reload')"
-				@click="emit('reload')"
-			/>
-			<Button
-				variant="solid"
-				size="lg"
-				class="mt-auto w-full"
-				:class="KEYPAD_KEY"
-				:label="__('Pay {0}', [formatMoney(required)])"
-				:disabled="Boolean(blockReason)"
-				:loading="paying"
-				autofocus
 				@click="payFromTap"
 			/>
 		</div>

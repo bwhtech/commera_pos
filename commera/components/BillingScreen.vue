@@ -20,7 +20,6 @@ import CatalogPane from './CatalogPane.vue'
 import CloseShiftDialog from './CloseShiftDialog.vue'
 import HeldBillsSheet from './HeldBillsSheet.vue'
 import OpenShiftDialog from './OpenShiftDialog.vue'
-import PaymentDialog from './PaymentDialog.vue'
 import PosMenuSheet from './PosMenuSheet.vue'
 
 const props = defineProps({ billName: { type: String, default: null } })
@@ -43,7 +42,6 @@ const { shiftRequest, openShiftOpen, closeShiftOpen, shiftMissing, shiftOutdated
 
 const catalogPane = ref(null)
 const cartBar = ref(null)
-const paymentOpen = ref(false)
 const paymentBusy = ref(false)
 const menuOpen = ref(false)
 const billLoadFailed = ref(false)
@@ -62,11 +60,10 @@ const customerLabel = computed(() =>
 	bill.is_walk_in || !bill.customer ? __('Walk-in customer') : bill.customer_name
 )
 const keepsRoute = computed(
-	() => holding.value || estimating.value || paymentOpen.value || ['payment', 'estimate'].includes(view.value.name)
+	() => holding.value || estimating.value || ['payment', 'estimate'].includes(view.value.name)
 )
 const anyDialogOpen = computed(
 	() =>
-		paymentOpen.value ||
 		openShiftOpen.value ||
 		closeShiftOpen.value ||
 		held.heldOpen.value ||
@@ -117,6 +114,7 @@ function sheetClosed() {
 }
 
 function goBack() {
+	if (paymentBusy.value) return
 	if (view.value.name === 'payment' && paymentResult.value) return finishSale()
 	navigation.back()
 }
@@ -150,20 +148,18 @@ function openHeldBills() {
 
 async function pay() {
 	if (!bill.lines.length || shiftOutdated.value || billLoading.value || view.value.name === 'payment') return
-	if (!compact.value) {
-		navigation.reset()
-		paymentOpen.value = true
-		return
-	}
 	paymentResult.value = null
-	if (cartOpen.value) return navigation.push(views.makeView({ name: 'payment' }))
-	navigation.reset(views.makeView({ name: 'payment' }))
+	const payment = views.makeView({ name: 'payment' })
+	if (!compact.value) return navigation.reset(payment)
+	if (cartOpen.value) return navigation.push(payment)
+	navigation.reset(payment)
 	cartOpen.value = true
 }
 
 function finishSale() {
-	if (compact.value) views.closeSheet()
-	else startNewSale()
+	if (compact.value) return views.closeSheet()
+	startNewSale()
+	navigation.reset()
 }
 
 async function saveForPayment() {
@@ -249,7 +245,7 @@ function readShortcut(event) {
 	} else if (event.key === 'F8' && !anyDialogOpen.value && !shiftMissing.value) {
 		event.preventDefault()
 		printEstimate()
-	} else if (event.key === 'Escape' && !compact.value && navigation.canGoBack.value && !paymentOpen.value) {
+	} else if (event.key === 'Escape' && !compact.value && navigation.canGoBack.value) {
 		goBack()
 	}
 }
@@ -287,7 +283,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 				:phone="phone"
 				:shift-outdated="shiftOutdated"
 				:loading="billLoading"
-				:busy="billBusy"
+				:busy="billBusy || (!compact && view.name === 'payment')"
 				:scan-paused="anyDialogOpen"
 				:scan="cart.scan"
 				:flashed-item="cart.flashedItem.value"
@@ -383,17 +379,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 			:format-money="formatMoney"
 			@resume="held.resumeBill"
 			@discard="held.discardBill"
-		/>
-		<PaymentDialog
-			v-if="!compact"
-			v-model:open="paymentOpen"
-			:total="payableTotal"
-			:payment-modes="paymentModes"
-			:format-money="formatMoney"
-			:save="saveForPayment"
-			@new-sale="startNewSale"
-			@outdated-shift="shiftRequest.reload()"
-			@reload="reloadBill"
 		/>
 		<OpenShiftDialog
 			v-model:open="openShiftOpen"

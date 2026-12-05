@@ -94,11 +94,11 @@ useKeypadKeys(() => open.value && !closeRequest.loading, { press: entry.press, e
 
 <template>
 	<ResponsiveSheet v-model:open="open" :title="__('Close shift')" :dismissible="!closeRequest.loading">
-		<template #default="{ phone }">
+		<template #default="{ compact }">
 			<template v-if="summaryRequest.loading && !summary">
 				<Skeleton v-for="index in 3" :key="index" class="h-16 rounded-6" />
 			</template>
-			<template v-else-if="summary && phone">
+			<template v-else-if="summary && compact">
 				<Button
 					:class="FILL_LABEL"
 					v-for="row in rows"
