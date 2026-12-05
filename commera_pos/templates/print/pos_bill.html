@@ -88,7 +88,9 @@
 <hr class="rule">
 
 <div class="pair"><span>{{ _("Items") }} {{ doc.items | length }}, {{ _("Qty") }} {{ quantity(doc.total_qty) }}</span></div>
+{% if (totals.list_amount - doc.net_total) | abs > 0.005 %}
 <div class="pair"><span>{{ _("Total MRP") }}</span><span>{{ money(totals.list_amount) }}</span></div>
+{% endif %}
 {% if you_saved > 0.005 %}
 <div class="pair"><span>{{ _("Discount") }}</span><span>-{{ money(you_saved) }}</span></div>
 {% endif %}
