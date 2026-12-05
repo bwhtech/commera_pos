@@ -1,9 +1,10 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { BottomSheet, Button, Dialog, Skeleton } from 'frappe-ui'
 import { EmptyState, __, shortDate } from '@commera/admin'
 import { itemCount } from '../shared/format'
 import { FILL_LABEL, HIT_AREA, useControlSize } from '../shared/sizes'
+import EstimateView from './EstimateView.vue'
 
 defineProps({
 	bills: { type: Array, default: () => [] },
@@ -17,7 +18,12 @@ const emit = defineEmits(['resume', 'discard'])
 
 const controlSize = useControlSize()
 const confirming = ref(null)
-watch(open, () => (confirming.value = null))
+const estimateName = ref(null)
+const title = computed(() => (estimateName.value ? __('Estimate {0}', [estimateName.value]) : __('Held bills')))
+watch(open, () => {
+	confirming.value = null
+	estimateName.value = null
+})
 
 function discard(name) {
 	if (confirming.value !== name) {
@@ -39,10 +45,30 @@ function heldAt(modified) {
 	<component
 		:is="asSheet ? BottomSheet : Dialog"
 		v-model:open="open"
-		:title="__('Held bills')"
+		:title="title"
 		v-bind="asSheet ? {} : { size: '2xl' }"
 	>
 		<div
+			v-if="estimateName"
+			class="flex flex-col gap-2"
+			:class="asSheet ? 'px-4 pb-[max(1rem,env(safe-area-inset-bottom))]' : ''"
+		>
+			<Button
+				class="self-start"
+				variant="ghost"
+				:size="controlSize"
+				:class="HIT_AREA"
+				icon-left="lucide-arrow-left"
+				:label="__('Back')"
+				@click="estimateName = null"
+			/>
+			<EstimateView
+				:class="asSheet ? 'h-[calc(90dvh-9rem)]' : 'h-[min(36rem,70dvh)]'"
+				:bill-name="estimateName"
+			/>
+		</div>
+		<div
+			v-else
 			class="flex flex-col"
 			:class="
 				asSheet
@@ -84,6 +110,14 @@ function heldAt(modified) {
 						</span>
 					</Button>
 					<div class="flex shrink-0 gap-2">
+						<Button
+							variant="subtle"
+							:size="controlSize"
+							:class="HIT_AREA"
+							icon="lucide-printer"
+							:aria-label="__('Print estimate')"
+							@click="estimateName = heldBill.name"
+						/>
 						<Button
 							v-if="asSheet && confirming !== heldBill.name"
 							variant="subtle"

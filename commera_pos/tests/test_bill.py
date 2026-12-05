@@ -206,6 +206,7 @@ class TestBill(IntegrationTestCase):
 				("Quotation", "read"),
 				("Quotation", "write"),
 				("Quotation", "create"),
+				("Quotation", "print"),
 				("Quotation", "submit"),
 				("Sales Order", "read"),
 				("Sales Order", "create"),
@@ -225,6 +226,7 @@ class TestBill(IntegrationTestCase):
 				("Quotation", "read"),
 				("Quotation", "write"),
 				("Quotation", "create"),
+				("Quotation", "print"),
 				("Sales Order", "read"),
 				("Sales Invoice", "read"),
 				("Sales Invoice", "print"),
@@ -440,6 +442,52 @@ class TestBill(IntegrationTestCase):
 		self.assertIn(result["sales_invoice"], receipt["html"])
 		self.assertIn("You saved INR 30.00", receipt["html"])
 		self.assertIn("Change", receipt["html"])
+
+	def test_estimate_prints_an_open_bill_without_payment_lines(self):
+		saved = bill.save_bill(customer=self.counter.regular_customer, lines=self.rice_lines())
+
+		estimate = bill.get_estimate_html(saved["name"])["html"]
+
+		self.assertIn("ESTIMATE", estimate)
+		self.assertIn(saved["name"], estimate)
+		self.assertIn("Sona Rice", estimate)
+		self.assertIn(f"1.5 {self.counter.kg}", estimate)
+		self.assertIn(f"1 {self.counter.bag}", estimate)
+		self.assertIn("INR 755.00", estimate)
+		self.assertIn(f"{PREFIX} Regular", estimate)
+		for receipt_word in ("Paid", "Change", "TAX INVOICE", "Cash"):
+			self.assertNotIn(receipt_word, estimate)
+		self.assertEqual(frappe.db.get_value("Quotation", saved["name"], "docstatus"), 0)
+
+	def test_estimate_leaves_out_the_walk_in_customer(self):
+		saved = bill.save_bill(lines=self.rice_lines())
+
+		estimate = bill.get_estimate_html(saved["name"])["html"]
+
+		self.assertNotIn(f"{PREFIX} Walk In", estimate)
+		self.assertNotIn("Customer:", estimate)
+
+	def test_estimate_is_refused_for_other_counters_sales_quotations_and_paid_bills(self):
+		frappe.set_user("Administrator")
+		other_profile = add_pos_profile(
+			f"{PREFIX}E", self.counter.company, self.counter.warehouse, self.counter.price_list, ["Cash"]
+		)
+		other_cashier = f"{PREFIX.lower()}-estimate@example.com"
+		add_user(other_cashier, [POS_CASHIER_ROLE, "Commera User"])
+		add_profile_user(other_profile, other_cashier)
+		sales_quotation = add_sales_quotation(self.counter)
+		frappe.set_user(self.cashier)
+		saved = bill.save_bill(lines=self.rice_lines())
+
+		with self.assertRaises(frappe.DoesNotExistError):
+			bill.get_estimate_html(sales_quotation)
+		frappe.set_user(other_cashier)
+		with self.assertRaises(frappe.DoesNotExistError):
+			bill.get_estimate_html(saved["name"])
+		frappe.set_user(self.cashier)
+		bill.pay_bill(saved["name"], [{"mode_of_payment": "Cash", "amount": 755}])
+		with self.assertRaisesRegex(frappe.ValidationError, "already paid"):
+			bill.get_estimate_html(saved["name"])
 
 	def set_allow_rate_change(self, value: int):
 		frappe.set_user("Administrator")

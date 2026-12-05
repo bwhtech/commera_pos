@@ -11,6 +11,7 @@ from commera_pos.context import get_pos_profile, get_walk_in_customer
 from commera_pos.install import POS_ORDER_TYPE
 
 RECEIPT_PRINT_FORMAT = "Commera POS Receipt"
+ESTIMATE_PRINT_FORMAT = "Commera POS Estimate"
 POS_INVOICE_TYPE = "Sales Invoice"
 HELD_BILL_LIMIT = 100
 NEW_BILL_KEY_TTL = 24 * 60 * 60
@@ -218,6 +219,15 @@ def get_receipt_html(sales_invoice: str) -> dict:
 	frappe.has_permission("Sales Invoice", "print", doc=sales_invoice, throw=True)
 	return get_html_and_style(
 		"Sales Invoice", sales_invoice, print_format=RECEIPT_PRINT_FORMAT, no_letterhead=1
+	)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_estimate_html(name: str) -> dict:
+	quotation = get_pos_quotation(name, get_pos_profile(), "read")
+	frappe.has_permission("Quotation", "print", doc=quotation, throw=True)
+	return get_html_and_style(
+		"Quotation", quotation.name, print_format=ESTIMATE_PRINT_FORMAT, no_letterhead=1
 	)
 
 

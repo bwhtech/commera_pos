@@ -1,0 +1,20 @@
+{%- import "commera_pos/templates/print/pos_bill.html" as pos with context -%}
+{%- set company = frappe.get_cached_doc("Company", doc.company) -%}
+{%- set walk_in_customer = frappe.db.get_single_value("Commera POS Settings", "walk_in_customer") or frappe.db.get_value("POS Profile", doc.get("pos_profile"), "customer") -%}
+{%- set printed_at = frappe.utils.get_datetime(doc.modified) -%}
+{{ pos.styles() }}
+
+<div class="pos-receipt">
+	{{ pos.store_header(company, _("ESTIMATE")) }}
+
+	<div class="pair"><span>{{ _("Estimate") }}: {{ doc.name }}</span></div>
+	<div class="pair">
+		<span>{{ frappe.utils.formatdate(printed_at.date()) }}</span>
+		<span>{{ printed_at.strftime("%H:%M") }}</span>
+	</div>
+	{% if doc.party_name != walk_in_customer %}
+	<div class="pair"><span>{{ _("Customer") }}: {{ doc.customer_name or doc.party_name }}</span></div>
+	{% endif %}
+
+	{{ pos.bill_body(company, _("This is an estimate, not a bill")) }}
+</div>

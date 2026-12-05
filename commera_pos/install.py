@@ -22,7 +22,7 @@ CASHIER_PERMISSIONS = {
 	"UOM": ("read",),
 	"Bin": ("read",),
 	"Account": ("read", "select"),
-	"Quotation": ("read", "write", "create"),
+	"Quotation": ("read", "write", "create", "print"),
 	"Sales Order": ("read",),
 	"Sales Invoice": ("read", "print"),
 	"POS Opening Entry": ("read", "write", "create", "submit"),

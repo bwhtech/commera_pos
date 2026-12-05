@@ -16,6 +16,7 @@ const props = defineProps({
 	formatMoney: { type: Function, required: true },
 	flashedLine: { type: String, default: null },
 	holding: { type: Boolean, default: false },
+	estimating: { type: Boolean, default: false },
 	embedded: { type: Boolean, default: false },
 	removedName: { type: String, default: null },
 	allowRateChange: { type: Boolean, default: true },
@@ -30,6 +31,7 @@ const emit = defineEmits([
 	'customer',
 	'clear-customer',
 	'hold',
+	'estimate',
 	'held-bills',
 	'pay',
 	'retry-save',
@@ -171,7 +173,7 @@ const saveLabel = computed(
 				/>
 			</p>
 
-			<div v-if="hasLines" class="grid grid-cols-2 gap-2">
+			<div v-if="hasLines" class="grid grid-cols-[1fr_1fr_auto] gap-2">
 				<Button
 					variant="subtle"
 					:size="controlSize"
@@ -181,8 +183,23 @@ const saveLabel = computed(
 					:loading="holding"
 					@click="emit('hold')"
 				/>
-				<Button variant="subtle" :size="controlSize" :class="HIT_AREA" icon-left="lucide-layers" @click="emit('held-bills')">
-					{{ __('Held bills') }}
+				<Button
+					variant="subtle"
+					:size="controlSize"
+					:class="HIT_AREA"
+					icon-left="lucide-printer"
+					:label="__('Estimate')"
+					:loading="estimating"
+					@click="emit('estimate')"
+				/>
+				<Button
+					variant="subtle"
+					:size="controlSize"
+					:class="HIT_AREA"
+					icon-left="lucide-layers"
+					:aria-label="__('Held bills')"
+					@click="emit('held-bills')"
+				>
 					<template v-if="heldCount" #suffix>
 						<Badge theme="gray" variant="subtle" :label="String(heldCount)" />
 					</template>

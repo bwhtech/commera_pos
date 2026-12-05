@@ -16,6 +16,7 @@ import CartPanel from './CartPanel.vue'
 import CategoryTabs from './CategoryTabs.vue'
 import CloseShiftDialog from './CloseShiftDialog.vue'
 import CustomerPicker from './CustomerPicker.vue'
+import EstimateView from './EstimateView.vue'
 import HeldBillsSheet from './HeldBillsSheet.vue'
 import OpenShiftDialog from './OpenShiftDialog.vue'
 import PaymentDialog from './PaymentDialog.vue'
@@ -105,7 +106,8 @@ const heldBills = computed(() => (heldRequest.data ?? []).filter((heldBill) => h
 const billLoadFailed = ref(false)
 const saveFailed = computed(() => ['error', 'conflict'].includes(saveState.value))
 const holding = ref(false)
-const billBusy = computed(() => billLoading.value || holding.value)
+const estimating = ref(false)
+const billBusy = computed(() => billLoading.value || holding.value || estimating.value)
 const discardingName = ref(null)
 
 const searchBar = ref(null)
@@ -127,7 +129,13 @@ let afterSheetClosed = null
 const view = computed(() => navigation.current.value)
 const viewOpen = computed(() => (compact.value ? cartOpen.value : true))
 const isViewActive = (name) => viewOpen.value && view.value.name === name
-const keepsRoute = computed(() => holding.value || paymentOpen.value || view.value.name === 'payment')
+const keepsRoute = computed(
+	() =>
+		holding.value ||
+		estimating.value ||
+		paymentOpen.value ||
+		['payment', 'estimate'].includes(view.value.name)
+)
 const categories = computed(() =>
 	categoryOptions(posContext.value?.item_groups ?? [], Boolean(posContext.value?.favorites_item_group))
 )
@@ -184,6 +192,7 @@ const viewTitle = computed(() => {
 			price: __('Change price'),
 			unit: current.product?.item_name,
 			payment: paymentResult.value ? __('Paid') : __('Payment'),
+			estimate: __('Estimate {0}', [current.billName]),
 		}[current.name] ?? ''
 	)
 })
@@ -406,6 +415,18 @@ async function hold() {
 	if (props.billName) navigate('pos')
 }
 
+async function printEstimate() {
+	if (!bill.lines.length || billBusy.value) return
+	estimating.value = true
+	const saved = await save()
+	estimating.value = false
+	if (!saved || !bill.name) return
+	const estimate = makeView({ name: 'estimate', billName: bill.name })
+	if (compact.value && cartOpen.value) return navigation.push(estimate)
+	navigation.reset(estimate)
+	if (compact.value) cartOpen.value = true
+}
+
 function openHeldBills() {
 	closeSheet(async () => {
 		heldOpen.value = true
@@ -497,6 +518,7 @@ const cartProps = computed(() => ({
 	formatMoney: formatMoney.value,
 	flashedLine: flashedLine.value,
 	holding: holding.value,
+	estimating: estimating.value,
 	removedName: removedLine.value?.line.item_name ?? null,
 }))
 const cartEvents = {
@@ -509,6 +531,7 @@ const cartEvents = {
 	customer: () => showView({ name: 'customer' }),
 	clearCustomer: () => setCustomer(null),
 	hold,
+	estimate: printEstimate,
 	heldBills: openHeldBills,
 	pay,
 	retrySave: save,
@@ -520,6 +543,13 @@ watch(
 	(name, previousName) => {
 		if (!name || previousName || name === props.billName || keepsRoute.value) return
 		navigate(`pos/${name}`)
+	}
+)
+watch(
+	() => view.value.name,
+	(name, previousName) => {
+		if (previousName !== 'estimate' || !bill.name || props.billName) return
+		navigate(`pos/${bill.name}`)
 	}
 )
 watch(compact, () => {
@@ -540,6 +570,9 @@ function readShortcut(event) {
 	} else if (event.key === 'F9' && !anyDialogOpen.value && !shiftMissing.value) {
 		event.preventDefault()
 		pay()
+	} else if (event.key === 'F8' && !anyDialogOpen.value && !shiftMissing.value) {
+		event.preventDefault()
+		printEstimate()
 	} else if (event.key === 'Escape' && !compact.value && navigation.canGoBack.value && !paymentOpen.value) {
 		goBack()
 	}
@@ -774,6 +807,12 @@ onBeforeUnmount(() => {
 					embedded
 					v-bind="cartProps"
 					v-on="cartEvents"
+				/>
+				<EstimateView
+					v-else-if="view.name === 'estimate'"
+					class="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+					:class="compact ? 'h-[calc(90dvh-5.5rem)]' : 'min-h-0 flex-1'"
+					:bill-name="view.billName"
 				/>
 				<div v-else class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
 					<CustomerPicker
