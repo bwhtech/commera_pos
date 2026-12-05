@@ -7,6 +7,8 @@ import { beep, rememberUnit, useFlash } from './feedback'
 import { errorText } from './format'
 import { displayUnitOf, rememberedUnitOf } from './product'
 
+const UNDO_MS = 10000
+
 export function useCartActions({ views, catalog, isBusy, onAdded }) {
 	const { toast } = usePlugin()
 	const { bill, addProduct, setQty, removeLine, restoreLine, setRate, setUnit, setCustomer, attachUnits, findLine } =
@@ -21,6 +23,7 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 
 	function addToBill(product, uom, qty = 1) {
 		if (isBusy()) return null
+		dropUndo()
 		const key = addProduct(product, uom, qty)
 		flashLine(key)
 		flashItem(product.item_code)
@@ -128,8 +131,9 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 	}
 
 	function removeFromView() {
-		if (view.value.name === 'line') removeLine(view.value.key)
+		const line = view.value.name === 'line' ? findLine(view.value.key) : null
 		views.finishView()
+		if (line) removeWithUndo(line)
 	}
 
 	function applyPrice(rate) {
@@ -142,20 +146,26 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 		navigation.reset()
 	}
 
-	function swipeRemove(line) {
+	function removeWithUndo(line) {
 		const index = bill.lines.findIndex((candidate) => candidate.key === line.key)
 		const removed = { ...line }
 		removeLine(line.key)
 		if (views.cartOpen.value) {
 			clearTimeout(removedTimer)
 			removedLine.value = { line: removed, index }
-			removedTimer = setTimeout(() => (removedLine.value = null), 5000)
+			removedTimer = setTimeout(dropUndo, UNDO_MS)
 			return
 		}
 		notify.success(__('{0} removed', [line.item_name]), {
 			id: 'commera-pos-line-removed',
+			duration: UNDO_MS,
 			action: { label: __('Undo'), onClick: () => restoreLine(removed, index) },
 		})
+	}
+
+	function dropUndo() {
+		clearTimeout(removedTimer)
+		removedLine.value = null
 	}
 
 	function undoRemove() {
@@ -165,6 +175,7 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 	}
 
 	function stepLine(line, delta) {
+		if (line.qty + delta <= 0) return removeWithUndo(line)
 		setQty(line.key, line.qty + delta)
 		flashLine(line.key)
 	}
@@ -185,10 +196,9 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 		removeFromView,
 		applyPrice,
 		pickCustomer,
-		swipeRemove,
+		removeWithUndo,
 		undoRemove,
 		stepLine,
-		removeLine: (line) => removeLine(line.key),
 		clearCustomer: () => setCustomer(null),
 	}
 }

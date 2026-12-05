@@ -26,7 +26,6 @@ const emit = defineEmits([
 	'step-line',
 	'change-price',
 	'remove-line',
-	'swipe-remove-line',
 	'undo-remove',
 	'customer',
 	'clear-customer',
@@ -127,7 +126,7 @@ const saveLabel = computed(
 					@open="emit('open-line', $event)"
 					@step="(stepLine, delta) => emit('step-line', stepLine, delta)"
 					@menu="menuLine = $event"
-					@remove="emit('swipe-remove-line', $event)"
+					@remove="emit('remove-line', $event)"
 				/>
 				<li v-if="!hasLines && !removedName" class="m-auto">
 					<EmptyState icon="lucide-scan-barcode" :title="__('No items yet')" />
