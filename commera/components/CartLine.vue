@@ -48,10 +48,7 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 		<div
 			ref="content"
 			class="relative flex flex-col gap-0.5 rounded-6 px-3 py-1.5 transition-colors duration-300"
-			:class="[
-				flashed ? 'bg-surface-gray-3' : 'bg-surface-gray-1',
-				checkReason ? 'border-s-4 border-outline-amber-4' : '',
-			]"
+			:class="flashed ? 'bg-surface-gray-3' : checkReason ? 'bg-surface-amber-1' : 'bg-surface-gray-1'"
 			v-bind="swipe.handlers"
 		>
 			<button
