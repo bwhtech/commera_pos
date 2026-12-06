@@ -1,10 +1,18 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { Button, ErrorMessage } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { HIT_AREA, useControlSize } from '../shared/sizes'
 
-defineProps({
+// A fade only on the side that has more chips, so a full row never looks cut off by accident.
+const EDGE_FADES = {
+	none: '',
+	end: '[mask-image:linear-gradient(to_right,black_80%,transparent)]',
+	start: '[mask-image:linear-gradient(to_left,black_80%,transparent)]',
+	both: '[mask-image:linear-gradient(to_right,transparent,black_15%,black_85%,transparent)]',
+}
+
+const props = defineProps({
 	picks: { type: Array, default: () => [] },
 	transcript: { type: String, default: '' },
 	problem: { type: String, default: '' },
@@ -12,6 +20,35 @@ defineProps({
 const emit = defineEmits(['pick', 'skip', 'dismiss', 'dismiss-problem'])
 const controlSize = useControlSize()
 const chipSize = computed(() => (controlSize.value === 'lg' ? 'md' : 'sm'))
+const chipRow = ref(null)
+const edges = ref({ start: false, end: false })
+const showFullTranscript = ref(false)
+const edgeFade = computed(() => {
+	const { start, end } = edges.value
+	return EDGE_FADES[start && end ? 'both' : start ? 'start' : end ? 'end' : 'none']
+})
+
+function measureEdges() {
+	const row = chipRow.value
+	if (!row) return
+	const scrolled = Math.abs(row.scrollLeft)
+	edges.value = { start: scrolled > 2, end: scrolled + row.clientWidth < row.scrollWidth - 2 }
+}
+
+const resizeObserver = new ResizeObserver(measureEdges)
+watch(chipRow, (row, oldRow) => {
+	if (oldRow) resizeObserver.unobserve(oldRow)
+	if (row) resizeObserver.observe(row)
+})
+watch(
+	() => props.picks.length,
+	() => requestAnimationFrame(measureEdges)
+)
+watch(
+	() => props.transcript,
+	() => (showFullTranscript.value = false)
+)
+onBeforeUnmount(() => resizeObserver.disconnect())
 </script>
 
 <template>
@@ -29,56 +66,75 @@ const chipSize = computed(() => (controlSize.value === 'lg' ? 'md' : 'sm'))
 		</div>
 		<div
 			v-if="picks.length || transcript"
-			class="flex items-start gap-2 rounded-6 bg-surface-amber-2 py-1 pe-1 ps-3"
+			class="flex min-w-0 flex-col gap-1 rounded-6 bg-surface-amber-2 py-1 pe-1 ps-3"
 			role="status"
 		>
-			<div class="flex min-w-0 flex-1 flex-col gap-1 py-1">
-				<div v-if="picks.length" class="flex flex-wrap items-center gap-1.5">
-					<span class="text-sm font-medium text-ink-amber-8">{{ __('Not sure:') }}</span>
-					<span v-for="(pick, index) in picks" :key="index" class="inline-flex max-w-full items-center">
-						<Button
-							variant="outline"
-							:size="chipSize"
-							class="min-w-0 touch-manipulation rounded-e-none"
-							:class="HIT_AREA"
-							icon-left="lucide-search"
-							:aria-label="__('Search for {0}', [pick.suggestions?.[0]?.item_name || pick.heard])"
-							@click="emit('pick', pick)"
-						>
-							{{ pick.heard || pick.item_name }}
-						</Button>
-						<Button
-							variant="outline"
-							:size="chipSize"
-							class="-ms-px touch-manipulation rounded-s-none"
-							:class="HIT_AREA"
-							icon="lucide-x"
-							:aria-label="__('Skip {0}', [pick.heard || pick.item_name])"
-							@click="emit('skip', pick)"
-						/>
-					</span>
-				</div>
-				<p v-if="transcript" class="text-sm text-ink-amber-8 [overflow-wrap:anywhere]">
+			<div class="flex min-w-0 items-center gap-2">
+				<span v-if="picks.length" class="min-w-0 flex-1 text-sm font-medium text-ink-amber-8">
+					{{ __('Not sure · {0}', [picks.length]) }}
+				</span>
+				<button
+					v-else
+					type="button"
+					class="min-w-0 flex-1 py-1 text-start text-sm text-ink-amber-8 [overflow-wrap:anywhere]"
+					:class="showFullTranscript ? '' : 'line-clamp-2'"
+					:aria-expanded="showFullTranscript"
+					@click="showFullTranscript = !showFullTranscript"
+				>
 					{{ __('Heard: {0}', [transcript]) }}
-				</p>
+				</button>
+				<Button
+					variant="ghost"
+					:size="controlSize"
+					:class="HIT_AREA"
+					:icon="picks.length ? undefined : 'lucide-x'"
+					:label="picks.length ? __('Skip all') : undefined"
+					:aria-label="picks.length ? __('Skip all') : __('Dismiss')"
+					@click="emit('dismiss')"
+				/>
 			</div>
-			<Button
+			<!-- one scrolling row keeps the strip one chip tall however long the list; contain stops Android's back swipe -->
+			<div
 				v-if="picks.length"
-				variant="ghost"
-				:size="controlSize"
-				:class="HIT_AREA"
-				:label="__('Skip all')"
-				@click="emit('dismiss')"
-			/>
-			<Button
-				v-else
-				variant="ghost"
-				:size="controlSize"
-				:class="HIT_AREA"
-				icon="lucide-x"
-				:aria-label="__('Dismiss')"
-				@click="emit('dismiss')"
-			/>
+				ref="chipRow"
+				class="-me-1 -ms-3 flex gap-1.5 overflow-x-auto overscroll-x-contain pb-1.5 pe-1 ps-3 [scrollbar-width:none]"
+				:class="edgeFade"
+				@scroll.passive="measureEdges"
+			>
+				<span v-for="(pick, index) in picks" :key="index" class="inline-flex shrink-0 items-center">
+					<Button
+						variant="outline"
+						:size="chipSize"
+						class="max-w-44 touch-manipulation rounded-e-none"
+						:class="HIT_AREA"
+						icon-left="lucide-search"
+						:tooltip="pick.heard || pick.item_name"
+						:aria-label="__('Search for {0}', [pick.suggestions?.[0]?.item_name || pick.heard])"
+						@click="emit('pick', pick)"
+					>
+						<span class="truncate">{{ pick.heard || pick.item_name }}</span>
+					</Button>
+					<Button
+						variant="outline"
+						:size="chipSize"
+						class="-ms-px touch-manipulation rounded-s-none"
+						:class="HIT_AREA"
+						icon="lucide-x"
+						:aria-label="__('Skip {0}', [pick.heard || pick.item_name])"
+						@click="emit('skip', pick)"
+					/>
+				</span>
+			</div>
+			<button
+				v-if="picks.length && transcript"
+				type="button"
+				class="pb-1 pe-2 text-start text-sm text-ink-amber-8 [overflow-wrap:anywhere]"
+				:class="showFullTranscript ? '' : 'line-clamp-2'"
+				:aria-expanded="showFullTranscript"
+				@click="showFullTranscript = !showFullTranscript"
+			>
+				{{ __('Heard: {0}', [transcript]) }}
+			</button>
 		</div>
 	</div>
 </template>
