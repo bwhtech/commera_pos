@@ -1,4 +1,5 @@
 import frappe
+from erpnext.accounts.doctype.pos_profile.pos_profile import get_item_groups as get_profile_item_groups
 from frappe import _
 from frappe.locale import get_number_format
 from frappe.utils import cint, cstr, flt, get_fullname, validate_phone_number
@@ -32,7 +33,7 @@ def get_pos_context() -> dict:
 		"allow_rate_change": cint(pos_profile.allow_rate_change),
 		"rounds_total": not cint(pos_profile.disable_rounded_total)
 		and not cint(frappe.db.get_single_value("Global Defaults", "disable_rounded_total")),
-		"item_groups": get_item_groups(),
+		"item_groups": get_item_groups(pos_profile),
 		"favorites_item_group": settings.favorites_item_group,
 		"number_format": str(get_number_format()),
 		"user": frappe.session.user,
@@ -50,14 +51,15 @@ def get_products(
 	page_length: int = 40,
 ) -> dict:
 	pos_profile = get_pos_profile()
-	filters = dict(SELLABLE_ITEM_FILTERS)
-	if cint(favorites):
-		favorites_item_group = get_pos_settings().favorites_item_group
-		if not favorites_item_group:
+	filters = get_sellable_item_filters(pos_profile)
+	chosen_item_group = get_pos_settings().favorites_item_group if cint(favorites) else item_group
+	if cint(favorites) and not chosen_item_group:
+		return {"products": [], "total": 0}
+	if chosen_item_group:
+		allowed_item_groups = filters.get("item_group")
+		if allowed_item_groups and chosen_item_group not in allowed_item_groups[1]:
 			return {"products": [], "total": 0}
-		filters["item_group"] = favorites_item_group
-	elif item_group:
-		filters["item_group"] = item_group
+		filters["item_group"] = chosen_item_group
 
 	or_filters = get_search_filters(cstr(search).strip())
 	items = frappe.get_list(
@@ -85,7 +87,7 @@ def get_product_by_barcode(barcode: str) -> dict:
 	items = (
 		frappe.get_list(
 			"Item",
-			filters={**SELLABLE_ITEM_FILTERS, "name": barcode_row.parent},
+			filters={**get_sellable_item_filters(pos_profile), "name": barcode_row.parent},
 			fields=get_item_fields(),
 		)
 		if barcode and barcode_row
@@ -157,9 +159,20 @@ def get_payment_modes(pos_profile) -> list[dict]:
 	]
 
 
-def get_item_groups() -> list[dict]:
+def get_sellable_item_filters(pos_profile) -> dict:
+	filters = dict(SELLABLE_ITEM_FILTERS)
+	if allowed_item_groups := get_profile_item_groups(pos_profile.name):
+		filters["item_group"] = ["in", allowed_item_groups]
+	return filters
+
+
+def get_item_groups(pos_profile) -> list[dict]:
 	group_names = frappe.get_list(
-		"Item", filters=SELLABLE_ITEM_FILTERS, fields=["item_group"], distinct=True, pluck="item_group"
+		"Item",
+		filters=get_sellable_item_filters(pos_profile),
+		fields=["item_group"],
+		distinct=True,
+		pluck="item_group",
 	)
 	labels = dict(
 		frappe.get_all(

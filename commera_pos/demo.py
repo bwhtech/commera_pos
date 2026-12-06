@@ -767,10 +767,17 @@ def setup_kirana_demo():
 	add_kirana_images()
 	retire_old_demo_items()
 	discard_retired_bills()
+	limit_counter_to_kirana_groups()
 	frappe.db.set_single_value("Commera POS Settings", "favorites_item_group", KIRANA_FAVORITES_GROUP)
 	kirana_codes = [row["item_code"] for row in KIRANA_ITEMS]
 	receive_stock(get_restock_quantities(kirana_codes, get_kirana_stock_targets()), price_list)
 	frappe.db.commit()
+
+
+def limit_counter_to_kirana_groups():
+	pos_profile = frappe.get_doc("POS Profile", POS_PROFILE)
+	pos_profile.set("item_groups", [{"item_group": GROCERIES}, {"item_group": KIRANA_FAVORITES_GROUP}])
+	pos_profile.save()
 
 
 def add_kirana_uoms():
