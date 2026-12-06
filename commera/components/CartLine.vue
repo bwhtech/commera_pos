@@ -6,6 +6,7 @@ import { useBill } from '../shared/bill'
 import { formatQty } from '../shared/format'
 import { useSwipeReveal } from '../shared/gestures'
 import { usePhone } from '../shared/layout'
+import FlowIcon from './FlowIcon.vue'
 import { HIT_AREA, useControlSize } from '../shared/sizes'
 
 const props = defineProps({
@@ -67,9 +68,14 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 						<span class="min-w-0 text-base font-medium leading-snug text-ink-gray-9 [overflow-wrap:anywhere]">
 							{{ line.item_name }}
 						</span>
-						<Badge v-if="voiceLines[line.key]" theme="blue" variant="subtle" size="sm" :label="__('AI')" class="shrink-0">
+						<Badge v-if="voiceLines[line.key] === 'ai'" theme="blue" variant="subtle" size="sm" :label="__('AI')" class="shrink-0">
 							<template #prefix>
-								<span class="lucide-sparkles size-3" aria-hidden="true" />
+								<FlowIcon class="size-3" />
+							</template>
+						</Badge>
+						<Badge v-else-if="voiceLines[line.key]" theme="gray" variant="subtle" size="sm" :label="__('Voice')" class="shrink-0">
+							<template #prefix>
+								<span class="lucide-mic size-3" aria-hidden="true" />
 							</template>
 						</Badge>
 					</span>

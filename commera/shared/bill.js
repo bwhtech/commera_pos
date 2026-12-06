@@ -94,8 +94,8 @@ function createBillStore() {
 		checkReasons[key] = reason
 	}
 
-	function markVoiceLine(key) {
-		voiceLines[key] = true
+	function markVoiceLine(key, pickedByAi = false) {
+		voiceLines[key] = pickedByAi ? 'ai' : 'voice'
 	}
 
 	function clearCheck(key) {

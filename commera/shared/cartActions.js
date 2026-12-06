@@ -111,7 +111,7 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 				unmatched.push(line)
 				continue
 			}
-			markVoiceLine(key)
+			markVoiceLine(key, line.resolved_by === 'ai')
 			if (line.amber) flagForCheck(key, line.reasons?.[0] || __('Check this line'))
 			else if (line.uom && !unit) flagForCheck(key, __('Unit {0} not found', [line.uom]))
 			else if (qty !== spokenQty) flagForCheck(key, __('Quantity rounded to {0}', [qty]))
