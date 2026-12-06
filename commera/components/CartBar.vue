@@ -14,6 +14,7 @@ defineProps({
 	heldCount: { type: Number, default: 0 },
 	payLabel: { type: String, default: '' },
 	loading: { type: Boolean, default: false },
+	checkCount: { type: Number, default: 0 },
 })
 const emit = defineEmits(['open', 'held-bills', 'pay'])
 
@@ -34,6 +35,10 @@ defineExpose({ bump: () => bump(countText.value) })
 					<span v-if="saveProblem" class="flex min-w-0 items-center gap-1 text-sm font-normal text-ink-red-4">
 						<span class="lucide-cloud-off size-3.5 shrink-0" aria-hidden="true" />
 						<span class="truncate">{{ saveProblem }}</span>
+					</span>
+					<span v-else-if="checkCount" class="flex min-w-0 items-center gap-1 text-sm font-normal text-ink-amber-7">
+						<span class="lucide-triangle-alert size-3.5 shrink-0" aria-hidden="true" />
+						<span class="truncate">{{ __('{0} to check', [checkCount]) }}</span>
 					</span>
 					<span v-else class="truncate text-sm font-normal text-ink-gray-5">{{ customerLabel }}</span>
 				</span>

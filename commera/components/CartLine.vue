@@ -5,6 +5,7 @@ import { __ } from '@commera/admin'
 import { useBill } from '../shared/bill'
 import { formatQty } from '../shared/format'
 import { useSwipeReveal } from '../shared/gestures'
+import { usePhone } from '../shared/layout'
 import { HIT_AREA, useControlSize } from '../shared/sizes'
 
 const props = defineProps({
@@ -15,7 +16,8 @@ const props = defineProps({
 })
 const emit = defineEmits(['open', 'step', 'menu', 'remove'])
 
-const { aiChecks } = useBill()
+const { voiceLines } = useBill()
+const phone = usePhone()
 const controlSize = useControlSize()
 const content = ref(null)
 const swipe = useSwipeReveal(content, { onCommit: () => emit('remove', props.line) })
@@ -57,18 +59,26 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 				class="flex min-w-0 items-start gap-3 rounded-4 pt-0.5 text-left touch-manipulation select-none [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2"
 				@click="emit('open', line)"
 			>
-				<span class="flex min-w-0 flex-1 flex-col">
-					<span class="text-base font-medium leading-snug text-ink-gray-9 [overflow-wrap:anywhere]">
-						{{ line.item_name }}
-					</span>
-					<span v-if="checkReason" class="mt-0.5 flex min-w-0 items-start gap-1">
-						<Badge v-if="aiChecks[line.key]" theme="blue" size="lg" :label="__('AI')" class="shrink-0" />
-						<Badge theme="amber" size="lg" class="max-w-full !h-auto py-0.5">
+				<span class="flex min-w-0 flex-1 flex-col gap-0.5">
+					<span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+						<span
+							v-if="checkReason && phone"
+							class="lucide-triangle-alert size-4 shrink-0 text-ink-amber-7"
+							:aria-label="checkReason"
+							role="img"
+						/>
+						<span class="min-w-0 text-base font-medium leading-snug text-ink-gray-9 [overflow-wrap:anywhere]">
+							{{ line.item_name }}
+						</span>
+						<Badge v-if="voiceLines[line.key]" theme="blue" variant="subtle" size="sm" :label="__('AI')" class="shrink-0">
 							<template #prefix>
-								<span class="lucide-triangle-alert size-3" aria-hidden="true" />
+								<span class="lucide-sparkles size-3" aria-hidden="true" />
 							</template>
-							<span class="whitespace-normal [overflow-wrap:anywhere]">{{ checkReason }}</span>
 						</Badge>
+					</span>
+					<span v-if="checkReason && !phone" class="flex min-w-0 items-start gap-1 text-sm text-ink-amber-7">
+						<span class="lucide-triangle-alert mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+						<span class="min-w-0 [overflow-wrap:anywhere]">{{ checkReason }}</span>
 					</span>
 				</span>
 				<span class="shrink-0 whitespace-nowrap text-base font-semibold tabular-nums text-ink-gray-9">

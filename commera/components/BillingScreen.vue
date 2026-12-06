@@ -353,6 +353,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 				:line-count="bill.lines.length"
 				:customer-label="customerLabel"
 				:save-problem="saveProblem"
+				:check-count="Object.keys(checkReasons).length"
 				:held-count="held.heldBills.value.length"
 				:pay-label="__('Pay {0}', [formatMoney(payableTotal)])"
 				:loading="billLoading"

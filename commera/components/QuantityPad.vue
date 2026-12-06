@@ -16,6 +16,7 @@ const props = defineProps({
 	adding: { type: Boolean, default: false },
 	allowRateChange: { type: Boolean, default: true },
 	active: { type: Boolean, default: true },
+	checkReason: { type: String, default: '' },
 })
 const emit = defineEmits(['apply', 'remove', 'change-unit', 'change-price'])
 
@@ -69,6 +70,10 @@ useKeypadKeys(() => props.active, { press, enter: apply })
 
 <template>
 	<div class="flex flex-col gap-3">
+		<p v-if="checkReason" class="flex items-start gap-2 rounded-6 bg-surface-amber-2 px-3 py-2 text-base text-ink-amber-8">
+			<span class="lucide-triangle-alert mt-1 size-4 shrink-0" aria-hidden="true" />
+			<span class="min-w-0 [overflow-wrap:anywhere]">{{ checkReason }}</span>
+		</p>
 		<Segmented
 			v-if="unitOptions.length > 1"
 			:model-value="line.uom"

@@ -16,6 +16,8 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 		bill,
 		addProduct,
 		flagForCheck,
+		markVoiceLine,
+		checkReasons,
 		clearCheck,
 		setQty,
 		removeLine,
@@ -109,7 +111,8 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 				unmatched.push(line)
 				continue
 			}
-			if (line.amber) flagForCheck(key, line.reasons?.[0] || __('Check this line'), line.resolved_by === 'ai')
+			markVoiceLine(key)
+			if (line.amber) flagForCheck(key, line.reasons?.[0] || __('Check this line'))
 			else if (line.uom && !unit) flagForCheck(key, __('Unit {0} not found', [line.uom]))
 			else if (qty !== spokenQty) flagForCheck(key, __('Quantity rounded to {0}', [qty]))
 		}
@@ -136,9 +139,10 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 	}
 
 	async function openLine(line) {
+		const reason = checkReasons[line.key] ?? ''
 		clearCheck(line.key)
 		await withUnits(line.key)
-		views.showView({ name: 'line', key: line.key })
+		views.showView({ name: 'line', key: line.key, reason })
 	}
 
 	async function openPrice(line) {

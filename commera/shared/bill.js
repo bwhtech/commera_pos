@@ -55,7 +55,7 @@ function createBillStore() {
 	const online = ref(navigator.onLine)
 	const roundsTotal = ref(true)
 	const checkReasons = reactive({})
-	const aiChecks = reactive({})
+	const voiceLines = reactive({})
 	const saveRequest = useMethodAction(`${BILL_API}save_bill`, { quiet: true })
 	const getRequest = useMethodRead(`${BILL_API}get_bill`, { immediate: false })
 	let revision = 0
@@ -90,19 +90,21 @@ function createBillStore() {
 		return bill.lines.find((line) => line.key === key)
 	}
 
-	function flagForCheck(key, reason, byAi = false) {
+	function flagForCheck(key, reason) {
 		checkReasons[key] = reason
-		if (byAi) aiChecks[key] = true
-		else delete aiChecks[key]
+	}
+
+	function markVoiceLine(key) {
+		voiceLines[key] = true
 	}
 
 	function clearCheck(key) {
 		delete checkReasons[key]
-		delete aiChecks[key]
 	}
 
-	function clearChecks() {
-		for (const key of Object.keys(checkReasons)) clearCheck(key)
+	function clearLineMarks() {
+		for (const key of Object.keys(checkReasons)) delete checkReasons[key]
+		for (const key of Object.keys(voiceLines)) delete voiceLines[key]
 	}
 
 	function addProduct(product, uom, qty = 1) {
@@ -307,7 +309,7 @@ function createBillStore() {
 			return false
 		}
 		Object.assign(bill, emptyBill())
-		clearChecks()
+		clearLineMarks()
 		adopt(response, true)
 		revision = savedRevision = 0
 		saveState.value = 'saved'
@@ -335,7 +337,7 @@ function createBillStore() {
 		stopRetry()
 		generation += 1
 		Object.assign(bill, emptyBill())
-		clearChecks()
+		clearLineMarks()
 		revision = savedRevision = 0
 		saveState.value = 'saved'
 		loading.value = false
@@ -356,7 +358,8 @@ function createBillStore() {
 		online,
 		roundsTotal,
 		checkReasons,
-		aiChecks,
+		voiceLines,
+		markVoiceLine,
 		rounding,
 		lineCount,
 		localSubtotal,
