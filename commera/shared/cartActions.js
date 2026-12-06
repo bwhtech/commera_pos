@@ -109,7 +109,7 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 				unmatched.push(line)
 				continue
 			}
-			if (line.amber) flagForCheck(key, line.reasons?.[0] || __('Check this line'))
+			if (line.amber) flagForCheck(key, line.reasons?.[0] || __('Check this line'), line.resolved_by === 'ai')
 			else if (line.uom && !unit) flagForCheck(key, __('Unit {0} not found', [line.uom]))
 			else if (qty !== spokenQty) flagForCheck(key, __('Quantity rounded to {0}', [qty]))
 		}

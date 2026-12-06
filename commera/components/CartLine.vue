@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { Badge, Button } from 'frappe-ui'
 import { __ } from '@commera/admin'
+import { useBill } from '../shared/bill'
 import { formatQty } from '../shared/format'
 import { useSwipeReveal } from '../shared/gestures'
 import { HIT_AREA, useControlSize } from '../shared/sizes'
@@ -14,6 +15,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['open', 'step', 'menu', 'remove'])
 
+const { aiChecks } = useBill()
 const controlSize = useControlSize()
 const content = ref(null)
 const swipe = useSwipeReveal(content, { onCommit: () => emit('remove', props.line) })
@@ -59,12 +61,15 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 					<span class="text-base font-medium leading-snug text-ink-gray-9 [overflow-wrap:anywhere]">
 						{{ line.item_name }}
 					</span>
-					<Badge v-if="checkReason" theme="amber" size="lg" class="mt-0.5 max-w-full self-start !h-auto py-0.5">
-						<template #prefix>
-							<span class="lucide-triangle-alert size-3" aria-hidden="true" />
-						</template>
-						<span class="whitespace-normal [overflow-wrap:anywhere]">{{ checkReason }}</span>
-					</Badge>
+					<span v-if="checkReason" class="mt-0.5 flex min-w-0 items-start gap-1">
+						<Badge v-if="aiChecks[line.key]" theme="blue" size="lg" :label="__('AI')" class="shrink-0" />
+						<Badge theme="amber" size="lg" class="max-w-full !h-auto py-0.5">
+							<template #prefix>
+								<span class="lucide-triangle-alert size-3" aria-hidden="true" />
+							</template>
+							<span class="whitespace-normal [overflow-wrap:anywhere]">{{ checkReason }}</span>
+						</Badge>
+					</span>
 				</span>
 				<span class="shrink-0 whitespace-nowrap text-base font-semibold tabular-nums text-ink-gray-9">
 					{{ formatMoney(line.qty * line.rate) }}

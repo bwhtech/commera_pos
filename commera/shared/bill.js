@@ -55,6 +55,7 @@ function createBillStore() {
 	const online = ref(navigator.onLine)
 	const roundsTotal = ref(true)
 	const checkReasons = reactive({})
+	const aiChecks = reactive({})
 	const saveRequest = useMethodAction(`${BILL_API}save_bill`, { quiet: true })
 	const getRequest = useMethodRead(`${BILL_API}get_bill`, { immediate: false })
 	let revision = 0
@@ -89,16 +90,19 @@ function createBillStore() {
 		return bill.lines.find((line) => line.key === key)
 	}
 
-	function flagForCheck(key, reason) {
+	function flagForCheck(key, reason, byAi = false) {
 		checkReasons[key] = reason
+		if (byAi) aiChecks[key] = true
+		else delete aiChecks[key]
 	}
 
 	function clearCheck(key) {
 		delete checkReasons[key]
+		delete aiChecks[key]
 	}
 
 	function clearChecks() {
-		for (const key of Object.keys(checkReasons)) delete checkReasons[key]
+		for (const key of Object.keys(checkReasons)) clearCheck(key)
 	}
 
 	function addProduct(product, uom, qty = 1) {
@@ -352,6 +356,7 @@ function createBillStore() {
 		online,
 		roundsTotal,
 		checkReasons,
+		aiChecks,
 		rounding,
 		lineCount,
 		localSubtotal,
