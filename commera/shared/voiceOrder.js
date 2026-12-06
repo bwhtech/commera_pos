@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { __, useMethodAction } from '@commera/admin'
 import { VOICE_API } from './api'
+import { useBill } from './bill'
 import { prepareRecording } from './voiceAudio'
 import { useVoiceRecorder } from './voiceRecorder'
 
@@ -36,10 +37,11 @@ function serverMessage(body) {
 }
 
 // frappe-ui calls cannot send a file, so this posts the form itself with the session's CSRF token.
-async function sendRecording(blob, recordedSeconds) {
+async function sendRecording(blob, recordedSeconds, billName) {
 	const form = new FormData()
 	form.append('audio', blob, 'order.wav')
 	form.append('recorded_seconds', recordedSeconds.toFixed(2))
+	if (billName) form.append('bill', billName)
 	let response
 	try {
 		response = await fetch(`/api/method/${VOICE_API}read_order`, {
@@ -59,6 +61,8 @@ async function sendRecording(blob, recordedSeconds) {
 
 export function useVoiceOrder({ addLines }) {
 	const recorder = useVoiceRecorder()
+	const { bill } = useBill()
+	const linkRequest = useMethodAction(`${VOICE_API}link_voice_log`, { quiet: true })
 	let starting = false
 
 	function showTranscript(text) {
@@ -86,9 +90,14 @@ export function useVoiceOrder({ addLines }) {
 				problem.value = __("Didn't catch that, try again")
 				return
 			}
-			const order = await sendRecording(prepared.blob, prepared.recordedSeconds)
+			const billName = bill.name || null
+			const order = await sendRecording(prepared.blob, prepared.recordedSeconds, billName)
 			const unmatched = await addLines(order.lines ?? [])
 			const voiceLog = order.voice_log ?? null
+			// A new bill only gets its name on the first save, which addLines waits for.
+			if (!billName && voiceLog && bill.name) {
+				linkRequest.submit({ voice_log: voiceLog, bill: bill.name }).catch((error) => console.error(error))
+			}
 			picks.value = [...picks.value, ...unmatched.map((pick) => ({ ...pick, voice_log: voiceLog }))]
 			showTranscript(order.transcript ?? '')
 			if (!order.lines?.length) problem.value = __("Didn't catch that, try again")
