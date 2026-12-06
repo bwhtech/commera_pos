@@ -32,6 +32,7 @@ PICK_REASONS = {
 	"low_confidence": "Heard '{heard}' — not sure which item, pick one",
 	"qty_without_item": "Heard '{heard}' — no item name, pick one",
 	"alone_before_first_qty": "Heard '{heard}' on its own — may be a greeting, remove it if so",
+	"pack_size_mismatch": "Heard '{heard}' — the spoken size does not match this pack, check it",
 }
 
 

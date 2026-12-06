@@ -200,6 +200,31 @@ class TestVoice(IntegrationTestCase):
 		)
 		self.assertFalse(any(line["amber"] for line in result["lines"]))
 
+	def test_spoken_pack_size_bills_one_pack_and_picks_the_matching_size(self):
+		frappe.set_user("Administrator")
+		atta = add_stock_item(f"{PREFIX}-ATTA", f"{PREFIX} Atta 5kg", "All Item Groups", BAG_UOM, [])
+		add_alias(atta, "आशीर्वाद आटा")
+		for size in ("500g", "1kg"):
+			namkeen = add_stock_item(
+				f"{PREFIX}-NAMKEEN-{size}", f"{PREFIX} Namkeen {size}", "All Item Groups", BAG_UOM, []
+			)
+			add_alias(namkeen, "बालाजी")
+			add_item_price(self.counter.price_list, namkeen, BAG_UOM, 100)
+		add_item_price(self.counter.price_list, atta, BAG_UOM, 220)
+		clear_voice_catalog()
+		frappe.set_user(self.counter.cashier)
+
+		[five_kilo] = voice.parse_order_text("आशीर्वाद आटा 5 किलो")["lines"]
+		self.assertEqual((five_kilo["item_code"], five_kilo["qty"], five_kilo["uom"]), (atta, 1, BAG_UOM))
+		self.assertFalse(five_kilo["amber"])
+
+		[ten_kilo] = voice.parse_order_text("आशीर्वाद आटा 10 किलो")["lines"]
+		self.assertEqual((ten_kilo["item_code"], ten_kilo["qty"]), (atta, 1))
+		self.assertTrue(ten_kilo["amber"])
+
+		[half_kilo] = voice.parse_order_text("बालाजी आधा किलो")["lines"]
+		self.assertEqual((half_kilo["item_code"], half_kilo["qty"]), (f"{PREFIX}-NAMKEEN-500g", 1))
+
 	def test_spoken_rate_is_returned_and_flagged_not_charged_without_rate_change(self):
 		frappe.db.set_value("POS Profile", self.counter.pos_profile, "allow_rate_change", 0)
 		frappe.clear_document_cache("POS Profile", self.counter.pos_profile)

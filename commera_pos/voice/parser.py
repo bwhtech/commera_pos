@@ -139,7 +139,12 @@ PICK_REASONS = {
 	"low_confidence": "heard “{heard}”; not sure which item this is, pick one",
 	"qty_without_item": "heard “{heard}”; no item name recognised, pick one",
 	"alone_before_first_qty": "heard “{heard}” on its own before the first quantity; may be a greeting",
+	"pack_size_mismatch": "heard “{heard}”; the spoken size does not match this pack, check it",
 }
+
+PACK_SIZE_PATTERN = re.compile(r"(\d+(?:\.\d+)?)\s*(kg|kgs|g|gm|gms|gram|grams|l|ltr|litre|liter|ml)\b", re.I)
+GRAMS_PER_PACK_UNIT = {"kg": 1000, "kgs": 1000, "l": 1000, "ltr": 1000, "litre": 1000, "liter": 1000}
+GRAMS_PER_SPOKEN_UNIT = {"kg": 1000, "g": 1, "litre": 1000, "ml": 1}
 
 
 def is_devanagari(text: str) -> bool:
@@ -953,6 +958,15 @@ def build_lines(elements: list[dict], index: dict) -> dict:
 			continue
 
 		item_code, confidence = resolve_mention(element)
+		spoken_grams = get_spoken_grams(element["qty"])
+		if not item_code and spoken_grams:
+			sized_codes = [
+				code
+				for code in element["items"]
+				if get_pack_grams(index["items"][code]["item_name"]) == spoken_grams
+			]
+			if len(sized_codes) == 1:
+				item_code, confidence = sized_codes[0], 1.0
 		if not item_code:
 			reason = element.get("unresolved") or "ambiguous"
 			item_codes = sorted(element["items"])
@@ -964,6 +978,12 @@ def build_lines(elements: list[dict], index: dict) -> dict:
 		item = index["items"][item_code]
 		uom = spoken_uom((element["qty"] or {}).get("unit"), item) or item["uom"]
 		qty, qty_spoken = convert_quantity(element["qty"], uom)
+		pack_size_mismatch = False
+		if spoken_grams and not spoken_uom(element["qty"]["unit"], item):
+			pack_grams = get_pack_grams(item["item_name"])
+			if pack_grams:
+				qty = 1.0
+				pack_size_mismatch = pack_grams != spoken_grams
 		rate = element["rate"] if element["rate"] is not None else list_rate(item, uom)
 		if element["amount"] is not None and not qty_spoken and rate:
 			qty, qty_spoken = round(element["amount"] / rate, 3), True
@@ -1000,9 +1020,28 @@ def build_lines(elements: list[dict], index: dict) -> dict:
 				reason="alone_before_first_qty",
 				flag_reasons=[PICK_REASONS["alone_before_first_qty"].format(heard=element["heard"])],
 			)
+		elif pack_size_mismatch:
+			line.update(
+				amber=True,
+				reason="pack_size_mismatch",
+				flag_reasons=[PICK_REASONS["pack_size_mismatch"].format(heard=element["heard"])],
+			)
 		line_by_item[(item_code, uom)] = line
 		lines.append(line)
 	return {"lines": lines}
+
+
+def get_pack_grams(item_name: str) -> float | None:
+	match = PACK_SIZE_PATTERN.search(item_name or "")
+	if not match:
+		return None
+	return flt(match.group(1)) * GRAMS_PER_PACK_UNIT.get(match.group(2).lower(), 1)
+
+
+def get_spoken_grams(quantity: dict | None) -> float | None:
+	if not quantity or quantity.get("unit") not in GRAMS_PER_SPOKEN_UNIT:
+		return None
+	return flt(quantity["value"]) * GRAMS_PER_SPOKEN_UNIT[quantity["unit"]]
 
 
 def pick_line(
