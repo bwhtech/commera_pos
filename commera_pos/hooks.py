@@ -23,6 +23,7 @@ doc_events = {
 		"after_rename": clear_voice_catalog,
 	},
 	"Item Price": {"on_update": clear_voice_catalog, "on_trash": clear_voice_catalog},
+	"POS Profile": {"on_update": clear_voice_catalog},
 }
 
 scheduler_events = {"daily": ["commera_pos.voice.review.delete_old_voice_audio"]}

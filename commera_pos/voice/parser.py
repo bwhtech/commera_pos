@@ -986,12 +986,12 @@ def build_lines(elements: list[dict], index: dict) -> dict:
 				pack_size_mismatch = pack_grams != spoken_grams
 		rate = element["rate"] if element["rate"] is not None else list_rate(item, uom)
 		if element["amount"] is not None and not qty_spoken and rate:
-			qty, qty_spoken = round(element["amount"] / rate, 3), True
+			qty, qty_spoken = round(element["amount"] / rate, 6), True
 
 		existing = line_by_item.get((item_code, uom))
 		if existing:
 			if qty_spoken:
-				existing["qty"] = qty if not existing["qty_spoken"] else round(existing["qty"] + qty, 3)
+				existing["qty"] = qty if not existing["qty_spoken"] else round(existing["qty"] + qty, 6)
 				existing["qty_spoken"] = True
 			if element["rate"] is not None:
 				existing["rate"] = rate

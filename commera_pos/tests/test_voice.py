@@ -11,7 +11,7 @@ from werkzeug.test import EnvironBuilder
 from commera_pos.api import bill, shift, voice
 from commera_pos.context import SETTINGS_DOCTYPE
 from commera_pos.tests.test_bill import add_counter, add_stock_item
-from commera_pos.tests.test_catalog import add_item_price, add_uom
+from commera_pos.tests.test_catalog import add_item_price, add_uom, save_counter_item_groups
 from commera_pos.voice import resolver, speech
 from commera_pos.voice.catalog import ALIAS_DOCTYPE, clear_voice_catalog, get_keyterms, get_voice_lexicon
 
@@ -193,6 +193,46 @@ class TestVoice(IntegrationTestCase):
 			},
 		]
 		self.assertEqual(get_keyterms(rows), ["Sona Rice", "चावल", "Aaa Sugar", "चीनी", "बासमती"])
+
+	def test_spoken_amount_bills_that_amount_to_the_paisa(self):
+		frappe.set_user("Administrator")
+		cardamom = add_stock_item(f"{PREFIX}-ELAICHI", f"{PREFIX} Elaichi", "All Item Groups", KG_UOM, [])
+		add_alias(cardamom, "इलायची")
+		add_item_price(self.counter.price_list, cardamom, KG_UOM, 3200)
+		clear_voice_catalog()
+		frappe.set_user(self.counter.cashier)
+
+		[line] = voice.parse_order_text("पचास रुपये की इलायची")["lines"]
+		self.assertEqual((line["item_code"], line["qty"]), (cardamom, 0.015625))
+		self.assertEqual(round(line["qty"] * line["rate"], 2), 50)
+
+	def test_voice_hears_only_items_of_the_counter_groups(self):
+		frappe.set_user("Administrator")
+		counter_group, other_group = (
+			frappe.get_doc(
+				{
+					"doctype": "Item Group",
+					"item_group_name": f"{PREFIX} {name}",
+					"parent_item_group": "All Item Groups",
+				}
+			)
+			.insert()
+			.name
+			for name in ("Spices", "Hardware")
+		)
+		mace = add_stock_item(f"{PREFIX}-JAVITRI", f"{PREFIX} Javitri", counter_group, KG_UOM, [])
+		nails = add_stock_item(f"{PREFIX}-KEEL", f"{PREFIX} Keel", other_group, KG_UOM, [])
+		add_alias(mace, "जावित्री")
+		add_alias(nails, "कील")
+		for item_code in (mace, nails):
+			add_item_price(self.counter.price_list, item_code, KG_UOM, 100)
+		save_counter_item_groups(self.counter.pos_profile, [counter_group])
+		self.addCleanup(save_counter_item_groups, self.counter.pos_profile, [])
+		clear_voice_catalog()
+		frappe.set_user(self.counter.cashier)
+
+		lines = voice.parse_order_text("1 किलो जावित्री, 1 किलो कील")["lines"]
+		self.assertEqual([line["item_code"] for line in lines if line["item_code"]], [mace])
 
 	def test_typed_order_prices_kilo_and_bag_from_the_price_list(self):
 		result = voice.parse_order_text("2 किलो चीनी, 1 बोरी शक्कर")

@@ -5,7 +5,7 @@ from frappe import _
 from frappe.utils import cint, cstr, flt, now_datetime
 
 from commera_pos.api.bill import get_pos_quotation
-from commera_pos.api.catalog import SELLABLE_ITEM_FILTERS, get_item_units_map, get_price_list
+from commera_pos.api.catalog import get_item_units_map, get_price_list, get_sellable_item_filters
 from commera_pos.api.shift import get_required_shift
 from commera_pos.context import get_pos_profile, get_pos_settings
 from commera_pos.voice.catalog import ALIAS_DOCTYPE, get_catalog_items, get_voice_lexicon
@@ -49,7 +49,7 @@ def read_order(recorded_seconds: float | None = None, bill: str | None = None) -
 	if not audio:
 		frappe.throw(_("Send the recording as an audio file named audio."), title=_("No audio"))
 	audio_bytes = audio.read()
-	catalog = get_voice_lexicon(get_price_list(pos_profile))
+	catalog = get_voice_lexicon(get_price_list(pos_profile), pos_profile)
 
 	voice_log = frappe.new_doc(VOICE_LOG_DOCTYPE)
 	voice_log.user = frappe.session.user
@@ -97,7 +97,7 @@ def parse_order_text(text: str) -> dict:
 	text = cstr(text).strip()[:MAX_TEXT_LENGTH]
 	if not text:
 		frappe.throw(_("Type the order first."))
-	catalog = get_voice_lexicon(get_price_list(pos_profile))
+	catalog = get_voice_lexicon(get_price_list(pos_profile), pos_profile)
 	return {"transcript": text, "voice_log": None, "lines": read_lines(text, catalog, pos_profile)[0]}
 
 
@@ -145,11 +145,11 @@ def learn_alias(heard: str, item_code: str, voice_log: str | None = None) -> dic
 	heard = " ".join(cstr(heard).split())
 	if not heard:
 		frappe.throw(_("Send the words that were heard."))
-	if not frappe.db.exists("Item", {**SELLABLE_ITEM_FILTERS, "name": item_code}):
+	if not frappe.db.exists("Item", {**get_sellable_item_filters(pos_profile), "name": item_code}):
 		frappe.throw(_("{0} is not an item sold at the counter.").format(item_code), frappe.DoesNotExistError)
 	if voice_log:
 		save_correction(voice_log, heard, item_code)
-	index = get_voice_lexicon(get_price_list(pos_profile))["index"]
+	index = get_voice_lexicon(get_price_list(pos_profile), pos_profile)["index"]
 	if not is_learnable(heard, index):
 		return None
 	return format_alias(save_heard_alias(heard, item_code))
@@ -236,7 +236,7 @@ def read_lines(transcript: str, catalog: dict, pos_profile) -> tuple[list[dict],
 	items = (
 		frappe.get_all(
 			"Item",
-			filters={**SELLABLE_ITEM_FILTERS, "name": ["in", item_codes]},
+			filters={**get_sellable_item_filters(pos_profile), "name": ["in", item_codes]},
 			fields=["name", "stock_uom", "sales_uom"],
 		)
 		if item_codes
