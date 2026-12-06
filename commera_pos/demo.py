@@ -64,6 +64,7 @@ GROCERY_ITEMS = [
 RICE_BAG = {"item_code": "POS-RICE", "uom": BAG_UOM, "conversion_factor": 5, "rate": 575}
 KIRANA_GROUP = "Groceries"
 KIRANA_FAVORITES_GROUP = "Daily Essentials"
+SPICES_GROUP = "Spices"
 KIRANA_UOMS = ("Bag", "Box", "Pack", "Pcs", "Tin")
 KIRANA_IMAGE_FOLDER = "kirana"
 COMMERA_DEMO_GROUP = "Demo products"
@@ -279,6 +280,363 @@ KIRANA_ITEMS = [
 		"uoms": {"Bag": 30},
 		"prices": {"Bag": 3902.17, "Kg": 130.07},
 		"image": None,
+	},
+	{
+		"item_code": "AS-Laung Loose",
+		"item_name": "Laung",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 1400},
+		"image": None,
+		"spoken_names": [
+			"लौंग",
+			"लोंग",
+			"laung",
+			"long",
+			"lavang",
+		],
+	},
+	{
+		"item_code": "AS-Choti Elaichi Loose",
+		"item_name": "Choti Elaichi",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 3200},
+		"image": None,
+		"spoken_names": [
+			"छोटी इलायची",
+			"इलायची",
+			"elaichi",
+			"choti elaichi",
+			"hari elaichi",
+		],
+	},
+	{
+		"item_code": "AS-Badi Elaichi Loose",
+		"item_name": "Badi Elaichi",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 1800},
+		"image": None,
+		"spoken_names": [
+			"बड़ी इलायची",
+			"बड़ी इलायची",
+			"badi elaichi",
+			"kali elaichi",
+		],
+	},
+	{
+		"item_code": "AS-Kali Mirch Loose",
+		"item_name": "Kali Mirch",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 900},
+		"image": None,
+		"spoken_names": [
+			"काली मिर्च",
+			"kali mirch",
+			"kaali mirch",
+			"gol mirch",
+		],
+	},
+	{
+		"item_code": "AS-Javitri Loose",
+		"item_name": "Javitri",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 3000},
+		"image": None,
+		"spoken_names": [
+			"जावित्री",
+			"javitri",
+			"jaavitri",
+		],
+	},
+	{
+		"item_code": "AS-Jaiphal Loose",
+		"item_name": "Jaiphal",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 1200},
+		"image": None,
+		"spoken_names": [
+			"जायफल",
+			"jaiphal",
+			"jayfal",
+			"jaifal",
+		],
+	},
+	{
+		"item_code": "AS-Tej Patta Loose",
+		"item_name": "Tej Patta",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 200},
+		"image": None,
+		"spoken_names": [
+			"तेज पत्ता",
+			"तेजपत्ता",
+			"tej patta",
+			"tejpatta",
+			"tej pata",
+		],
+	},
+	{
+		"item_code": "AS-Chakra Phool Loose",
+		"item_name": "Chakra Phool",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 1000},
+		"image": None,
+		"spoken_names": [
+			"चक्र फूल",
+			"चक्रफूल",
+			"करन फूल",
+			"chakra phool",
+			"karan phool",
+			"chakri phool",
+		],
+	},
+	{
+		"item_code": "AS-Dalchini Loose",
+		"item_name": "Dalchini",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 600},
+		"image": None,
+		"spoken_names": [
+			"दालचीनी",
+			"dalchini",
+			"dal chini",
+		],
+	},
+	{
+		"item_code": "AS-Safed Til Loose",
+		"item_name": "Safed Til",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 220},
+		"image": None,
+		"spoken_names": [
+			"सफ़ेद तिल",
+			"सफेद तिल",
+			"safed til",
+			"white til",
+		],
+	},
+	{
+		"item_code": "AS-Kala Til Loose",
+		"item_name": "Kala Til",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 260},
+		"image": None,
+		"spoken_names": [
+			"काला तिल",
+			"kala til",
+			"kaala til",
+		],
+	},
+	{
+		"item_code": "AS-Saunf Loose",
+		"item_name": "Saunf",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 280},
+		"image": None,
+		"spoken_names": [
+			"सौंफ",
+			"saunf",
+			"sonf",
+		],
+	},
+	{
+		"item_code": "AS-Ajwain Loose",
+		"item_name": "Ajwain",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 300},
+		"image": None,
+		"spoken_names": [
+			"अजवाइन",
+			"अजवायन",
+			"ajwain",
+			"ajwayan",
+		],
+	},
+	{
+		"item_code": "AS-Rai Loose",
+		"item_name": "Rai",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 140},
+		"image": None,
+		"spoken_names": [
+			"राई",
+			"rai",
+			"sarson dana",
+		],
+	},
+	{
+		"item_code": "AS-Methi Dana Loose",
+		"item_name": "Methi Dana",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 120},
+		"image": None,
+		"spoken_names": [
+			"मेथी दाना",
+			"मेथी",
+			"methi",
+			"methi dana",
+		],
+	},
+	{
+		"item_code": "AS-Kalonji Loose",
+		"item_name": "Kalonji",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 400},
+		"image": None,
+		"spoken_names": [
+			"कलौंजी",
+			"कलोंजी",
+			"kalonji",
+			"kalaunji",
+		],
+	},
+	{
+		"item_code": "AS-Sabut Dhaniya Loose",
+		"item_name": "Sabut Dhaniya",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 180},
+		"image": None,
+		"spoken_names": [
+			"साबुत धनिया",
+			"sabut dhaniya",
+			"dhaniya beej",
+		],
+	},
+	{
+		"item_code": "AS-Sabut Lal Mirch Loose",
+		"item_name": "Sabut Lal Mirch",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 320},
+		"image": None,
+		"spoken_names": [
+			"साबुत लाल मिर्च",
+			"sabut lal mirch",
+			"lal mirch sabut",
+		],
+	},
+	{
+		"item_code": "AS-Haldi Powder Loose",
+		"item_name": "Haldi Powder",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 260},
+		"image": None,
+		"spoken_names": [
+			"हल्दी",
+			"हल्दी पाउडर",
+			"haldi",
+			"haldi powder",
+		],
+	},
+	{
+		"item_code": "AS-Lal Mirch Powder Loose",
+		"item_name": "Lal Mirch Powder",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 380},
+		"image": None,
+		"spoken_names": [
+			"लाल मिर्च पाउडर",
+			"लाल मिर्च",
+			"lal mirch",
+			"mirchi powder",
+		],
+	},
+	{
+		"item_code": "AS-Dhaniya Powder Loose",
+		"item_name": "Dhaniya Powder",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 220},
+		"image": None,
+		"spoken_names": [
+			"धनिया पाउडर",
+			"धनिया",
+			"dhaniya powder",
+			"dhaniya",
+		],
+	},
+	{
+		"item_code": "AS-Kasuri Methi Loose",
+		"item_name": "Kasuri Methi",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 500},
+		"image": None,
+		"spoken_names": [
+			"कसूरी मेथी",
+			"kasuri methi",
+		],
+	},
+	{
+		"item_code": "AS-Khus Khus Loose",
+		"item_name": "Khus Khus",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 1600},
+		"image": None,
+		"spoken_names": [
+			"खसखस",
+			"खस खस",
+			"khus khus",
+			"khaskhas",
+			"posta",
+		],
+	},
+	{
+		"item_code": "AS-Hing Loose",
+		"item_name": "Hing",
+		"item_group": SPICES_GROUP,
+		"stock_uom": "Kg",
+		"uoms": {},
+		"prices": {"Kg": 8000},
+		"image": None,
+		"spoken_names": [
+			"हींग",
+			"हिंग",
+			"hing",
+			"heeng",
+		],
 	},
 ]
 
@@ -579,7 +937,9 @@ def setup_kirana_demo():
 
 def limit_counter_to_kirana_groups():
 	pos_profile = frappe.get_doc("POS Profile", POS_PROFILE)
-	pos_profile.set("item_groups", [{"item_group": GROCERIES}, {"item_group": KIRANA_FAVORITES_GROUP}])
+	pos_profile.set(
+		"item_groups", [{"item_group": group} for group in (GROCERIES, KIRANA_FAVORITES_GROUP, SPICES_GROUP)]
+	)
 	pos_profile.save()
 
 
@@ -598,10 +958,12 @@ def add_kirana_uoms():
 def add_kirana_item_groups():
 	existing_groups = set(
 		frappe.get_all(
-			"Item Group", filters={"name": ["in", [KIRANA_GROUP, KIRANA_FAVORITES_GROUP]]}, pluck="name"
+			"Item Group",
+			filters={"name": ["in", [KIRANA_GROUP, KIRANA_FAVORITES_GROUP, SPICES_GROUP]]},
+			pluck="name",
 		)
 	)
-	for group_name in (KIRANA_GROUP, KIRANA_FAVORITES_GROUP):
+	for group_name in (KIRANA_GROUP, KIRANA_FAVORITES_GROUP, SPICES_GROUP):
 		if group_name in existing_groups:
 			continue
 		item_group = frappe.new_doc("Item Group")
@@ -611,6 +973,8 @@ def add_kirana_item_groups():
 
 
 def get_kirana_item_group(row: dict) -> str:
+	if row.get("item_group"):
+		return row["item_group"]
 	return KIRANA_FAVORITES_GROUP if row.get("favorite") else KIRANA_GROUP
 
 
