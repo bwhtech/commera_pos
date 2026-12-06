@@ -2,6 +2,7 @@
 import CartPanel from './CartPanel.vue'
 import CustomerPicker from './CustomerPicker.vue'
 import EstimateView from './EstimateView.vue'
+import ListPhotoView from './ListPhotoView.vue'
 import PaymentPanel from './PaymentPanel.vue'
 import PriceChange from './PriceChange.vue'
 import QuantityPad from './QuantityPad.vue'
@@ -44,6 +45,10 @@ const emit = defineEmits([
 		v-else-if="view.name === 'estimate'"
 		class="min-h-0 flex-1 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
 		:bill-name="view.billName"
+	/>
+	<ListPhotoView
+		v-else-if="view.name === 'list-photo'"
+		class="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
 	/>
 	<PaymentPanel
 		v-else-if="view.name === 'payment'"

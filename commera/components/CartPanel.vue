@@ -6,6 +6,8 @@ import { formatQty, itemCount } from '../shared/format'
 import { HIT_AREA, KEYPAD_KEY, useControlSize } from '../shared/sizes'
 import CartLine from './CartLine.vue'
 import DetailRow from './DetailRow.vue'
+import ListPhotoStrip from './ListPhotoStrip.vue'
+import PhotoInput from './PhotoInput.vue'
 import RowButton from './RowButton.vue'
 
 const props = defineProps({
@@ -39,10 +41,14 @@ const emit = defineEmits([
 	'pay',
 	'retry-save',
 	'reload',
+	'view-list-photo',
+	'speak',
+	'photo',
 ])
 
 const controlSize = useControlSize()
 const menuLine = ref(null)
+const photoInput = ref(null)
 const menuOptions = computed(() => {
 	const line = menuLine.value
 	if (!line) return []
@@ -82,6 +88,12 @@ const itemsText = computed(() => {
 
 		<ContextMenu :options="menuOptions">
 			<ul class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain p-2">
+				<ListPhotoStrip
+					v-if="!loading"
+					:bill-name="bill.name || ''"
+					:check-count="Object.keys(checkReasons).length"
+					@view="emit('view-list-photo')"
+				/>
 				<li
 					v-if="removedName"
 					class="flex shrink-0 items-center justify-between gap-2 rounded-6 bg-surface-gray-2 py-1 pe-1 ps-3"
@@ -112,8 +124,25 @@ const itemsText = computed(() => {
 					@menu="menuLine = $event"
 					@remove="emit('remove-line', $event)"
 				/>
-				<li v-if="!loading && !hasLines && !removedName" class="m-auto">
+				<li v-if="!loading && !hasLines && !removedName" class="m-auto flex w-full max-w-xs flex-col gap-2">
 					<EmptyState icon="lucide-scan-barcode" :title="__('No items yet')" />
+					<Button
+						variant="subtle"
+						size="lg"
+						:class="KEYPAD_KEY"
+						icon-left="lucide-mic"
+						:label="__('Speak the order')"
+						@click="emit('speak')"
+					/>
+					<Button
+						variant="subtle"
+						size="lg"
+						:class="KEYPAD_KEY"
+						icon-left="lucide-camera"
+						:label="__('Photo of a list')"
+						@click="photoInput?.open()"
+					/>
+					<PhotoInput ref="photoInput" @pick="emit('photo', $event)" />
 				</li>
 			</ul>
 		</ContextMenu>

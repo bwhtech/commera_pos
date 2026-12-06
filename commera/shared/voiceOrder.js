@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { __, useMethodAction } from '@commera/admin'
 import { VOICE_API } from './api'
 import { useBill } from './bill'
+import { shrinkPhoto } from './listPhoto'
 import { prepareRecording } from './voiceAudio'
 import { useVoiceRecorder } from './voiceRecorder'
 
@@ -13,7 +14,11 @@ const problem = ref('')
 const transcript = ref('')
 const picks = ref([])
 const pickedSearch = ref(null)
+const readingPhoto = ref('')
+const listPhoto = ref(null)
+const photoPanelOpen = ref(false)
 let transcriptTimer = null
+let photoRequest = null
 
 function plainText(html) {
 	return (new DOMParser().parseFromString(html || '', 'text/html').body.textContent || '').trim()
@@ -37,19 +42,17 @@ function serverMessage(body) {
 }
 
 // frappe-ui calls cannot send a file, so this posts the form itself with the session's CSRF token.
-async function sendRecording(blob, recordedSeconds, billName) {
-	const form = new FormData()
-	form.append('audio', blob, 'order.wav')
-	form.append('recorded_seconds', recordedSeconds.toFixed(2))
-	if (billName) form.append('bill', billName)
+async function sendOrderFile(method, form, signal) {
 	let response
 	try {
-		response = await fetch(`/api/method/${VOICE_API}read_order`, {
+		response = await fetch(`/api/method/${VOICE_API}${method}`, {
 			method: 'POST',
 			body: form,
+			signal,
 			headers: { Accept: 'application/json', 'X-Frappe-CSRF-Token': window.csrf_token ?? '' },
 		})
-	} catch {
+	} catch (error) {
+		if (error.name === 'AbortError') throw error
 		throw new Error(__('No connection. Try again.'))
 	}
 	const body = await response.json().catch(() => ({}))
@@ -57,6 +60,16 @@ async function sendRecording(blob, recordedSeconds, billName) {
 		throw new Error(serverMessage(body) || __('The order could not be read. Try again.'))
 	}
 	return body.message
+}
+
+function setListPhoto(photo) {
+	if (listPhoto.value) URL.revokeObjectURL(listPhoto.value.url)
+	listPhoto.value = photo
+	photoPanelOpen.value = false
+}
+
+export function useListPhoto() {
+	return { listPhoto, photoPanelOpen, picks, dismissListPhoto: () => setListPhoto(null) }
 }
 
 export function useVoiceOrder({ addLines }) {
@@ -91,14 +104,12 @@ export function useVoiceOrder({ addLines }) {
 				return
 			}
 			const billName = bill.name || null
-			const order = await sendRecording(prepared.blob, prepared.recordedSeconds, billName)
-			const unmatched = await addLines(order.lines ?? [])
-			const voiceLog = order.voice_log ?? null
-			// A new bill only gets its name on the first save, which addLines waits for.
-			if (!billName && voiceLog && bill.name) {
-				linkRequest.submit({ voice_log: voiceLog, bill: bill.name }).catch((error) => console.error(error))
-			}
-			picks.value = [...picks.value, ...unmatched.map((pick) => ({ ...pick, voice_log: voiceLog }))]
+			const form = new FormData()
+			form.append('audio', prepared.blob, 'order.wav')
+			form.append('recorded_seconds', prepared.recordedSeconds.toFixed(2))
+			if (billName) form.append('bill', billName)
+			const order = await sendOrderFile('read_order', form)
+			await applyOrder(order, billName, 'voice')
 			showTranscript(order.transcript ?? '')
 			if (!order.lines?.length) problem.value = __("Didn't catch that, try again")
 		} catch (error) {
@@ -106,6 +117,56 @@ export function useVoiceOrder({ addLines }) {
 		} finally {
 			reading.value = false
 		}
+	}
+
+	async function applyOrder(order, billName, source) {
+		const unmatched = await addLines(order.lines ?? [], source)
+		const voiceLog = order.voice_log ?? null
+		// A new bill only gets its name on the first save, which addLines waits for.
+		if (!billName && voiceLog && bill.name) {
+			linkRequest.submit({ voice_log: voiceLog, bill: bill.name }).catch((error) => console.error(error))
+		}
+		picks.value = [...picks.value, ...unmatched.map((pick) => ({ ...pick, voice_log: voiceLog }))]
+	}
+
+	async function readPhoto(file) {
+		if (reading.value || recorder.recording.value || !file) return
+		problem.value = ''
+		let photo
+		try {
+			photo = await shrinkPhoto(file)
+		} catch {
+			problem.value = __('That photo could not be opened. Take it again.')
+			return
+		}
+		const url = URL.createObjectURL(photo)
+		readingPhoto.value = url
+		reading.value = true
+		photoRequest = new AbortController()
+		try {
+			const billName = bill.name || null
+			const form = new FormData()
+			form.append('photo', photo, 'list.jpg')
+			if (billName) form.append('bill', billName)
+			const order = await sendOrderFile('read_list_photo', form, photoRequest.signal)
+			await applyOrder(order, billName, 'photo')
+			if (order.lines?.length) {
+				setListPhoto({ url, bill: bill.name, lineCount: order.lines.length })
+				return
+			}
+			problem.value = __('No items found in the photo. Take it again, closer and in good light.')
+		} catch (error) {
+			if (error.name !== 'AbortError') problem.value = error?.message || __('The photo could not be read. Try again.')
+		} finally {
+			if (listPhoto.value?.url !== url) URL.revokeObjectURL(url)
+			reading.value = false
+			readingPhoto.value = ''
+			photoRequest = null
+		}
+	}
+
+	function cancelPhoto() {
+		photoRequest?.abort()
 	}
 
 	function toggle() {
@@ -132,10 +193,13 @@ export function useVoiceOrder({ addLines }) {
 		recording: recorder.recording,
 		level: recorder.level,
 		reading,
+		readingPhoto,
 		problem,
 		transcript,
 		picks,
 		toggle,
+		readPhoto,
+		cancelPhoto,
 		takePick,
 		dismiss,
 	}

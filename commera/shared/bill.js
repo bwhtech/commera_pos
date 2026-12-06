@@ -95,8 +95,8 @@ function createBillStore() {
 		checkReasons[key] = reason
 	}
 
-	function markVoiceLine(key, pickedByAi = false, arrivalOrder = 0) {
-		voiceLines[key] = pickedByAi ? 'ai' : 'voice'
+	function markVoiceLine(key, source = 'voice', arrivalOrder = 0) {
+		voiceLines[key] = source
 		voiceArrivals[key] = arrivalOrder
 	}
 

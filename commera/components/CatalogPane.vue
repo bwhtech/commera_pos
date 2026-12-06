@@ -4,8 +4,9 @@ import { Button } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { cameraScanning } from '../shared/feedback'
 import { HIT_AREA, useControlSize } from '../shared/sizes'
-import { useVoiceOrder } from '../shared/voiceOrder'
+import { useListPhoto, useVoiceOrder } from '../shared/voiceOrder'
 import CategoryTabs from './CategoryTabs.vue'
+import ListPhotoView from './ListPhotoView.vue'
 import ProductGrid from './ProductGrid.vue'
 import SearchBar from './SearchBar.vue'
 import VoiceStrip from './VoiceStrip.vue'
@@ -29,7 +30,8 @@ const props = defineProps({
 const emit = defineEmits(['close-shift', 'menu', 'submit', 'select', 'hold'])
 const controlSize = useControlSize()
 const searchBar = ref(null)
-const voice = useVoiceOrder({ addLines: (lines) => props.addVoiceLines(lines) })
+const { photoPanelOpen } = useListPhoto()
+const voice = useVoiceOrder({ addLines: (lines, source) => props.addVoiceLines(lines, source) })
 
 function searchPick(pick) {
 	props.catalog.search.value = voice.takePick(pick)
@@ -38,6 +40,8 @@ function searchPick(pick) {
 defineExpose({
 	focus: () => searchBar.value?.focus(),
 	clear: () => searchBar.value?.clear(),
+	speak: () => voice.toggle(),
+	readPhoto: (file) => voice.readPhoto(file),
 })
 </script>
 
@@ -73,10 +77,13 @@ defineExpose({
 				:scanning="cameraScanning"
 				:listening="voice.recording.value"
 				:reading="voice.reading.value"
+				:reading-photo="voice.readingPhoto.value"
 				:level="voice.level.value"
 				@submit="emit('submit', $event)"
 				@camera="cameraScanning = !cameraScanning"
 				@voice="voice.toggle"
+				@photo="voice.readPhoto"
+				@cancel-photo="voice.cancelPhoto"
 			>
 				<Button
 					v-if="phone"
@@ -126,6 +133,21 @@ defineExpose({
 				:paused="scanPaused"
 				@close="cameraScanning = false"
 			/>
+			<div v-if="photoPanelOpen" class="flex min-h-0 flex-1 flex-col gap-2">
+				<div class="flex items-center justify-between gap-2">
+					<h2 class="text-lg font-semibold text-ink-gray-9">{{ __('List photo') }}</h2>
+					<Button
+						variant="subtle"
+						:size="controlSize"
+						:class="HIT_AREA"
+						icon-left="lucide-x"
+						:label="__('Close')"
+						@click="photoPanelOpen = false"
+					/>
+				</div>
+				<ListPhotoView />
+			</div>
+			<template v-else>
 			<CategoryTabs
 				v-if="!phone"
 				v-model="catalog.category.value"
@@ -147,6 +169,7 @@ defineExpose({
 				@load-more="catalog.loadMore"
 				@retry="catalog.reload()"
 			/>
+			</template>
 		</div>
 	</div>
 </template>

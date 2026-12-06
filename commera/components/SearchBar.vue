@@ -4,6 +4,7 @@ import { Button, KeyboardShortcut, LoadingIndicator, TextInput } from 'frappe-ui
 import { __ } from '@commera/admin'
 import { useMediaQuery } from '../shared/layout'
 import { HIT_AREA, useControlSize } from '../shared/sizes'
+import PhotoInput from './PhotoInput.vue'
 
 const LEVEL_BARS = ['h-2.5', 'h-3.5', 'h-2.5']
 
@@ -12,10 +13,12 @@ const props = defineProps({
 	scanning: { type: Boolean, default: false },
 	listening: { type: Boolean, default: false },
 	reading: { type: Boolean, default: false },
+	readingPhoto: { type: String, default: '' },
 	level: { type: Number, default: 0 },
 })
-const emit = defineEmits(['submit', 'camera', 'voice'])
+const emit = defineEmits(['submit', 'camera', 'voice', 'photo', 'cancel-photo'])
 const input = ref(null)
+const photoInput = ref(null)
 const hasKeyboardHint = useMediaQuery('(pointer: fine)')
 const controlSize = useControlSize()
 const litBars = computed(() => Math.round(props.level * LEVEL_BARS.length))
@@ -44,7 +47,17 @@ defineExpose({ focus, clear })
 
 <template>
 	<div class="flex items-center gap-2">
-		<div v-if="listening || reading" class="min-w-0 flex-1" role="status" aria-live="polite">
+		<div
+			v-if="readingPhoto"
+			class="flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-4 bg-surface-gray-2 pe-3 ps-1.5"
+			role="status"
+			aria-live="polite"
+		>
+			<img :src="readingPhoto" alt="" class="size-7 shrink-0 rounded-2 object-cover" />
+			<LoadingIndicator class="size-4 shrink-0 text-ink-gray-5" />
+			<span class="truncate text-base text-ink-gray-7">{{ __('Reading list…') }}</span>
+		</div>
+		<div v-else-if="listening || reading" class="min-w-0 flex-1" role="status" aria-live="polite">
 			<TextInput
 				class="w-full"
 				:size="controlSize"
@@ -86,6 +99,17 @@ defineExpose({ focus, clear })
 			</template>
 		</TextInput>
 		<Button
+			v-if="readingPhoto"
+			variant="subtle"
+			:size="controlSize"
+			:class="HIT_AREA"
+			icon="lucide-x"
+			:tooltip="__('Stop reading the list')"
+			:aria-label="__('Stop reading the list')"
+			@click="emit('cancel-photo')"
+		/>
+		<template v-else>
+		<Button
 			:theme="listening ? 'red' : 'gray'"
 			:variant="listening ? 'solid' : 'subtle'"
 			:size="controlSize"
@@ -100,6 +124,21 @@ defineExpose({ focus, clear })
 				<span :class="listening ? 'lucide-square' : 'lucide-mic'" class="size-4" aria-hidden="true" />
 			</template>
 		</Button>
+		<Button
+			variant="subtle"
+			:size="controlSize"
+			:class="HIT_AREA"
+			:disabled="reading || listening"
+			:tooltip="__('Photo of a list')"
+			:aria-label="__('Photo of a list')"
+			@click="photoInput?.open()"
+		>
+			<template #icon>
+				<span class="lucide-camera size-4" aria-hidden="true" />
+			</template>
+		</Button>
+		<PhotoInput ref="photoInput" @pick="emit('photo', $event)" />
+		</template>
 		<Button
 			:theme="scanning ? 'green' : 'gray'"
 			variant="subtle"

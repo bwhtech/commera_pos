@@ -44,6 +44,7 @@ export function useBillViews({ compact, findLine, paymentResult }) {
 				unit: current.product?.item_name,
 				payment: paymentResult.value ? __('Paid') : __('Payment'),
 				estimate: __('Estimate'),
+				'list-photo': __('List photo'),
 			}[current.name] ?? ''
 		)
 	})

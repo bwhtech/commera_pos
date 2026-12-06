@@ -130,6 +130,11 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 						<span class="lucide-sparkle size-3" aria-hidden="true" />
 						{{ __('AI pick') }}
 					</span>
+					<span v-else-if="voiceLines[line.key] === 'photo'" class="flex shrink-0 items-center gap-1">
+						<span class="text-ink-gray-4" aria-hidden="true">·</span>
+						<span class="lucide-camera size-3" aria-hidden="true" />
+						{{ __('Photo') }}
+					</span>
 					<span v-else-if="voiceLines[line.key]" class="flex shrink-0 items-center gap-1">
 						<span class="text-ink-gray-4" aria-hidden="true">·</span>
 						<span class="lucide-mic size-3" aria-hidden="true" />

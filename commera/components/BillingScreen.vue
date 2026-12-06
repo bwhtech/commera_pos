@@ -14,6 +14,7 @@ import { useCompact, useContainedOverscroll, usePhone } from '../shared/layout'
 import { useProductSearch } from '../shared/productSearch'
 import { useShift } from '../shared/shift'
 import { useToastPlacement } from '../shared/toastPlacement'
+import { useListPhoto } from '../shared/voiceOrder'
 import BillPanel from './BillPanel.vue'
 import BillViews from './BillViews.vue'
 import BlockedState from './BlockedState.vue'
@@ -56,6 +57,7 @@ const { shiftRequest, openShiftOpen, closeShiftOpen, shiftMissing, shiftOutdated
 	useShift(phone)
 
 const catalogPane = ref(null)
+const { photoPanelOpen } = useListPhoto()
 const cartBar = ref(null)
 const paymentBusy = ref(false)
 const menuOpen = ref(false)
@@ -268,6 +270,16 @@ const cartEvents = {
 	pay,
 	retrySave: save,
 	reload: reloadBill,
+	viewListPhoto: () => (compact.value ? views.showView({ name: 'list-photo' }) : (photoPanelOpen.value = true)),
+	// both start inside the tap so Safari allows the mic; on a phone the cart sheet closes to show progress
+	speak: () => {
+		catalogPane.value?.speak()
+		views.closeSheet()
+	},
+	photo: (file) => {
+		catalogPane.value?.readPhoto(file)
+		views.closeSheet()
+	},
 }
 
 watch(posContext, (context) => context && (roundsTotal.value = Boolean(context.rounds_total)))
