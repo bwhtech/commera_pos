@@ -5,6 +5,7 @@ from frappe.permissions import add_permission, rights, update_permission_propert
 from frappe.utils import cint
 
 from commera_pos.context import SETTINGS_DOCTYPE
+from commera_pos.voice.review import add_audio_retention_default
 
 POS_CASHIER_ROLE = "POS Cashier"
 POS_MANAGER_ROLE = "POS Manager"
@@ -44,6 +45,7 @@ def after_install():
 	add_order_type_option()
 	add_loose_qty_precision()
 	add_quotation_pos_profile_field()
+	add_audio_retention_default()
 	add_permissions(POS_CASHIER_ROLE, CASHIER_PERMISSIONS)
 	add_permissions(
 		POS_MANAGER_ROLE,

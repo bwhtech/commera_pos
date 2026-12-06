@@ -4,13 +4,15 @@ import { Button } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { cameraScanning } from '../shared/feedback'
 import { HIT_AREA, useControlSize } from '../shared/sizes'
+import { useVoiceOrder } from '../shared/voiceOrder'
 import CategoryTabs from './CategoryTabs.vue'
 import ProductGrid from './ProductGrid.vue'
 import SearchBar from './SearchBar.vue'
+import VoiceStrip from './VoiceStrip.vue'
 
 const BarcodeScanner = defineAsyncComponent(() => import('./BarcodeScanner.vue'))
 
-defineProps({
+const props = defineProps({
 	catalog: { type: Object, required: true },
 	posContext: { type: Object, default: null },
 	contextLoading: { type: Boolean, default: false },
@@ -20,12 +22,18 @@ defineProps({
 	busy: { type: Boolean, default: false },
 	scanPaused: { type: Boolean, default: false },
 	scan: { type: Function, required: true },
+	addVoiceLines: { type: Function, required: true },
 	flashedItem: { type: String, default: null },
 	formatMoney: { type: Function, required: true },
 })
 const emit = defineEmits(['close-shift', 'menu', 'submit', 'select', 'hold'])
 const controlSize = useControlSize()
 const searchBar = ref(null)
+const voice = useVoiceOrder({ addLines: (lines) => props.addVoiceLines(lines) })
+
+function searchPick(pick) {
+	props.catalog.search.value = voice.takePick(pick)
+}
 
 defineExpose({
 	focus: () => searchBar.value?.focus(),
@@ -63,8 +71,12 @@ defineExpose({
 				v-model="catalog.search.value"
 				class="max-sm:px-3 max-sm:py-1.5"
 				:scanning="cameraScanning"
+				:listening="voice.recording.value"
+				:reading="voice.reading.value"
+				:level="voice.level.value"
 				@submit="emit('submit', $event)"
 				@camera="cameraScanning = !cameraScanning"
+				@voice="voice.toggle"
 			>
 				<Button
 					v-if="phone"
@@ -86,6 +98,15 @@ defineExpose({
 					</template>
 				</Button>
 			</SearchBar>
+			<VoiceStrip
+				class="max-sm:mx-3 max-sm:mb-1.5"
+				:picks="voice.picks.value"
+				:transcript="voice.transcript.value"
+				:problem="voice.problem.value"
+				@pick="searchPick"
+				@dismiss="voice.dismiss"
+				@dismiss-problem="voice.problem.value = ''"
+			/>
 			<div v-if="phone && catalog.categoryLabel.value && !catalog.search.value.trim()" class="flex px-3 pb-1.5">
 				<Button
 					variant="subtle"

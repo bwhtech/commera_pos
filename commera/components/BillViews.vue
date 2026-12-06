@@ -73,6 +73,7 @@ const emit = defineEmits([
 			:line="viewLine"
 			:units="viewUnits"
 			:adding="view.name === 'add'"
+			:check-reason="view.reason ?? ''"
 			:allow-rate-change="Boolean(posContext?.allow_rate_change)"
 			:format-money="formatMoney"
 			:active="active"

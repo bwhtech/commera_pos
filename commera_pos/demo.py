@@ -2,6 +2,7 @@ import frappe
 from frappe.utils import flt
 from frappe.utils.password import update_password
 
+from commera_pos.commera_pos.doctype.commera_pos_item_alias.commera_pos_item_alias import add_imported_aliases
 from commera_pos.install import POS_CASHIER_ROLE
 
 COMPANY = "Lifestyle Demo"
@@ -77,6 +78,14 @@ KIRANA_ITEMS = [
 		"uoms": {"Box": 6},
 		"prices": {"Bag": 220, "Box": 1400},
 		"image": "atta_ashirvad_5kg.webp",
+		"spoken_names": [
+			"आशीर्वाद आटा",
+			"आशीर्वाद",
+			"आटा",
+			"aashirvaad aata",
+			"ashirwad atta",
+			"aata",
+		],
 		"favorite": True,
 	},
 	{
@@ -86,6 +95,14 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Bag": 200},
 		"image": "atta_lalgulab_5kg.webp",
+		"spoken_names": [
+			"लाल गुलाब आटा",
+			"लालगुलाब आटा",
+			"लाल गुलाब",
+			"आटा",
+			"lal gulab atta",
+			"lalgulab aata",
+		],
 	},
 	{
 		"item_code": "AS-Atta Silver Coin",
@@ -94,6 +111,13 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Bag": 210},
 		"image": None,
+		"spoken_names": [
+			"सिल्वर कॉइन आटा",
+			"सिल्वर कॉइन",
+			"आटा",
+			"silver coin atta",
+			"silver coin aata",
+		],
 	},
 	{
 		"item_code": "AS-Atta Vidyashree 750g",
@@ -102,6 +126,13 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Bag": 1304.6},
 		"image": None,
+		"spoken_names": [
+			"विद्याश्री आटा",
+			"विद्याश्री",
+			"आटा",
+			"vidyashree atta",
+			"vidyashri aata",
+		],
 	},
 	{
 		"item_code": "AS-Badi 5kg Green",
@@ -110,6 +141,13 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Bag": 533.5},
 		"image": None,
+		"spoken_names": [
+			"हरी बड़ी",
+			"ग्रीन बड़ी",
+			"बड़ी",
+			"hari badi",
+			"green badi",
+		],
 	},
 	{
 		"item_code": "AS-Badi 5kg Red",
@@ -118,6 +156,13 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Bag": 533.5},
 		"image": None,
+		"spoken_names": [
+			"लाल बड़ी",
+			"रेड बड़ी",
+			"बड़ी",
+			"laal badi",
+			"red badi",
+		],
 	},
 	{
 		"item_code": "AS-Badi Green 10/-",
@@ -126,6 +171,13 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Pack": 411.71},
 		"image": None,
+		"spoken_names": [
+			"हरी बड़ी",
+			"ग्रीन बड़ी",
+			"बड़ी",
+			"hari badi",
+			"green badi",
+		],
 	},
 	{
 		"item_code": "AS-Badi Red 10/-",
@@ -134,6 +186,13 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Bag": 2882},
 		"image": None,
+		"spoken_names": [
+			"लाल बड़ी",
+			"रेड बड़ी",
+			"बड़ी",
+			"laal badi",
+			"red badi",
+		],
 	},
 	{
 		"item_code": "AS-Balaji 1kg",
@@ -142,6 +201,12 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Bag": 1491.6},
 		"image": None,
+		"spoken_names": [
+			"बालाजी",
+			"बालाजी नमकीन",
+			"balaji",
+			"balaji namkeen",
+		],
 	},
 	{
 		"item_code": "AS-Balaji 500g",
@@ -150,6 +215,12 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Bag": 1513.6},
 		"image": None,
+		"spoken_names": [
+			"बालाजी",
+			"बालाजी नमकीन",
+			"balaji",
+			"balaji namkeen",
+		],
 	},
 	{
 		"item_code": "AS-Chanadal Loose",
@@ -159,6 +230,14 @@ KIRANA_ITEMS = [
 		"uoms": {"Bag": 30},
 		"prices": {"Bag": 3088.8, "Kg": 102.96},
 		"image": "chanadal.webp",
+		"spoken_names": [
+			"चना दाल",
+			"चने की दाल",
+			"चणा दाल",
+			"दाल",
+			"chana dal",
+			"chane ki dal",
+		],
 	},
 	{
 		"item_code": "AS-Dalia 500g",
@@ -167,6 +246,11 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Bag": 27},
 		"image": None,
+		"spoken_names": [
+			"दलिया",
+			"daliya",
+			"dalia",
+		],
 	},
 	{
 		"item_code": "AS-Dhokla",
@@ -175,6 +259,10 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Pcs": 93.92},
 		"image": None,
+		"spoken_names": [
+			"ढोकला",
+			"dhokla",
+		],
 	},
 	{
 		"item_code": "AS-Jeera Loose",
@@ -184,6 +272,13 @@ KIRANA_ITEMS = [
 		"uoms": {"Bag": 25},
 		"prices": {"Bag": 8052, "Kg": 322.08},
 		"image": None,
+		"spoken_names": [
+			"जीरा",
+			"ज़ीरा",
+			"jeera",
+			"jira",
+			"zeera",
+		],
 	},
 	{
 		"item_code": "AS-Matar White Loose",
@@ -193,6 +288,13 @@ KIRANA_ITEMS = [
 		"uoms": {"Bag": 30},
 		"prices": {"Bag": 1686.3, "Kg": 56.21},
 		"image": "matar_white.webp",
+		"spoken_names": [
+			"सफेद मटर",
+			"सफ़ेद मटर",
+			"मटर",
+			"safed matar",
+			"matar",
+		],
 	},
 	{
 		"item_code": "AS-Mayur Soda",
@@ -201,6 +303,13 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Bag": 473},
 		"image": None,
+		"spoken_names": [
+			"मयूर सोडा",
+			"मयूर",
+			"सोडा",
+			"mayur soda",
+			"soda",
+		],
 	},
 	{
 		"item_code": "AS-Milk 10/-",
@@ -209,6 +318,13 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Box": 247.5},
 		"image": None,
+		"spoken_names": [
+			"छोटा दूध",
+			"दूध",
+			"chhota doodh",
+			"doodh",
+			"dudh",
+		],
 	},
 	{
 		"item_code": "AS-Milk 1L",
@@ -217,6 +333,13 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Box": 825},
 		"image": None,
+		"spoken_names": [
+			"बड़ा दूध",
+			"दूध",
+			"bada doodh",
+			"doodh",
+			"dudh",
+		],
 		"favorite": True,
 	},
 	{
@@ -226,6 +349,14 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Tin": 2497},
 		"image": "oil_mahakosh_tin.webp",
+		"spoken_names": [
+			"महाकोश तेल",
+			"महाकोश",
+			"तेल",
+			"mahakosh tel",
+			"mahakosh oil",
+			"tel",
+		],
 		"favorite": True,
 	},
 	{
@@ -235,6 +366,12 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Bag": 1353},
 		"image": "poha_packet_30pcs.webp",
+		"spoken_names": [
+			"पोहा",
+			"पोहे",
+			"poha",
+			"pohe",
+		],
 		"favorite": True,
 	},
 	{
@@ -244,6 +381,12 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Bag": 209},
 		"image": None,
+		"spoken_names": [
+			"सादा नमक",
+			"नमक",
+			"sada namak",
+			"namak",
+		],
 	},
 	{
 		"item_code": "AS-Soda 10/-",
@@ -252,6 +395,12 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Bag": 1584},
 		"image": None,
+		"spoken_names": [
+			"सोडा",
+			"खाने का सोडा",
+			"soda",
+			"khane ka soda",
+		],
 	},
 	{
 		"item_code": "AS-Sugar Loose",
@@ -261,6 +410,14 @@ KIRANA_ITEMS = [
 		"uoms": {"Bag": 50},
 		"prices": {"Bag": 2997.5, "Kg": 59.95},
 		"image": None,
+		"spoken_names": [
+			"चीनी",
+			"शक्कर",
+			"cheeni",
+			"chini",
+			"shakkar",
+			"sugar",
+		],
 		"favorite": True,
 	},
 	{
@@ -270,6 +427,13 @@ KIRANA_ITEMS = [
 		"uoms": {},
 		"prices": {"Bag": 974.6},
 		"image": "tata_salt_1kg.webp",
+		"spoken_names": [
+			"टाटा नमक",
+			"टाटा",
+			"नमक",
+			"tata namak",
+			"tata salt",
+		],
 		"favorite": True,
 	},
 	{
@@ -280,6 +444,38 @@ KIRANA_ITEMS = [
 		"uoms": {"Bag": 30},
 		"prices": {"Bag": 3902.17, "Kg": 130.07},
 		"image": None,
+		"spoken_names": [
+			"उड़द",
+			"उड़द दाल",
+			"उड़द की दाल",
+			"सफेद उड़द",
+			"दाल",
+			"urad",
+			"urad dal",
+			"udad",
+		],
+	},
+	{
+		"item_code": "AS-Toor Dal Loose",
+		"item_name": "Toor Dal",
+		"stock_uom": "Kg",
+		"sales_uom": "Bag",
+		"uoms": {"Bag": 30},
+		"prices": {"Bag": 4497, "Kg": 149.9},
+		"image": None,
+		"spoken_names": [
+			"तुअर दाल",
+			"तूर दाल",
+			"अरहर दाल",
+			"तुअर",
+			"तूर",
+			"अरहर",
+			"दाल",
+			"arhar daal",
+			"toor dal",
+			"tuvar dal",
+			"tuvar",
+		],
 	},
 	{
 		"item_code": "AS-Laung Loose",
@@ -924,6 +1120,7 @@ def setup_kirana_demo():
 	add_kirana_uoms()
 	add_kirana_item_groups()
 	add_kirana_items()
+	add_kirana_aliases()
 	save_kirana_prices(price_list)
 	add_kirana_images()
 	retire_old_demo_items()
@@ -1004,7 +1201,11 @@ def add_kirana_items():
 			continue
 		if item.stock_uom != row["stock_uom"]:
 			frappe.throw(f"{row['item_code']} already exists with stock unit {item.stock_uom}")
-		item_values = {"item_name": row["item_name"], "item_group": get_kirana_item_group(row), "disabled": 0}
+		item_values = {
+			"item_name": row["item_name"],
+			"item_group": get_kirana_item_group(row),
+			"disabled": 0,
+		}
 		if any(item.get(fieldname) != value for fieldname, value in item_values.items()):
 			frappe.db.set_value("Item", item.name, item_values)
 		if any(existing_units.get((item.name, uom)) != flt(factor) for uom, factor in row["uoms"].items()):
@@ -1032,6 +1233,10 @@ def insert_kirana_item(row: dict):
 	for uom, factor in row["uoms"].items():
 		item.append("uoms", {"uom": uom, "conversion_factor": factor})
 	item.insert()
+
+
+def add_kirana_aliases():
+	add_imported_aliases({row["item_code"]: row["spoken_names"] for row in KIRANA_ITEMS})
 
 
 def save_kirana_prices(price_list: str):

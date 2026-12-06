@@ -1,18 +1,25 @@
 <script setup>
-import { ref } from 'vue'
-import { Button, KeyboardShortcut, TextInput } from 'frappe-ui'
+import { computed, ref } from 'vue'
+import { Button, KeyboardShortcut, LoadingIndicator, TextInput } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { useMediaQuery } from '../shared/layout'
 import { HIT_AREA, useControlSize } from '../shared/sizes'
 
+const LEVEL_BARS = ['h-2.5', 'h-3.5', 'h-2.5']
+
 const search = defineModel({ type: String, default: '' })
-defineProps({
+const props = defineProps({
 	scanning: { type: Boolean, default: false },
+	listening: { type: Boolean, default: false },
+	reading: { type: Boolean, default: false },
+	level: { type: Number, default: 0 },
 })
-const emit = defineEmits(['submit', 'camera'])
+const emit = defineEmits(['submit', 'camera', 'voice'])
 const input = ref(null)
 const hasKeyboardHint = useMediaQuery('(pointer: fine)')
 const controlSize = useControlSize()
+const litBars = computed(() => Math.round(props.level * LEVEL_BARS.length))
+const voiceLabel = computed(() => (props.listening ? __('Stop listening') : __('Speak order')))
 
 function focus() {
 	input.value?.inputElement?.focus()
@@ -37,7 +44,29 @@ defineExpose({ focus, clear })
 
 <template>
 	<div class="flex items-center gap-2">
+		<div v-if="listening || reading" class="min-w-0 flex-1" role="status" aria-live="polite">
+			<TextInput
+				class="w-full"
+				:size="controlSize"
+				:model-value="listening ? __('Listening…') : __('Reading order…')"
+				readonly
+				tabindex="-1"
+			>
+				<template #prefix>
+					<span v-if="listening" class="flex size-4 items-center justify-center gap-0.5" aria-hidden="true">
+						<span
+							v-for="(height, index) in LEVEL_BARS"
+							:key="index"
+							class="w-1 rounded-full transition-colors"
+							:class="[height, index < litBars ? 'bg-surface-red-5' : 'bg-surface-gray-4']"
+						/>
+					</span>
+					<LoadingIndicator v-else class="size-4 text-ink-gray-5" />
+				</template>
+			</TextInput>
+		</div>
 		<TextInput
+			v-else
 			ref="input"
 			v-model="search"
 			class="min-w-0 flex-1"
@@ -56,6 +85,21 @@ defineExpose({ focus, clear })
 				<KeyboardShortcut combo="F4" />
 			</template>
 		</TextInput>
+		<Button
+			:theme="listening ? 'red' : 'gray'"
+			:variant="listening ? 'solid' : 'subtle'"
+			:size="controlSize"
+			:class="HIT_AREA"
+			:disabled="reading"
+			:tooltip="voiceLabel"
+			:aria-label="voiceLabel"
+			:aria-pressed="listening"
+			@click="emit('voice')"
+		>
+			<template #icon>
+				<span :class="listening ? 'lucide-square' : 'lucide-mic'" class="size-4" aria-hidden="true" />
+			</template>
+		</Button>
 		<Button
 			:theme="scanning ? 'green' : 'gray'"
 			variant="subtle"

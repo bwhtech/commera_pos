@@ -7,7 +7,15 @@
  "field_order": [
   "pos_profile",
   "walk_in_customer",
-  "favorites_item_group"
+  "favorites_item_group",
+  "voice_billing_section",
+  "enable_voice_billing",
+  "sarvam_api_key",
+  "voice_audio_retention_days",
+  "enable_ai_resolution",
+  "ai_model",
+  "ai_fallback_model",
+  "ai_send_full_catalogue"
  ],
  "fields": [
   {
@@ -30,12 +38,73 @@
    "fieldtype": "Link",
    "label": "Favorites Item Group",
    "options": "Item Group"
+  },
+  {
+   "fieldname": "voice_billing_section",
+   "fieldtype": "Section Break",
+   "label": "Voice Billing"
+  },
+  {
+   "default": "0",
+   "description": "Cashiers can speak or type an order and get bill lines back",
+   "fieldname": "enable_voice_billing",
+   "fieldtype": "Check",
+   "label": "Enable Voice Billing"
+  },
+  {
+   "depends_on": "enable_voice_billing",
+   "description": "Sarvam speech-to-text key, from dashboard.sarvam.ai. Billed per second of audio.",
+   "fieldname": "sarvam_api_key",
+   "fieldtype": "Password",
+   "label": "Sarvam API Key",
+   "length": 255
+  },
+  {
+   "default": "90",
+   "depends_on": "enable_voice_billing",
+   "description": "Recordings older than this are deleted. Transcripts and bill comparisons stay. 0 keeps recordings forever.",
+   "fieldname": "voice_audio_retention_days",
+   "fieldtype": "Int",
+   "label": "Keep Recordings For (Days)",
+   "non_negative": 1
+  },
+  {
+   "default": "0",
+   "depends_on": "enable_voice_billing",
+   "description": "When the parser is unsure about a line, ask an AI model to pick among close items. The line stays flagged for the cashier. Keys come from Flow Provider records.",
+   "fieldname": "enable_ai_resolution",
+   "fieldtype": "Check",
+   "label": "Resolve Unsure Lines with AI"
+  },
+  {
+   "default": "groq/openai/gpt-oss-120b",
+   "depends_on": "enable_ai_resolution",
+   "description": "LiteLLM model id, for example groq/openai/gpt-oss-120b",
+   "fieldname": "ai_model",
+   "fieldtype": "Data",
+   "label": "AI Model"
+  },
+  {
+   "default": "groq/openai/gpt-oss-20b",
+   "depends_on": "enable_ai_resolution",
+   "description": "Used only when the AI model fails or times out",
+   "fieldname": "ai_fallback_model",
+   "fieldtype": "Data",
+   "label": "AI Fallback Model"
+  },
+  {
+   "default": "0",
+   "depends_on": "enable_ai_resolution",
+   "description": "Send every sellable item with its other names, so the AI can pick an item the parser did not shortlist. The catalogue is sent first so the provider can cache it. Use for small catalogues only.",
+   "fieldname": "ai_send_full_catalogue",
+   "fieldtype": "Check",
+   "label": "Send Full Catalogue to AI"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-05 10:00:00.000000",
+ "modified": "2026-12-06 23:00:00.000000",
  "modified_by": "Administrator",
  "module": "Commera POS",
  "name": "Commera POS Settings",

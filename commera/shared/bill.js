@@ -54,6 +54,9 @@ function createBillStore() {
 	const loading = ref(false)
 	const online = ref(navigator.onLine)
 	const roundsTotal = ref(true)
+	const checkReasons = reactive({})
+	const voiceLines = reactive({})
+	const voiceArrivals = reactive({})
 	const saveRequest = useMethodAction(`${BILL_API}save_bill`, { quiet: true })
 	const getRequest = useMethodRead(`${BILL_API}get_bill`, { immediate: false })
 	let revision = 0
@@ -88,6 +91,31 @@ function createBillStore() {
 		return bill.lines.find((line) => line.key === key)
 	}
 
+	function flagForCheck(key, reason) {
+		checkReasons[key] = reason
+	}
+
+	function markVoiceLine(key, pickedByAi = false, arrivalOrder = 0) {
+		voiceLines[key] = pickedByAi ? 'ai' : 'voice'
+		voiceArrivals[key] = arrivalOrder
+	}
+
+	function takeVoiceArrival(key) {
+		const arrivalOrder = voiceArrivals[key]
+		delete voiceArrivals[key]
+		return arrivalOrder
+	}
+
+	function clearCheck(key) {
+		delete checkReasons[key]
+	}
+
+	function clearLineMarks() {
+		for (const key of Object.keys(checkReasons)) delete checkReasons[key]
+		for (const key of Object.keys(voiceLines)) delete voiceLines[key]
+		for (const key of Object.keys(voiceArrivals)) delete voiceArrivals[key]
+	}
+
 	function addProduct(product, uom, qty = 1) {
 		const unit = unitOf(product, uom)
 		const key = lineKey(product.item_code, unit.uom)
@@ -119,11 +147,13 @@ function createBillStore() {
 		const line = findLine(key)
 		if (!line) return
 		if (qty <= 0) return removeLine(key)
+		clearCheck(key)
 		line.qty = roundQty(qty, line.must_be_whole_number)
 		markChanged()
 	}
 
 	function removeLine(key) {
+		clearCheck(key)
 		bill.lines = bill.lines.filter((line) => line.key !== key)
 		markChanged()
 	}
@@ -138,6 +168,7 @@ function createBillStore() {
 	function setRate(key, rate) {
 		const line = findLine(key)
 		if (!line) return
+		clearCheck(key)
 		line.override_rate = rate == null ? null : Number(rate)
 		line.rate = line.override_rate ?? line.price_list_rate
 		markChanged()
@@ -147,6 +178,7 @@ function createBillStore() {
 		const line = findLine(key)
 		const unit = line?.uoms?.find((option) => option.uom === uom)
 		if (!unit || unit.uom === line.uom) return
+		clearCheck(key)
 		const targetKey = lineKey(line.item_code, unit.uom)
 		const existing = findLine(targetKey)
 		if (existing) {
@@ -286,6 +318,7 @@ function createBillStore() {
 			return false
 		}
 		Object.assign(bill, emptyBill())
+		clearLineMarks()
 		adopt(response, true)
 		revision = savedRevision = 0
 		saveState.value = 'saved'
@@ -313,6 +346,7 @@ function createBillStore() {
 		stopRetry()
 		generation += 1
 		Object.assign(bill, emptyBill())
+		clearLineMarks()
 		revision = savedRevision = 0
 		saveState.value = 'saved'
 		loading.value = false
@@ -332,12 +366,19 @@ function createBillStore() {
 		loading,
 		online,
 		roundsTotal,
+		checkReasons,
+		voiceLines,
+		voiceArrivals,
+		markVoiceLine,
+		takeVoiceArrival,
 		rounding,
 		lineCount,
 		localSubtotal,
 		payableTotal,
 		isDirty,
 		addProduct,
+		flagForCheck,
+		clearCheck,
 		setQty,
 		removeLine,
 		restoreLine,

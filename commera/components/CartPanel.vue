@@ -18,6 +18,7 @@ const props = defineProps({
 	heldCount: { type: Number, default: 0 },
 	formatMoney: { type: Function, required: true },
 	flashedLine: { type: String, default: null },
+	checkReasons: { type: Object, default: () => ({}) },
 	holding: { type: Boolean, default: false },
 	loading: { type: Boolean, default: false },
 	estimating: { type: Boolean, default: false },
@@ -105,6 +106,7 @@ const itemsText = computed(() => {
 					:line="line"
 					:format-money="formatMoney"
 					:flashed="flashedLine === line.key"
+					:check-reason="checkReasons[line.key] ?? ''"
 					@open="emit('open-line', $event)"
 					@step="(stepLine, delta) => emit('step-line', stepLine, delta)"
 					@menu="menuLine = $event"
