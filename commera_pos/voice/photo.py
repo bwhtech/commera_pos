@@ -13,8 +13,7 @@ MAX_PHOTO_BYTES = 5 * 1024 * 1024
 PHOTO_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 TIMEOUT_SECONDS = 40
 NO_UNIT = "none"
-GRAMS_PER_PAV = 250
-UNITS = ("kg", "g", "l", "ml", "pav", "packet", "piece", "set", "box", "dozen", NO_UNIT)
+UNITS = ("kg", "g", "l", "ml", "packet", "piece", "set", "box", "dozen", NO_UNIT)
 UNIT_WORDS = {
 	"kg": "किलो",
 	"g": "ग्राम",
@@ -34,8 +33,9 @@ Rules:
 - "text" is the item name in the script it was written in (usually Devanagari). Do not translate it to English.
   Expand short forms: पा० → पाउडर. A ditto mark (—॥—, ", ॥) repeats the word(s) from the line above.
 - Two items joined by "+" become two rows with the same quantity.
-- qty is the number written. unit is one of: kg, g, l, ml, pav, packet, piece, set, box, dozen, none.
-  कि/किलो/kg → kg, ग्रा/ग्राम/gm → g, पाव → pav, पैकेट → packet, सेट → set, पेटी → box, लीटर/ली → l. ½ or 1/2 is 0.5.
+- qty is the number written. unit is one of: kg, g, l, ml, packet, piece, set, box, dozen, none.
+  कि/किलो/kg → kg, ग्रा/ग्राम/gm → g, पैकेट → packet, सेट → set, पेटी → box, लीटर/ली → l. ½ or 1/2 is 0.5.
+  पाव is 250 g: write "1 पाव" as qty 250, unit g, and "½ पाव" as qty 125, unit g.
 - If no quantity is written, qty is null and unit is none.
 - In a column, a quantity sits on the same ruled line as its item; if the writing drifts, keep the order:
   the Nth quantity belongs to the Nth item.
@@ -140,8 +140,6 @@ def clean_rows(rows: list) -> list[dict]:
 def format_row_text(row: dict) -> str:
 	if row["qty"] is None:
 		return row["text"]
-	if row["unit"] == "pav":
-		return f"{row['qty'] * GRAMS_PER_PAV:g} ग्राम {row['text']}"
 	unit_word = UNIT_WORDS.get(row["unit"])
 	return f"{row['qty']:g} {unit_word} {row['text']}" if unit_word else f"{row['qty']:g} {row['text']}"
 

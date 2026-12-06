@@ -509,7 +509,7 @@ class TestVoice(IntegrationTestCase):
 		self.set_photo_request()
 		rows = [
 			photo_row("चीनी", 2, "kg"),
-			photo_row("शक्कर", 1, "pav"),
+			photo_row("शक्कर", 250, "g"),
 			photo_row("चीनी", None, "none"),
 			photo_row("शक्कर", 1, "kg", unsure=True),
 		]
