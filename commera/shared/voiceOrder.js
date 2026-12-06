@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { __, useMethodAction } from '@commera/admin'
+import { __, useMethodAction, usePlugin } from '@commera/admin'
 import { VOICE_API } from './api'
 import { useBill } from './bill'
 import { shrinkPhoto } from './listPhoto'
@@ -76,6 +76,8 @@ export function useVoiceOrder({ addLines }) {
 	const recorder = useVoiceRecorder()
 	const { bill } = useBill()
 	const linkRequest = useMethodAction(`${VOICE_API}link_voice_log`, { quiet: true })
+	const notSoldRequest = useMethodAction(`${VOICE_API}mark_not_sold`)
+	const { toast } = usePlugin()
 	let starting = false
 
 	function showTranscript(text) {
@@ -151,7 +153,7 @@ export function useVoiceOrder({ addLines }) {
 			const order = await sendOrderFile('read_list_photo', form, photoRequest.signal)
 			await applyOrder(order, billName, 'photo')
 			if (order.lines?.length) {
-				setListPhoto({ url, bill: bill.name, lineCount: order.lines.length })
+				setListPhoto({ url, bill: bill.name, lineCount: order.lines.length, notSold: order.not_sold?.length ?? 0 })
 				return
 			}
 			problem.value = __('No items found in the photo. Take it again, closer and in good light.')
@@ -182,6 +184,23 @@ export function useVoiceOrder({ addLines }) {
 		return search
 	}
 
+	function skipPick(pick) {
+		picks.value = picks.value.filter((candidate) => candidate !== pick)
+		if (!pick.heard) return
+		toast.success(__('Skipped {0}', [pick.heard]), {
+			action: { label: __("We don't sell this"), onClick: () => markNotSold(pick.heard) },
+		})
+	}
+
+	async function markNotSold(heard) {
+		try {
+			await notSoldRequest.submit({ phrase: heard })
+			toast.success(__('{0} will be skipped next time', [heard]))
+		} catch {
+			// The request already toasts the server's message.
+		}
+	}
+
 	function dismiss() {
 		clearTimeout(transcriptTimer)
 		picks.value = []
@@ -201,6 +220,7 @@ export function useVoiceOrder({ addLines }) {
 		readPhoto,
 		cancelPhoto,
 		takePick,
+		skipPick,
 		dismiss,
 	}
 }

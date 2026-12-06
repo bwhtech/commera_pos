@@ -545,6 +545,24 @@ class TestVoice(IntegrationTestCase):
 		self.assertEqual((line["item_code"], line["qty"], line["heard"]), (self.sugar, 2, "खास शक्कर"))
 		self.assertEqual(line["reasons"], ["Matched only part of 'खास शक्कर', check the item"])
 
+	def test_a_name_marked_not_sold_is_skipped_by_voice_and_photo(self):
+		[soap] = voice.parse_order_text("2 किलो साबुन")["lines"]
+		self.assertIsNone(soap["item_code"])
+
+		voice.mark_not_sold("3 पैकेट साबुन")
+		voice.mark_not_sold("साबुन")
+
+		self.assertEqual(frappe.get_all(voice.NOT_SOLD_DOCTYPE, pluck="phrase"), ["साबुन"])
+		[sugar] = voice.parse_order_text("2 किलो साबुन, 1 किलो चीनी")["lines"]
+		self.assertEqual(sugar["item_code"], self.sugar)
+		self.enable_photo()
+		self.set_photo_request()
+		with self.patch_ai(photo_answer([photo_row("साबुन", 1, "piece"), photo_row("चीनी", 1, "kg")])):
+			result = voice.read_list_photo()
+		self.assertEqual(
+			([line["item_code"] for line in result["lines"]], result["not_sold"]), ([self.sugar], ["साबुन"])
+		)
+
 	def test_list_photo_needs_a_model_and_an_image_before_any_call(self):
 		self.set_photo_request()
 		with self.patch_ai() as completion:

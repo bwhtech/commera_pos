@@ -112,6 +112,7 @@ defineExpose({
 				:transcript="voice.transcript.value"
 				:problem="voice.problem.value"
 				@pick="searchPick"
+				@skip="voice.skipPick"
 				@dismiss="voice.dismiss"
 				@dismiss-problem="voice.problem.value = ''"
 			/>

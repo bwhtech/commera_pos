@@ -1,0 +1,71 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-06 23:20:00.000000",
+ "description": "Names on customer lists or orders that the shop does not sell. Voice and photo billing skip them instead of asking the cashier.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "phrase",
+  "normalized_phrase",
+  "added_by"
+ ],
+ "fields": [
+  {
+   "description": "The name as it was heard or written, like बबूल टूथपेस्ट",
+   "fieldname": "phrase",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "normalized_phrase",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Normalized Name",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "added_by",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Added By",
+   "options": "User",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-06 23:20:00.000000",
+ "modified_by": "Administrator",
+ "module": "Commera POS",
+ "name": "Commera POS Not Sold Name",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "POS Manager",
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "phrase"
+}

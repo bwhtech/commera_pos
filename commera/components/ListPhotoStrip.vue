@@ -18,6 +18,7 @@ const status = computed(() => {
 	const parts = []
 	if (props.checkCount) parts.push(__('{0} to check', [props.checkCount]))
 	if (picks.value.length) parts.push(__('{0} not found', [picks.value.length]))
+	if (listPhoto.value?.notSold) parts.push(__('{0} not sold', [listPhoto.value.notSold]))
 	return parts.length ? parts.join(' · ') : __('All lines checked')
 })
 </script>

@@ -31,6 +31,7 @@ from commera_pos.voice.review import VOICE_LOG_DOCTYPE
 from commera_pos.voice.speech import SpeechServiceError, transcribe
 
 MAX_TEXT_LENGTH = 2000
+NOT_SOLD_DOCTYPE = "Commera POS Not Sold Name"
 MAX_ALIAS_LENGTH = 140
 TIMES_HEARD_TO_ACTIVATE = 2
 ALIAS_FIELDS = ["name", "alias", "source", "status", "times_heard", "last_heard"]
@@ -114,9 +115,8 @@ def read_list_photo(bill: str | None = None) -> dict:
 		raise
 
 	transcript = "\n".join(format_row_text(row) for row in rows)
-	lines, ai_call = price_lines(
-		transcript, parse_photo_rows(rows, catalog), catalog, pos_profile, PHOTO_REASONS
-	)
+	photo_lines, not_sold = drop_not_sold(parse_photo_rows(rows, catalog), catalog["index"])
+	lines, ai_call = price_lines(transcript, photo_lines, catalog, pos_profile, PHOTO_REASONS)
 	voice_log.latency_seconds = flt(time.monotonic() - started, 3)
 	voice_log.photo_model = photo_call["model"]
 	voice_log.cost_inr = photo_call["cost_inr"]
@@ -125,7 +125,7 @@ def read_list_photo(bill: str | None = None) -> dict:
 	voice_log.lines = frappe.as_json(lines)
 	add_ai_call(voice_log, ai_call)
 	save_voice_log(voice_log, photo_bytes, "photo", extension)
-	return {"transcript": transcript, "voice_log": voice_log.name, "lines": lines}
+	return {"transcript": transcript, "voice_log": voice_log.name, "lines": lines, "not_sold": not_sold}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -298,12 +298,8 @@ def save_voice_log(voice_log, content: bytes, fieldname: str, extension: str):
 def read_lines(transcript: str, catalog: dict, pos_profile) -> tuple[list[dict], dict | None]:
 	if not transcript:
 		return [], None
-	return price_lines(
-		transcript,
-		parse_order(transcript, catalog["lexicon"], catalog["index"])["lines"],
-		catalog,
-		pos_profile,
-	)
+	parsed_lines = parse_order(transcript, catalog["lexicon"], catalog["index"])["lines"]
+	return price_lines(transcript, drop_not_sold(parsed_lines, catalog["index"])[0], catalog, pos_profile)
 
 
 def price_lines(
@@ -332,6 +328,43 @@ def price_lines(
 	return [
 		format_line(line, units_map, catalog, allow_rate_change, reasons) for line in parsed_lines
 	], ai_call
+
+
+@frappe.whitelist(methods=["POST"])
+def mark_not_sold(phrase: str) -> None:
+	pos_profile = get_voice_pos_profile()
+	index = get_voice_lexicon(get_price_list(pos_profile), pos_profile)["index"]
+	# "2 kg वीम बार" is stored as "वीम बार", so the same name matches at any quantity
+	phrase = item_words(cstr(phrase), index)[:MAX_ALIAS_LENGTH]
+	if not phonetic_key(phrase):
+		frappe.throw(_("Send the name to skip."))
+	if frappe.db.exists(NOT_SOLD_DOCTYPE, {"normalized_phrase": phonetic_key(phrase)}):
+		return
+	not_sold = frappe.new_doc(NOT_SOLD_DOCTYPE)
+	not_sold.phrase = phrase
+	not_sold.added_by = frappe.session.user
+	not_sold.insert(ignore_permissions=True)
+
+
+def drop_not_sold(lines: list[dict], index: dict) -> tuple[list[dict], list[str]]:
+	not_sold_keys = set(frappe.get_all(NOT_SOLD_DOCTYPE, pluck="normalized_phrase"))
+	if not not_sold_keys:
+		return lines, []
+	kept, skipped = [], []
+	for line in lines:
+		if not line["item_code"] and phonetic_key(item_words(line["heard"], index)) in not_sold_keys:
+			skipped.append(line["heard"])
+		else:
+			kept.append(line)
+	return kept, skipped
+
+
+def item_words(heard: str, index: dict) -> str:
+	return " ".join(
+		word
+		for word in normalize_text(heard).split()
+		if word not in ("|", ",") and not is_function_word(word, index) and not is_number_token(word, index)
+	)
 
 
 def get_photo_models() -> list[str]:
