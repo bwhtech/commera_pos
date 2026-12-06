@@ -249,6 +249,7 @@ const cartProps = computed(() => ({
 	formatMoney: formatMoney.value,
 	flashedLine: cart.flashedLine.value,
 	holding: holding.value,
+	loading: billLoading.value,
 	estimating: estimating.value,
 	removedName: cart.removedLine.value?.line.item_name ?? null,
 }))
