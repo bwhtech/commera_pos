@@ -155,6 +155,22 @@ def learn_alias(heard: str, item_code: str, voice_log: str | None = None) -> dic
 	return format_alias(save_heard_alias(heard, item_code))
 
 
+@frappe.whitelist(methods=["POST"])
+def confirm_voice_line(voice_log: str, heard: str, item_code: str) -> None:
+	pos_profile = get_voice_pos_profile()
+	heard = " ".join(cstr(heard).split())
+	if not heard:
+		frappe.throw(_("Send the words that were heard."))
+	if not frappe.db.exists("Item", {**get_sellable_item_filters(pos_profile), "name": item_code}):
+		frappe.throw(_("{0} is not an item sold at the counter.").format(item_code), frappe.DoesNotExistError)
+	if frappe.db.get_value(VOICE_LOG_DOCTYPE, voice_log, "user") != frappe.session.user:
+		frappe.throw(_("This recording is not yours."), frappe.PermissionError)
+	save_correction(voice_log, heard, item_code, "confirmed")
+	index = get_voice_lexicon(get_price_list(pos_profile), pos_profile)["index"]
+	if is_learnable(heard, index):
+		save_heard_alias(heard, item_code, activate=True)
+
+
 def is_learnable(heard: str, index: dict) -> bool:
 	words = [word for word in normalize_text(heard).split() if word not in ("|", ",")]
 	return (
@@ -164,7 +180,7 @@ def is_learnable(heard: str, index: dict) -> bool:
 	)
 
 
-def save_heard_alias(heard: str, item_code: str):
+def save_heard_alias(heard: str, item_code: str, activate: bool = False):
 	name = frappe.db.get_value(ALIAS_DOCTYPE, {"item": item_code, "normalized_alias": phonetic_key(heard)})
 	if name:
 		item_alias = frappe.get_doc(ALIAS_DOCTYPE, name, for_update=True)
@@ -177,18 +193,18 @@ def save_heard_alias(heard: str, item_code: str):
 		item_alias.status = "Suggested"
 		item_alias.times_heard = 1
 	item_alias.last_heard = now_datetime()
-	if item_alias.status == "Suggested" and item_alias.times_heard >= TIMES_HEARD_TO_ACTIVATE:
+	if item_alias.status == "Suggested" and (activate or item_alias.times_heard >= TIMES_HEARD_TO_ACTIVATE):
 		item_alias.status = "Active"
 	item_alias.save(ignore_permissions=True)
 	return item_alias
 
 
-def save_correction(voice_log: str, heard: str, item_code: str):
+def save_correction(voice_log: str, heard: str, item_code: str, kind: str = "picked"):
 	log = frappe.db.get_value(VOICE_LOG_DOCTYPE, voice_log, ["user", "corrections"], as_dict=True)
 	if not log or log.user != frappe.session.user:
 		return
 	corrections = frappe.parse_json(log.corrections or "[]")
-	corrections.append({"heard": heard, "item_code": item_code, "at": str(now_datetime())})
+	corrections.append({"heard": heard, "item_code": item_code, "kind": kind, "at": str(now_datetime())})
 	frappe.db.set_value(
 		VOICE_LOG_DOCTYPE, voice_log, "corrections", frappe.as_json(corrections), update_modified=False
 	)

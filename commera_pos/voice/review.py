@@ -41,7 +41,10 @@ def compare_voice_logs(quotation_name: str, sales_invoice):
 	]
 	matched_final = set()
 	comparisons = [
-		compare_lines(get_heard_lines(voice_log.lines), final_lines, matched_final, get_picks(voice_log))
+		mark_confirmed(
+			compare_lines(get_heard_lines(voice_log.lines), final_lines, matched_final, get_picks(voice_log)),
+			get_confirmations(voice_log),
+		)
 		for voice_log in voice_logs
 	]
 	comparisons[-1] += [
@@ -59,7 +62,9 @@ def compare_voice_logs(quotation_name: str, sales_invoice):
 				"sales_invoice": sales_invoice.name,
 				"final_lines": final_lines_json,
 				"comparison": frappe.as_json(comparison),
-				"status": "Billed" if all(row["kind"] == "kept" for row in comparison) else "Needs review",
+				"status": "Billed"
+				if all(row["kind"] == "kept" or row.get("confirmed") for row in comparison)
+				else "Needs review",
 			},
 			update_modified=False,
 		)
@@ -90,6 +95,24 @@ def get_picks(voice_log) -> dict[str, str]:
 		normalize_heard(correction.get("heard")): correction.get("item_code")
 		for correction in frappe.parse_json(voice_log.corrections or "[]") or []
 	}
+
+
+def get_confirmations(voice_log) -> set[tuple[str, str]]:
+	return {
+		(normalize_heard(correction.get("heard")), correction.get("item_code"))
+		for correction in frappe.parse_json(voice_log.corrections or "[]") or []
+		if correction.get("kind") == "confirmed"
+	}
+
+
+def mark_confirmed(comparison: list[dict], confirmations: set[tuple[str, str]]) -> list[dict]:
+	for row in comparison:
+		if row["heard"] and row["billed"]:
+			row["confirmed"] = (
+				normalize_heard(row["heard"]["heard"]),
+				row["billed"]["item_code"],
+			) in confirmations
+	return comparison
 
 
 def normalize_heard(heard: str | None) -> str:

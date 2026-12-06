@@ -15,6 +15,7 @@ from commera_pos.tests.test_bill import add_counter, add_stock_item
 from commera_pos.tests.test_catalog import add_item_price, add_user
 from commera_pos.tests.test_voice import FakeResponse, make_wav
 from commera_pos.voice import review, speech
+from commera_pos.voice.catalog import ALIAS_DOCTYPE
 
 PREFIX = f"TVBL{random_string(4).upper()}"
 VOICE_LOG_DOCTYPE = voice.VOICE_LOG_DOCTYPE
@@ -130,6 +131,37 @@ class TestVoiceBilling(IntegrationTestCase):
 		self.assertEqual(
 			frappe.parse_json(latest.final_lines)[2],
 			{"item_code": self.dal, "item_name": f"{PREFIX} Dal", "uom": self.kg, "qty": 2, "rate": 150},
+		)
+
+	def test_confirmed_voice_lines_teach_an_alias_and_count_as_correct(self):
+		saved = bill.save_bill(lines=[self.line(self.sugar, 1), self.line(self.jaggery, 1)])
+		voice_log = add_voice_log(
+			self.cashier,
+			[
+				heard_line("शक्कर", self.sugar, self.kg, 1),
+				heard_line("गुड़ वाला", self.salt, self.kg, 1),
+			],
+			saved["name"],
+		)
+
+		frappe.set_user(self.counter.second_cashier)
+		with self.assertRaises(frappe.PermissionError):
+			voice.confirm_voice_line(voice_log, "शक्कर", self.sugar)
+
+		frappe.set_user(self.cashier)
+		voice.confirm_voice_line(voice_log, "शक्कर", self.sugar)
+		voice.confirm_voice_line(voice_log, "गुड़ वाला", self.jaggery)
+		bill.pay_bill(saved["name"], [{"mode_of_payment": "Cash", "amount": 140}])
+
+		self.assertEqual(
+			frappe.db.get_value(ALIAS_DOCTYPE, {"item": self.jaggery}, ["alias", "status"]),
+			("गुड़ वाला", "Active"),
+		)
+		logged = frappe.db.get_value(VOICE_LOG_DOCTYPE, voice_log, ["status", "comparison"], as_dict=True)
+		self.assertEqual(logged.status, "Billed")
+		self.assertEqual(
+			[(row["kind"], row["confirmed"]) for row in frappe.parse_json(logged.comparison)],
+			[("kept", True), ("item_swapped", True)],
 		)
 
 	def test_a_failing_comparison_does_not_block_the_payment(self):
