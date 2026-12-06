@@ -102,16 +102,26 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 							{{ line.item_name }}
 						</span>
 					</span>
-					<span v-if="checkReason && !phone" class="flex min-w-0 items-start gap-1 text-sm text-ink-amber-7">
-						<span class="lucide-triangle-alert mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-						<span class="min-w-0 [overflow-wrap:anywhere]">{{ checkReason }}</span>
-					</span>
 				</span>
 				<span class="shrink-0 whitespace-nowrap text-base font-semibold tabular-nums text-ink-gray-9">
 					{{ formatMoney(line.qty * line.rate) }}
 				</span>
 			</button>
 
+			<div v-if="checkReason && !phone" class="flex items-start gap-2">
+				<span class="flex min-w-0 flex-1 items-start gap-1 pt-1 text-sm text-ink-amber-7">
+					<span class="lucide-triangle-alert mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+					<span class="min-w-0 [overflow-wrap:anywhere]">{{ checkReason }}</span>
+				</span>
+				<Button
+					theme="red"
+					variant="ghost"
+					size="sm"
+					:class="HIT_AREA"
+					:label="__('Remove')"
+					@click="emit('remove', line)"
+				/>
+			</div>
 			<div class="flex items-center gap-2">
 				<button
 					type="button"
