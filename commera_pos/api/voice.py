@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt, now_datetime
 
+from commera_pos.api.bill import get_pos_quotation
 from commera_pos.api.catalog import SELLABLE_ITEM_FILTERS, get_item_units_map, get_price_list
 from commera_pos.api.shift import get_required_shift
 from commera_pos.context import get_pos_profile, get_pos_settings
@@ -19,9 +20,9 @@ from commera_pos.voice.parser import (
 	spoken_uom,
 )
 from commera_pos.voice.resolver import AI_REASONS, resolve_unsure_lines
+from commera_pos.voice.review import VOICE_LOG_DOCTYPE
 from commera_pos.voice.speech import SpeechServiceError, transcribe
 
-VOICE_LOG_DOCTYPE = "Commera POS Voice Log"
 MAX_TEXT_LENGTH = 2000
 MAX_ALIAS_LENGTH = 140
 TIMES_HEARD_TO_ACTIVATE = 2
@@ -39,9 +40,11 @@ PICK_REASONS = {
 
 
 @frappe.whitelist(methods=["POST"])
-def read_order(recorded_seconds: float | None = None) -> dict:
+def read_order(recorded_seconds: float | None = None, bill: str | None = None) -> dict:
 	pos_profile = get_voice_pos_profile()
 	shift = get_required_shift(pos_profile)
+	if bill:
+		bill = get_pos_quotation(bill, pos_profile, "write").name
 	audio = frappe.request.files.get("audio") if frappe.request else None
 	if not audio:
 		frappe.throw(_("Send the recording as an audio file named audio."), title=_("No audio"))
@@ -53,6 +56,7 @@ def read_order(recorded_seconds: float | None = None) -> dict:
 	voice_log.pos_profile = pos_profile.name
 	voice_log.pos_opening_entry = shift.name
 	voice_log.recorded_seconds = flt(recorded_seconds, 3) or None
+	voice_log.bill = bill or None
 	started = time.monotonic()
 	try:
 		speech = transcribe(audio_bytes, "order.wav", catalog["keyterms"])
@@ -73,6 +77,18 @@ def read_order(recorded_seconds: float | None = None) -> dict:
 	add_ai_call(voice_log, ai_call)
 	save_voice_log(voice_log, audio_bytes)
 	return {"transcript": speech["transcript"], "voice_log": voice_log.name, "lines": lines}
+
+
+@frappe.whitelist(methods=["POST"])
+def link_voice_log(voice_log: str, bill: str) -> None:
+	pos_profile = get_voice_pos_profile()
+	log = frappe.db.get_value(VOICE_LOG_DOCTYPE, voice_log, ["user", "sales_invoice"], as_dict=True)
+	if not log or log.user != frappe.session.user:
+		frappe.throw(_("Voice log {0} is not yours.").format(voice_log), frappe.PermissionError)
+	if log.sales_invoice:
+		frappe.throw(_("Voice log {0} is already on a paid bill.").format(voice_log))
+	quotation = get_pos_quotation(bill, pos_profile, "write")
+	frappe.db.set_value(VOICE_LOG_DOCTYPE, voice_log, "bill", quotation.name, update_modified=False)
 
 
 @frappe.whitelist()

@@ -24,3 +24,5 @@ doc_events = {
 	},
 	"Item Price": {"on_update": clear_voice_catalog, "on_trash": clear_voice_catalog},
 }
+
+scheduler_events = {"daily": ["commera_pos.voice.review.delete_old_voice_audio"]}

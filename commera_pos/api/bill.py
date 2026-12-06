@@ -9,6 +9,7 @@ from commera_pos.api.catalog import get_item_unit_rules, get_price_list, get_sel
 from commera_pos.api.shift import get_open_shift
 from commera_pos.context import get_pos_profile, get_walk_in_customer
 from commera_pos.install import POS_ORDER_TYPE
+from commera_pos.voice.review import save_billed_lines
 
 RECEIPT_PRINT_FORMAT = "Commera POS Receipt"
 ESTIMATE_PRINT_FORMAT = "Commera POS Estimate"
@@ -198,6 +199,7 @@ def complete_sale(quotation, pos_profile, payment_rows: list[dict]) -> dict:
 	sales_invoice.insert()
 	validate_change_account(sales_invoice)
 	sales_invoice.submit()
+	save_billed_lines(quotation.name, sales_invoice)
 
 	return {
 		"sales_invoice": sales_invoice.name,

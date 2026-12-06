@@ -14,12 +14,21 @@
   "latency_seconds",
   "cost_inr",
   "request_id",
+  "billing_section",
+  "status",
+  "bill",
+  "column_break_billing",
+  "sales_invoice",
+  "audio_deleted_on",
   "order_section",
   "audio",
   "transcript",
   "lines",
   "corrections",
   "error",
+  "review_section",
+  "final_lines",
+  "comparison",
   "ai_section",
   "ai_model",
   "ai_rows_changed",
@@ -85,6 +94,47 @@
    "label": "Request ID"
   },
   {
+   "fieldname": "billing_section",
+   "fieldtype": "Section Break",
+   "label": "Billing"
+  },
+  {
+   "default": "Open",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Open\nBilled\nNeeds review\nReviewed",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "description": "Bill this recording filled",
+   "fieldname": "bill",
+   "fieldtype": "Link",
+   "label": "Bill",
+   "options": "Quotation",
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_billing",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sales_invoice",
+   "fieldtype": "Link",
+   "label": "Sales Invoice",
+   "options": "Sales Invoice",
+   "read_only": 1
+  },
+  {
+   "description": "When the recording was deleted by the audio retention setting",
+   "fieldname": "audio_deleted_on",
+   "fieldtype": "Datetime",
+   "label": "Audio Deleted On",
+   "read_only": 1
+  },
+  {
    "fieldname": "order_section",
    "fieldtype": "Section Break",
    "label": "Order"
@@ -116,6 +166,25 @@
    "fieldname": "error",
    "fieldtype": "Small Text",
    "label": "Error"
+  },
+  {
+   "fieldname": "review_section",
+   "fieldtype": "Section Break",
+   "label": "Heard vs Billed"
+  },
+  {
+   "description": "Lines on the paid bill: item_code, item_name, uom, qty, rate",
+   "fieldname": "final_lines",
+   "fieldtype": "JSON",
+   "label": "Final Lines",
+   "read_only": 1
+  },
+  {
+   "description": "Each heard line against the paid bill: kept, qty_changed, unit_changed, item_swapped, added_by_hand or removed",
+   "fieldname": "comparison",
+   "fieldtype": "JSON",
+   "label": "Comparison",
+   "read_only": 1
   },
   {
    "collapsible": 1,
@@ -164,7 +233,7 @@
  "in_create": 1,
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-06 18:00:00.000000",
+ "modified": "2026-12-06 23:00:00.000000",
  "modified_by": "Administrator",
  "module": "Commera POS",
  "name": "Commera POS Voice Log",
@@ -189,11 +258,6 @@
    "read": 1,
    "report": 1,
    "role": "POS Manager"
-  },
-  {
-   "if_owner": 1,
-   "read": 1,
-   "role": "POS Cashier"
   }
  ],
  "row_format": "Dynamic",

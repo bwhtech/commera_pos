@@ -11,6 +11,7 @@
   "voice_billing_section",
   "enable_voice_billing",
   "sarvam_api_key",
+  "voice_audio_retention_days",
   "enable_ai_resolution",
   "ai_model",
   "ai_fallback_model",
@@ -59,6 +60,15 @@
    "length": 255
   },
   {
+   "default": "90",
+   "depends_on": "enable_voice_billing",
+   "description": "Recordings older than this are deleted. Transcripts and bill comparisons stay. 0 keeps recordings forever.",
+   "fieldname": "voice_audio_retention_days",
+   "fieldtype": "Int",
+   "label": "Keep Recordings For (Days)",
+   "non_negative": 1
+  },
+  {
    "default": "0",
    "depends_on": "enable_voice_billing",
    "description": "When the parser is unsure about a line, ask an AI model to pick among close items. The line stays flagged for the cashier. Keys come from Flow Provider records.",
@@ -94,7 +104,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-06 21:00:00.000000",
+ "modified": "2026-12-06 23:00:00.000000",
  "modified_by": "Administrator",
  "module": "Commera POS",
  "name": "Commera POS Settings",

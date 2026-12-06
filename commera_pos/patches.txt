@@ -5,3 +5,4 @@
 [post_model_sync]
 # Patches added in this section will be executed after doctypes are migrated
 commera_pos.patches.move_spoken_names_to_item_aliases
+commera_pos.patches.set_voice_log_status
