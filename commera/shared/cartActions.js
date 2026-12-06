@@ -17,6 +17,7 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 		addProduct,
 		flagForCheck,
 		markVoiceLine,
+		moveLineToTop,
 		checkReasons,
 		setQty,
 		removeLine,
@@ -93,15 +94,19 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 	}
 
 	async function addVoiceLines(lines, source = 'voice') {
-		const unmatched = []
-		let arrivalOrder = 0
+		const found = []
 		for (const line of lines) {
-			const product = line.item_code ? await catalog.findProduct(line.item_code) : null
-			if (!product) {
+			found.push({ line, product: line.item_code ? await catalog.findProduct(line.item_code) : null })
+		}
+		const unmatched = found
+			.filter(({ product }) => !product)
+			.map(({ line }) => {
 				const suggestions = line.item_code ? [{ item_code: line.item_code, item_name: line.item_name }] : []
-				unmatched.push({ ...line, suggestions: line.suggestions?.length ? line.suggestions : suggestions })
-				continue
-			}
+				return { ...line, suggestions: line.suggestions?.length ? line.suggestions : suggestions }
+			})
+		const matched = found.filter(({ product }) => product)
+		// each new line goes on top of the cart, so adding the batch bottom-up leaves it in the order it was written
+		for (const [arrivalOrder, { line, product }] of [...matched.entries()].reverse()) {
 			const unit = product.uoms.find((option) => option.uom === line.uom)
 			const uom = unit?.uom ?? product.default_uom
 			const spokenQty = Number(line.qty) || 1
@@ -111,7 +116,9 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 				unmatched.push(line)
 				continue
 			}
-			markVoiceLine(key, line.resolved_by === 'ai' ? 'ai' : source, arrivalOrder++)
+			// a line merged into one already in the cart stays where it was; bring it to its written position
+			moveLineToTop(key)
+			markVoiceLine(key, line.resolved_by === 'ai' ? 'ai' : source, arrivalOrder)
 			if (line.amber) flagForCheck(key, line.reasons?.[0] || __('Check this line'))
 			else if (line.uom && !unit) flagForCheck(key, __('Unit {0} not found', [line.uom]))
 			else if (qty !== spokenQty) flagForCheck(key, __('Quantity rounded to {0}', [qty]))

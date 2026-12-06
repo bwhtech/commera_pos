@@ -158,6 +158,13 @@ function createBillStore() {
 		markChanged()
 	}
 
+	function moveLineToTop(key) {
+		const line = findLine(key)
+		if (!line || bill.lines[0] === line) return
+		bill.lines = [line, ...bill.lines.filter((other) => other !== line)]
+		markChanged()
+	}
+
 	function restoreLine(line, index) {
 		const existing = findLine(line.key)
 		if (existing) existing.qty = roundQty(existing.qty + line.qty, existing.must_be_whole_number)
@@ -377,6 +384,7 @@ function createBillStore() {
 		payableTotal,
 		isDirty,
 		addProduct,
+		moveLineToTop,
 		flagForCheck,
 		clearCheck,
 		setQty,
