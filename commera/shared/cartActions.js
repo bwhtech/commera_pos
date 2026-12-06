@@ -18,7 +18,6 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 		flagForCheck,
 		markVoiceLine,
 		checkReasons,
-		clearCheck,
 		setQty,
 		removeLine,
 		restoreLine,
@@ -141,7 +140,6 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 
 	async function openLine(line) {
 		const reason = checkReasons[line.key] ?? ''
-		clearCheck(line.key)
 		await withUnits(line.key)
 		views.showView({ name: 'line', key: line.key, reason })
 	}
