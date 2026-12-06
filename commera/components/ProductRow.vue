@@ -17,9 +17,13 @@ const longPress = useLongPress(() => emit('hold', props.product))
 const controlSize = useControlSize()
 
 const imageFailed = ref(false)
+const imageLoaded = ref(false)
 watch(
 	() => props.product.image,
-	() => (imageFailed.value = false),
+	() => {
+		imageFailed.value = false
+		imageLoaded.value = false
+	},
 )
 
 const outOfStock = computed(() => props.product.stock_qty <= 0)
@@ -47,9 +51,10 @@ const detail = computed(() =>
 			@click="emit('select', product)"
 		>
 			<span
-				class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-4"
+				class="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-4"
 				:class="[showImage ? 'bg-surface-gray-2' : initialsTone(product.item_name), outOfStock ? 'opacity-50' : '']"
 			>
+				<span v-if="showImage && !imageLoaded" class="absolute inset-0 animate-pulse bg-surface-gray-3" />
 				<img
 					v-if="showImage"
 					:src="product.image"
@@ -60,6 +65,7 @@ const detail = computed(() =>
 					width="80"
 					height="80"
 					class="size-full object-cover"
+					@load="imageLoaded = true"
 					@error="imageFailed = true"
 				/>
 				<span v-else class="text-sm font-semibold" aria-hidden="true">

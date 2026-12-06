@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { Badge, Button, ContextMenu } from 'frappe-ui'
+import { Badge, Button, ContextMenu, Skeleton } from 'frappe-ui'
 import { EmptyState, __ } from '@commera/admin'
 import { formatQty, itemCount } from '../shared/format'
 import { HIT_AREA, KEYPAD_KEY, useControlSize } from '../shared/sizes'
@@ -20,6 +20,7 @@ const props = defineProps({
 	flashedLine: { type: String, default: null },
 	checkReasons: { type: Object, default: () => ({}) },
 	holding: { type: Boolean, default: false },
+	loading: { type: Boolean, default: false },
 	estimating: { type: Boolean, default: false },
 	embedded: { type: Boolean, default: false },
 	removedName: { type: String, default: null },
@@ -96,8 +97,11 @@ const itemsText = computed(() => {
 						@click="emit('undo-remove')"
 					/>
 				</li>
+				<template v-if="loading">
+					<li v-for="index in 3" :key="index" class="px-3 py-2"><Skeleton class="h-14 rounded-6" /></li>
+				</template>
 				<CartLine
-					v-for="line in bill.lines"
+					v-for="line in loading ? [] : bill.lines"
 					:key="line.key"
 					:line="line"
 					:format-money="formatMoney"
@@ -108,7 +112,7 @@ const itemsText = computed(() => {
 					@menu="menuLine = $event"
 					@remove="emit('remove-line', $event)"
 				/>
-				<li v-if="!hasLines && !removedName" class="m-auto">
+				<li v-if="!loading && !hasLines && !removedName" class="m-auto">
 					<EmptyState icon="lucide-scan-barcode" :title="__('No items yet')" />
 				</li>
 			</ul>
