@@ -5,7 +5,7 @@ from frappe import _
 from frappe.utils import cint, cstr, flt, get_datetime, getdate, nowdate
 from frappe.www.printview import get_html_and_style
 
-from commera_pos.api.catalog import SELLABLE_ITEM_FILTERS, get_item_unit_rules, get_price_list
+from commera_pos.api.catalog import get_item_unit_rules, get_price_list, get_sellable_item_filters
 from commera_pos.api.shift import get_open_shift
 from commera_pos.context import get_pos_profile, get_walk_in_customer
 from commera_pos.install import POS_ORDER_TYPE
@@ -294,7 +294,7 @@ def get_line_rows(lines: list | str | None, pos_profile) -> list[dict]:
 		return []
 	items = frappe.get_all(
 		"Item",
-		filters={**SELLABLE_ITEM_FILTERS, "name": ["in", item_codes]},
+		filters={**get_sellable_item_filters(pos_profile), "name": ["in", item_codes]},
 		fields=["name", "item_name", "stock_uom", "sales_uom"],
 	)
 	unit_rules = get_item_unit_rules(items)

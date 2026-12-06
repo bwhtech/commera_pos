@@ -105,6 +105,17 @@ class TestCatalog(IntegrationTestCase):
 		self.assertEqual([product["item_code"] for product in by_group["products"]], [self.chips])
 		self.assertEqual([product["item_code"] for product in favorites["products"]], [self.cola])
 
+	def test_counter_item_groups_limit_what_is_sold(self):
+		save_counter_item_groups(self.pos_profile, [self.item_group])
+		self.addCleanup(save_counter_item_groups, self.pos_profile, [])
+
+		shown = [product["item_code"] for product in catalog.get_products(search=PREFIX)["products"]]
+		group_names = [item_group["name"] for item_group in catalog.get_pos_context()["item_groups"]]
+
+		self.assertEqual(shown, [self.chips])
+		self.assertEqual(catalog.get_products(item_group=self.favorites_group)["total"], 0)
+		self.assertNotIn(self.favorites_group, group_names)
+
 	def test_paging_reports_the_full_total(self):
 		first_page = catalog.get_products(search=PREFIX, page_length=1)
 		second_page = catalog.get_products(search=PREFIX, start=1, page_length=1)
@@ -366,3 +377,12 @@ def add_child_row(doctype: str, parent: str, parentfield: str, idx: int, **value
 		}
 	)
 	row.db_insert()
+
+
+def save_counter_item_groups(pos_profile_name: str, item_groups: list[str]):
+	user = frappe.session.user
+	frappe.set_user("Administrator")
+	pos_profile = frappe.get_doc("POS Profile", pos_profile_name)
+	pos_profile.set("item_groups", [{"item_group": item_group} for item_group in item_groups])
+	pos_profile.save()
+	frappe.set_user(user)
