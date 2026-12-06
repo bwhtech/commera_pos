@@ -387,7 +387,7 @@ class TestVoice(IntegrationTestCase):
 
 		request = completion.call_args.kwargs
 		self.assertEqual((request["model"], request["api_key"]), (AI_MODEL, "test-key"))
-		self.assertEqual(request["timeout"], resolver.TIMEOUT_SECONDS)
+		self.assertEqual(request["timeout"], resolver.TIMEOUT_SECONDS + resolver.TIMEOUT_SECONDS_PER_ROW)
 		row_schema = request["response_format"]["json_schema"]["schema"]["properties"]["rows"]["properties"]
 		self.assertEqual(set(row_schema), {"row_0"})
 		self.assertTrue(

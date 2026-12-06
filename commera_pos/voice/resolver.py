@@ -20,6 +20,8 @@ FUZZY_LIMIT = 20
 MIN_FUZZY_SCORE = 60
 MIN_FUZZY_KEY_LENGTH = 3
 TIMEOUT_SECONDS = 6
+TIMEOUT_SECONDS_PER_ROW = 0.5
+MAX_TIMEOUT_SECONDS = 30
 REASONING_EFFORT = "low"
 MAX_OUTPUT_TOKENS = 4096
 USD_TO_INR = 88
@@ -91,10 +93,11 @@ def resolve_unsure_lines(
 		candidates = shortlists
 		messages = build_messages(transcript, lines, candidates, index)
 		schema = build_schema(candidates, index)
+	timeout = min(TIMEOUT_SECONDS + TIMEOUT_SECONDS_PER_ROW * len(candidates), MAX_TIMEOUT_SECONDS)
 	errors = []
 	for model in models:
 		try:
-			response = call_model(model, messages, schema)
+			response = call_model(model, messages, schema, timeout=timeout)
 			resolutions = parse_resolutions(response["content"])
 		except Exception as error:
 			errors.append(f"{model}: {cstr(error)[:500]}")
