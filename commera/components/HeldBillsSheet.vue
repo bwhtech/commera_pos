@@ -107,6 +107,7 @@ function heldAt(modified) {
 							</span>
 						</RowButton>
 						<Button
+							v-if="confirming !== heldBill.name"
 							variant="subtle"
 							:size="controlSize"
 							:class="HIT_AREA"
@@ -130,7 +131,7 @@ function heldAt(modified) {
 							variant="solid"
 							:size="controlSize"
 							:class="HIT_AREA"
-							:label="__('Confirm discard')"
+							:label="__('Discard')"
 							:loading="discarding === heldBill.name"
 							@click="discard(heldBill.name)"
 						/>
