@@ -2,7 +2,7 @@ import time
 
 import frappe
 from frappe.flow.lib.model import litellm_route, resolve_provider_credentials
-from frappe.utils.data import cstr, flt
+from frappe.utils.data import cint, cstr, flt
 
 from commera_pos.voice.checks import check_bill
 from commera_pos.voice.parser import (
@@ -21,6 +21,7 @@ MIN_FUZZY_SCORE = 60
 MIN_FUZZY_KEY_LENGTH = 3
 TIMEOUT_SECONDS = 6
 REASONING_EFFORT = "low"
+MAX_OUTPUT_TOKENS = 4096
 USD_TO_INR = 88
 ACTIONS = ("set", "remove", "unsure")
 AI_REASONS = {
@@ -30,12 +31,12 @@ AI_REASONS = {
 SYSTEM_PROMPT = """You help a cashier in an Indian grocery (kirana) shop. A speech recogniser wrote down a spoken Hindi/Hinglish order and a rule parser turned it into bill rows.
 Rows marked "sure" are correct. Never change them.
 Rows marked "unsure" need a decision. Answer for every unsure row, using its key (row_N):
-- "set": the customer ordered one of that row's candidates here. Give its item_code, the qty and the uom.
+{set_rule}
 - "remove": nothing was ordered here (a greeting, a misheard word, or a repeat of another row).
 - "unsure": the transcript does not let you decide. Prefer this over a guess.
 
 Rules:
-- item_code must be one of that row's candidates. uom must be one of that item's units.
+{item_rule}
 - qty is in the chosen uom. 250 ग्राम = 0.25 Kg. पाव = 0.25, आधा = 0.5, डेढ़ = 1.5, ढाई = 2.5, साढ़े N = N + 0.5, सवा N = N + 0.25, पौने N = N - 0.25, दर्जन = 12.
 - "N रुपये का/की X" is an amount of money: qty = N / rate.
 - A spoken pack size (500 ग्राम, 1 किलो) on a packed item names the pack: pick the candidate with that pack size and qty 1.
@@ -43,6 +44,18 @@ Rules:
 - The recogniser mishears similar-sounding words. Use the whole transcript and common sense about what a household buys.
 - For "remove" and "unsure", send item_code "", qty 0 and uom "".
 Return JSON only."""
+SHORTLIST_RULES = {
+	"set_rule": '- "set": the customer ordered one of that row\'s candidates here. Give its item_code, the qty and '
+	"the uom.",
+	"item_rule": "- item_code must be one of that row's candidates. uom must be one of that item's units.",
+}
+CATALOGUE_RULES = {
+	"set_rule": '- "set": the customer ordered a catalogue item here. Give its item_code, the qty and the uom.',
+	"item_rule": "- item_code must be an item_code from the catalogue. A row's candidates are the closest matches "
+	"by sound: prefer them unless the transcript clearly names another catalogue item. uom must be one of that "
+	"item's units.",
+}
+CATALOGUE_HEADING = "Catalogue: every item the shop sells, with the other names customers use for it.\n"
 
 
 class ResolutionError(Exception):
@@ -50,18 +63,30 @@ class ResolutionError(Exception):
 
 
 def resolve_unsure_lines(
-	transcript: str, lines: list[dict], catalog: dict, models: list[str]
+	transcript: str,
+	lines: list[dict],
+	catalog: dict,
+	models: list[str],
+	send_full_catalogue: bool = False,
 ) -> tuple[list[dict], dict | None]:
 	if not models:
 		return lines, None
 	index = catalog["index"]
-	candidates = {row: get_candidates(line, index) for row, line in enumerate(lines) if line.get("amber")}
-	candidates = {row: item_codes for row, item_codes in candidates.items() if item_codes}
-	if not candidates:
+	shortlists = {row: get_candidates(line, index) for row, line in enumerate(lines) if line.get("amber")}
+	if not send_full_catalogue:
+		shortlists = {row: item_codes for row, item_codes in shortlists.items() if item_codes}
+	if not shortlists:
 		return lines, None
 
-	messages = build_messages(transcript, lines, candidates, index)
-	schema = build_schema(candidates, index)
+	if send_full_catalogue:
+		item_codes = list(index["items"])
+		candidates = {row: item_codes for row in shortlists}
+		messages = build_catalogue_messages(transcript, lines, shortlists, index)
+		schema = build_catalogue_schema(index)
+	else:
+		candidates = shortlists
+		messages = build_messages(transcript, lines, candidates, index)
+		schema = build_schema(candidates, index)
 	errors = []
 	for model in models:
 		try:
@@ -74,6 +99,7 @@ def resolve_unsure_lines(
 		return resolved_lines, {
 			**{key: value for key, value in response.items() if key != "content"},
 			"fallback": model != models[0],
+			"full_catalogue": bool(send_full_catalogue),
 			"rows_sent": len(candidates),
 			"rows_changed": stats["set"] + stats["remove"],
 			"stats": stats,
@@ -107,31 +133,59 @@ def get_candidates(line: dict, index: dict) -> list[str]:
 
 
 def build_messages(transcript: str, lines: list[dict], candidates: dict, index: dict) -> list[dict]:
-	order = {
-		"transcript": transcript,
-		"rows": [
-			{
-				"row": f"row_{row}",
-				"status": "unsure" if row in candidates else "sure",
-				"heard": line.get("heard"),
-				"item": line.get("item_name"),
-				"qty": line.get("qty"),
-				"uom": line.get("uom"),
-				"rate": line.get("rate"),
-				**({"why_unsure": "; ".join(line.get("flag_reasons") or [])} if row in candidates else {}),
-				**(
-					{"candidates": [describe_item(index["items"][code]) for code in candidates[row]]}
-					if row in candidates
-					else {}
-				),
-			}
-			for row, line in enumerate(lines)
-		],
-	}
+	rows = describe_rows(lines, candidates, lambda item_code: describe_item(index["items"][item_code]))
 	return [
-		{"role": "system", "content": SYSTEM_PROMPT},
-		{"role": "user", "content": "Order:\n" + frappe.as_json(order, indent=None, ensure_ascii=False)},
+		{"role": "system", "content": SYSTEM_PROMPT.format(**SHORTLIST_RULES)},
+		{"role": "user", "content": format_order(transcript, rows)},
 	]
+
+
+def build_catalogue_messages(transcript: str, lines: list[dict], shortlists: dict, index: dict) -> list[dict]:
+	catalogue = [describe_catalogue_item(item) for item in index["items"].values()]
+	return [
+		{"role": "system", "content": SYSTEM_PROMPT.format(**CATALOGUE_RULES)},
+		{
+			"role": "system",
+			"content": CATALOGUE_HEADING + frappe.as_json(catalogue, indent=None, ensure_ascii=False),
+		},
+		{"role": "user", "content": format_order(transcript, describe_rows(lines, shortlists, str))},
+	]
+
+
+def describe_rows(lines: list[dict], candidates: dict, describe_candidate) -> list[dict]:
+	return [
+		{
+			"row": f"row_{row}",
+			"status": "unsure" if row in candidates else "sure",
+			"heard": line.get("heard"),
+			"item": line.get("item_name"),
+			"qty": line.get("qty"),
+			"uom": line.get("uom"),
+			"rate": line.get("rate"),
+			**({"why_unsure": "; ".join(line.get("flag_reasons") or [])} if row in candidates else {}),
+			**(
+				{"candidates": [describe_candidate(code) for code in candidates[row]]}
+				if row in candidates
+				else {}
+			),
+		}
+		for row, line in enumerate(lines)
+	]
+
+
+def format_order(transcript: str, rows: list[dict]) -> str:
+	order = {"transcript": transcript, "rows": rows}
+	return "Order:\n" + frappe.as_json(order, indent=None, ensure_ascii=False)
+
+
+def describe_catalogue_item(item: dict) -> dict:
+	description = describe_item(item)
+	other_names = list(
+		dict.fromkeys(form["text"] for form in item.get("spoken_forms") or [] if form["kind"] != "name")
+	)
+	if other_names:
+		description["other_names"] = other_names
+	return description
 
 
 def describe_item(item: dict) -> dict:
@@ -176,6 +230,28 @@ def build_schema(candidates: dict, index: dict) -> dict:
 	}
 
 
+def build_catalogue_schema(index: dict) -> dict:
+	uoms = sorted({uom for item in index["items"].values() for uom in item["uoms"]})
+	row_schema = {
+		"type": "object",
+		"properties": {
+			"row": {"type": "string"},
+			"action": {"type": "string", "enum": list(ACTIONS)},
+			"item_code": {"type": "string", "enum": [*index["items"], ""]},
+			"qty": {"type": "number"},
+			"uom": {"type": "string", "enum": [*uoms, ""]},
+		},
+		"required": ["row", "action", "item_code", "qty", "uom"],
+		"additionalProperties": False,
+	}
+	return {
+		"type": "object",
+		"properties": {"rows": {"type": "array", "items": row_schema}},
+		"required": ["rows"],
+		"additionalProperties": False,
+	}
+
+
 def call_model(model: str, messages: list[dict], schema: dict) -> dict:
 	import litellm
 
@@ -187,22 +263,16 @@ def call_model(model: str, messages: list[dict], schema: dict) -> dict:
 	started = time.monotonic()
 	response = litellm.completion(
 		model=model_id,
-		messages=messages,
 		api_key=credentials["api_key"],
 		api_base=api_base,
-		temperature=0,
 		timeout=TIMEOUT_SECONDS,
 		num_retries=0,
-		reasoning_effort=REASONING_EFFORT,
 		drop_params=True,
-		response_format={
-			"type": "json_schema",
-			"json_schema": {"name": "unsure_rows", "schema": schema, "strict": True},
-		},
-		**({"extra_body": {"usage": {"include": True}}} if provider == "openrouter" else {}),
+		**get_provider_params(provider, messages, schema),
 	)
 	latency = time.monotonic() - started
 	usage = response.usage
+	prompt_details = getattr(usage, "prompt_tokens_details", None)
 	cost_usd = flt(getattr(usage, "cost", None) or (response._hidden_params or {}).get("response_cost"))
 	return {
 		"model": model,
@@ -210,16 +280,61 @@ def call_model(model: str, messages: list[dict], schema: dict) -> dict:
 		"content": response.choices[0].message.content or "",
 		"latency_seconds": flt(latency, 3),
 		"prompt_tokens": getattr(usage, "prompt_tokens", 0),
+		"cached_tokens": cint(getattr(prompt_details, "cached_tokens", 0)),
+		"cache_write_tokens": cint(getattr(usage, "cache_creation_input_tokens", 0)),
 		"completion_tokens": getattr(usage, "completion_tokens", 0),
 		"cost_usd": cost_usd,
 		"cost_inr": flt(cost_usd * USD_TO_INR, 6),
 	}
 
 
+def get_provider_params(provider: str, messages: list[dict], schema: dict) -> dict:
+	if provider == "anthropic":
+		return {
+			"messages": add_cache_control(messages),
+			"max_tokens": MAX_OUTPUT_TOKENS,
+			"output_config": {
+				"effort": REASONING_EFFORT,
+				"format": {"type": "json_schema", "schema": schema},
+			},
+		}
+	return {
+		"messages": messages,
+		"temperature": 0,
+		"reasoning_effort": REASONING_EFFORT,
+		"response_format": {
+			"type": "json_schema",
+			"json_schema": {"name": "unsure_rows", "schema": schema, "strict": True},
+		},
+		**({"extra_body": {"usage": {"include": True}}} if provider == "openrouter" else {}),
+	}
+
+
+def add_cache_control(messages: list[dict]) -> list[dict]:
+	last_system = max(position for position, message in enumerate(messages) if message["role"] == "system")
+	return [
+		{
+			**message,
+			"content": [
+				{
+					"type": "text",
+					"text": message["content"],
+					**({"cache_control": {"type": "ephemeral"}} if position == last_system else {}),
+				}
+			],
+		}
+		if message["role"] == "system"
+		else message
+		for position, message in enumerate(messages)
+	]
+
+
 def parse_resolutions(content: str) -> dict:
 	text = cstr(content).strip()
 	data = frappe.parse_json(text[text.find("{") : text.rfind("}") + 1])
 	rows = data.get("rows") if isinstance(data, dict) else None
+	if isinstance(rows, list):
+		rows = {row.get("row"): row for row in rows if isinstance(row, dict)}
 	if not isinstance(rows, dict):
 		raise ResolutionError("The model did not return rows")
 	return rows

@@ -13,7 +13,8 @@
   "sarvam_api_key",
   "enable_ai_resolution",
   "ai_model",
-  "ai_fallback_model"
+  "ai_fallback_model",
+  "ai_send_full_catalogue"
  ],
  "fields": [
   {
@@ -80,12 +81,20 @@
    "fieldname": "ai_fallback_model",
    "fieldtype": "Data",
    "label": "AI Fallback Model"
+  },
+  {
+   "default": "0",
+   "depends_on": "enable_ai_resolution",
+   "description": "Send every sellable item with its other names, so the AI can pick an item the parser did not shortlist. The catalogue is sent first so the provider can cache it. Use for small catalogues only.",
+   "fieldname": "ai_send_full_catalogue",
+   "fieldtype": "Check",
+   "label": "Send Full Catalogue to AI"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-06 18:00:00.000000",
+ "modified": "2026-12-06 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Commera POS",
  "name": "Commera POS Settings",

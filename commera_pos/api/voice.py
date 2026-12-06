@@ -209,7 +209,13 @@ def read_lines(transcript: str, catalog: dict, pos_profile) -> tuple[list[dict],
 	if not transcript:
 		return [], None
 	parsed = check_bill(parse_order(transcript, catalog["lexicon"], catalog["index"]), catalog["index"])
-	parsed_lines, ai_call = resolve_unsure_lines(transcript, parsed["lines"], catalog, get_ai_models())
+	parsed_lines, ai_call = resolve_unsure_lines(
+		transcript,
+		parsed["lines"],
+		catalog,
+		get_ai_models(),
+		cint(get_pos_settings().ai_send_full_catalogue),
+	)
 	item_codes = list({line["item_code"] for line in parsed_lines if line["item_code"]})
 	items = (
 		frappe.get_all(

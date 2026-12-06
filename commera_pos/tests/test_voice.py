@@ -22,6 +22,7 @@ BAG_UOM = "Bag"
 TRANSCRIPT = "2 किलो चीनी, 1 बोरी शक्कर, 1 किलो तोर दाल"
 AI_MODEL = "groq/openai/gpt-oss-120b"
 AI_FALLBACK_MODEL = "mistral/mistral-small-latest"
+ANTHROPIC_MODEL = "anthropic/claude-haiku-5-5"
 
 
 class FakeResponse:
@@ -406,10 +407,68 @@ class TestVoice(IntegrationTestCase):
 		self.assertAlmostEqual(voice_log.ai_cost_inr, 0.0001 * resolver.USD_TO_INR, places=4)
 		self.assertEqual(frappe.parse_json(voice_log.ai_call)["prompt_tokens"], 100)
 
-	def enable_ai(self):
+	def test_anthropic_request_caches_the_system_block_and_sends_no_sampling_params(self):
+		self.enable_ai(ai_model=ANTHROPIC_MODEL)
+		urad = f"{PREFIX}-URAD"
+		with self.patch_ai(ai_answer("set", urad, 2, KG_UOM)) as completion:
+			[line] = voice.parse_order_text("2 किलो दाल")["lines"]
+
+		request = completion.call_args.kwargs
+		self.assertEqual(request["model"], ANTHROPIC_MODEL)
+		self.assertFalse(
+			{"temperature", "top_p", "reasoning_effort", "thinking", "response_format"} & set(request)
+		)
+		self.assertNotIn("budget_tokens", frappe.as_json(request))
+		system_message, user_message = request["messages"]
+		self.assertEqual(system_message["content"][0]["cache_control"], {"type": "ephemeral"})
+		self.assertIn("2 किलो दाल", user_message["content"])
+		self.assertEqual(request["output_config"]["effort"], resolver.REASONING_EFFORT)
+		row_schema = request["output_config"]["format"]["schema"]["properties"]["rows"]["properties"]
+		self.assertIn(urad, row_schema["row_0"]["properties"]["item_code"]["enum"])
+		self.assertEqual((line["item_code"], line["resolved_by"], line["amber"]), (urad, "ai", True))
+
+	def test_full_catalogue_lets_the_ai_pick_any_catalogue_item(self):
+		self.enable_ai(ai_model=ANTHROPIC_MODEL, ai_send_full_catalogue=1)
+		with self.patch_ai(ai_answer("set", self.sugar, 2, KG_UOM, as_list=True)) as completion:
+			[line] = voice.parse_order_text("2 किलो दाल")["lines"]
+
+		request = completion.call_args.kwargs
+		rules, catalogue, order = request["messages"]
+		self.assertEqual(
+			[message["role"] for message in (rules, catalogue, order)], ["system", "system", "user"]
+		)
+		self.assertNotIn("cache_control", rules["content"][0])
+		self.assertEqual(catalogue["content"][0]["cache_control"], {"type": "ephemeral"})
+		self.assertIn(self.sugar, catalogue["content"][0]["text"])
+		self.assertIn("शक्कर", catalogue["content"][0]["text"])
+		self.assertNotIn("शक्कर", order["content"])
+		row_schema = request["output_config"]["format"]["schema"]["properties"]["rows"]["items"]
+		self.assertTrue({self.sugar, f"{PREFIX}-URAD"} <= set(row_schema["properties"]["item_code"]["enum"]))
+		self.assertEqual((line["item_code"], line["qty"], line["resolved_by"]), (self.sugar, 2, "ai"))
+		self.assertTrue(line["amber"])
+
+	def test_full_catalogue_rejects_a_code_outside_the_catalogue(self):
+		self.enable_ai(ai_send_full_catalogue=1)
+		with self.patch_ai(ai_answer("set", f"{PREFIX}-NOT-SOLD", 2, KG_UOM, as_list=True)) as completion:
+			[line] = voice.parse_order_text("2 किलो दाल")["lines"]
+
+		request = completion.call_args.kwargs
+		self.assertEqual(request["temperature"], 0)
+		self.assertEqual([message["content"] for message in request["messages"]][1][:10], "Catalogue:")
+		self.assertIsNone(line["item_code"])
+		self.assertIsNone(line["resolved_by"])
+		self.assertTrue(line["amber"])
+
+	def enable_ai(self, **settings):
 		frappe.db.set_single_value(
 			SETTINGS_DOCTYPE,
-			{"enable_ai_resolution": 1, "ai_model": AI_MODEL, "ai_fallback_model": AI_FALLBACK_MODEL},
+			{
+				"enable_ai_resolution": 1,
+				"ai_model": AI_MODEL,
+				"ai_fallback_model": AI_FALLBACK_MODEL,
+				"ai_send_full_catalogue": 0,
+				**settings,
+			},
 		)
 		frappe.clear_document_cache(SETTINGS_DOCTYPE, SETTINGS_DOCTYPE)
 
@@ -437,8 +496,9 @@ class TestVoice(IntegrationTestCase):
 		frappe.local.request = builder.get_request()
 
 
-def ai_answer(action: str, item_code: str, qty: float, uom: str, row: str = "row_0"):
-	content = {"rows": {row: {"action": action, "item_code": item_code, "qty": qty, "uom": uom}}}
+def ai_answer(action: str, item_code: str, qty: float, uom: str, row: str = "row_0", as_list: bool = False):
+	answer = {"action": action, "item_code": item_code, "qty": qty, "uom": uom}
+	content = {"rows": [{"row": row, **answer}] if as_list else {row: answer}}
 	return frappe._dict(
 		choices=[frappe._dict(message=frappe._dict(content=frappe.as_json(content)))],
 		usage=frappe._dict(prompt_tokens=100, completion_tokens=20),
