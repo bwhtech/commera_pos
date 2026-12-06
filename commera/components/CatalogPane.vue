@@ -78,6 +78,7 @@ defineExpose({
 				:listening="voice.recording.value"
 				:reading="voice.reading.value"
 				:reading-photo="voice.readingPhoto.value"
+				:phone="phone"
 				:level="voice.level.value"
 				@submit="emit('submit', $event)"
 				@camera="cameraScanning = !cameraScanning"

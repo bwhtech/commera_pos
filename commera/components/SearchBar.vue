@@ -15,6 +15,7 @@ const props = defineProps({
 	reading: { type: Boolean, default: false },
 	readingPhoto: { type: String, default: '' },
 	level: { type: Number, default: 0 },
+	phone: { type: Boolean, default: false },
 })
 const emit = defineEmits(['submit', 'camera', 'voice', 'photo', 'cancel-photo'])
 const input = ref(null)
@@ -23,6 +24,8 @@ const hasKeyboardHint = useMediaQuery('(pointer: fine)')
 const controlSize = useControlSize()
 const litBars = computed(() => Math.round(props.level * LEVEL_BARS.length))
 const voiceLabel = computed(() => (props.listening ? __('Stop listening') : __('Speak order')))
+const scanLabel = computed(() => (props.scanning ? __('Stop camera scanning') : __('Scan with camera')))
+const toolSize = computed(() => (props.phone ? 'sm' : controlSize.value))
 
 function focus() {
 	input.value?.inputElement?.focus()
@@ -36,6 +39,11 @@ function clear() {
 		element.dispatchEvent(new Event('input', { bubbles: true }))
 	}
 	search.value = ''
+}
+
+function clearAndFocus() {
+	clear()
+	focus()
 }
 
 function submit(event) {
@@ -83,6 +91,7 @@ defineExpose({ focus, clear })
 			ref="input"
 			v-model="search"
 			class="min-w-0 flex-1"
+			:class="phone ? '[&_input::-webkit-search-cancel-button]:hidden [&_input]:pe-[4.5rem]' : ''"
 			type="search"
 			:size="controlSize"
 			:debounce="250"
@@ -94,10 +103,48 @@ defineExpose({ focus, clear })
 			<template #prefix>
 				<span class="lucide-search size-4 text-ink-gray-5" aria-hidden="true" />
 			</template>
-			<template v-if="hasKeyboardHint" #suffix>
+			<template v-if="phone" #suffix>
+				<Button
+					v-if="search"
+					variant="ghost"
+					size="sm"
+					:class="HIT_AREA"
+					icon="lucide-x"
+					:aria-label="__('Clear search')"
+					@click="clearAndFocus"
+				/>
+				<span v-else class="flex items-center gap-0.5">
+					<Button
+						v-for="tool in ['photo', 'scan']"
+						:key="tool"
+						:theme="tool === 'scan' && scanning ? 'green' : 'gray'"
+						:variant="tool === 'scan' && scanning ? 'subtle' : 'ghost'"
+						:size="toolSize"
+						:class="HIT_AREA"
+						:disabled="tool === 'photo' && (reading || listening)"
+						:tooltip="tool === 'photo' ? __('Photo of a list') : scanLabel"
+						:aria-label="tool === 'photo' ? __('Photo of a list') : scanLabel"
+						:aria-pressed="tool === 'scan' ? scanning : undefined"
+						@click="tool === 'photo' ? photoInput?.open() : emit('camera')"
+					>
+						<template #icon>
+							<span class="relative flex">
+								<span :class="tool === 'photo' ? 'lucide-camera' : 'lucide-scan-barcode'" class="size-4" aria-hidden="true" />
+								<span
+									v-if="tool === 'scan' && scanning"
+									class="absolute -end-1 -top-1 size-2 animate-pulse rounded-full bg-surface-green-6"
+									aria-hidden="true"
+								/>
+							</span>
+						</template>
+					</Button>
+				</span>
+			</template>
+			<template v-else-if="hasKeyboardHint" #suffix>
 				<KeyboardShortcut combo="F4" />
 			</template>
 		</TextInput>
+		<PhotoInput ref="photoInput" @pick="emit('photo', $event)" />
 		<Button
 			v-if="readingPhoto"
 			variant="subtle"
@@ -108,8 +155,8 @@ defineExpose({ focus, clear })
 			:aria-label="__('Stop reading the list')"
 			@click="emit('cancel-photo')"
 		/>
-		<template v-else>
 		<Button
+			v-else
 			:theme="listening ? 'red' : 'gray'"
 			:variant="listening ? 'solid' : 'subtle'"
 			:size="controlSize"
@@ -124,42 +171,32 @@ defineExpose({ focus, clear })
 				<span :class="listening ? 'lucide-square' : 'lucide-mic'" class="size-4" aria-hidden="true" />
 			</template>
 		</Button>
-		<Button
-			variant="subtle"
-			:size="controlSize"
-			:class="HIT_AREA"
-			:disabled="reading || listening"
-			:tooltip="__('Photo of a list')"
-			:aria-label="__('Photo of a list')"
-			@click="photoInput?.open()"
-		>
-			<template #icon>
-				<span class="lucide-camera size-4" aria-hidden="true" />
-			</template>
-		</Button>
-		<PhotoInput ref="photoInput" @pick="emit('photo', $event)" />
+		<template v-if="!phone && !readingPhoto">
+			<Button
+				v-for="tool in ['photo', 'scan']"
+				:key="tool"
+				:theme="tool === 'scan' && scanning ? 'green' : 'gray'"
+				:variant="'subtle'"
+				:size="toolSize"
+				:class="HIT_AREA"
+				:disabled="tool === 'photo' && (reading || listening)"
+				:tooltip="tool === 'photo' ? __('Photo of a list') : scanLabel"
+				:aria-label="tool === 'photo' ? __('Photo of a list') : scanLabel"
+				:aria-pressed="tool === 'scan' ? scanning : undefined"
+				@click="tool === 'photo' ? photoInput?.open() : emit('camera')"
+			>
+				<template #icon>
+					<span class="relative flex">
+						<span :class="tool === 'photo' ? 'lucide-camera' : 'lucide-scan-barcode'" class="size-4" aria-hidden="true" />
+						<span
+							v-if="tool === 'scan' && scanning"
+							class="absolute -end-1 -top-1 size-2 animate-pulse rounded-full bg-surface-green-6"
+							aria-hidden="true"
+						/>
+					</span>
+				</template>
+			</Button>
 		</template>
-		<Button
-			:theme="scanning ? 'green' : 'gray'"
-			variant="subtle"
-			:size="controlSize"
-			:class="HIT_AREA"
-			:tooltip="scanning ? __('Stop camera scanning') : __('Scan with camera')"
-			:aria-label="scanning ? __('Stop camera scanning') : __('Scan with camera')"
-			:aria-pressed="scanning"
-			@click="emit('camera')"
-		>
-			<template #icon>
-				<span class="relative flex">
-					<span class="lucide-scan-barcode size-4" aria-hidden="true" />
-					<span
-						v-if="scanning"
-						class="absolute -end-1 -top-1 size-2 animate-pulse rounded-full bg-surface-green-6"
-						aria-hidden="true"
-					/>
-				</span>
-			</template>
-		</Button>
 		<slot />
 	</div>
 </template>
