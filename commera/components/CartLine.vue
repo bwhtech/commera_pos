@@ -1,12 +1,11 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { Badge, Button } from 'frappe-ui'
+import { Button } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { useBill } from '../shared/bill'
 import { formatQty } from '../shared/format'
 import { useSwipeReveal } from '../shared/gestures'
 import { usePhone } from '../shared/layout'
-import FlowIcon from './FlowIcon.vue'
 import { HIT_AREA, useControlSize } from '../shared/sizes'
 
 const props = defineProps({
@@ -68,16 +67,20 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 						<span class="min-w-0 text-base font-medium leading-snug text-ink-gray-9 [overflow-wrap:anywhere]">
 							{{ line.item_name }}
 						</span>
-						<Badge v-if="voiceLines[line.key] === 'ai'" theme="blue" variant="subtle" size="sm" :label="__('AI')" class="shrink-0">
-							<template #prefix>
-								<FlowIcon class="size-3" />
-							</template>
-						</Badge>
-						<Badge v-else-if="voiceLines[line.key]" theme="gray" variant="subtle" size="sm" :label="__('Voice')" class="shrink-0">
-							<template #prefix>
-								<span class="lucide-mic size-3" aria-hidden="true" />
-							</template>
-						</Badge>
+						<span
+							v-if="voiceLines[line.key] === 'ai'"
+							class="lucide-sparkle size-3.5 shrink-0 text-ink-violet-6"
+							role="img"
+							:aria-label="__('Picked by AI')"
+							:title="__('Picked by AI')"
+						/>
+						<span
+							v-else-if="voiceLines[line.key]"
+							class="lucide-mic size-3.5 shrink-0 text-ink-gray-5"
+							role="img"
+							:aria-label="__('Added by voice')"
+							:title="__('Added by voice')"
+						/>
 					</span>
 					<span v-if="checkReason && !phone" class="flex min-w-0 items-start gap-1 text-sm text-ink-amber-7">
 						<span class="lucide-triangle-alert mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
