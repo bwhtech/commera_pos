@@ -156,7 +156,7 @@ const itemsText = computed(() => {
 				/>
 			</p>
 
-			<div v-if="hasLines" class="grid grid-cols-3 gap-2">
+			<div v-if="hasLines" class="grid grid-cols-[1fr_1fr_auto] gap-2">
 				<Button
 					variant="subtle"
 					:size="controlSize"
@@ -187,7 +187,9 @@ const itemsText = computed(() => {
 					:aria-label="__('Held bills')"
 					@click="emit('held-bills')"
 				>
-					<span class="[@media(max-width:379.98px)]:sr-only">{{ __('Held') }}</span>
+					<span class="[@media(max-width:379.98px)]:sr-only lg:max-xl:sr-only">
+						{{ __('Held') }}
+					</span>
 					<template v-if="heldCount" #suffix>
 						<Badge theme="gray" variant="subtle" :label="String(heldCount)" />
 					</template>
