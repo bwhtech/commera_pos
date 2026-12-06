@@ -16,6 +16,7 @@ from commera_pos.tests.test_catalog import (
 	add_warehouse,
 	save_settings,
 )
+from commera_pos.voice.review import VOICE_LOG_DOCTYPE
 
 PREFIX = f"TBIL{random_string(4).upper()}"
 
@@ -286,6 +287,18 @@ class TestBill(IntegrationTestCase):
 
 		self.assertEqual(bill.discard_bill(saved["name"]), {"name": saved["name"]})
 		self.assertFalse(frappe.db.exists("Quotation", saved["name"]))
+
+	def test_discard_keeps_the_voice_log_of_the_bill(self):
+		saved = bill.save_bill(lines=self.rice_lines())
+		voice_log = frappe.new_doc(VOICE_LOG_DOCTYPE)
+		voice_log.user = frappe.session.user
+		voice_log.bill = saved["name"]
+		voice_log.insert(ignore_permissions=True)
+
+		bill.discard_bill(saved["name"])
+
+		self.assertFalse(frappe.db.exists("Quotation", saved["name"]))
+		self.assertIsNone(frappe.db.get_value(VOICE_LOG_DOCTYPE, voice_log.name, "bill"))
 
 	def test_paid_bill_cannot_be_read_edited_or_discarded(self):
 		saved = bill.save_bill(lines=self.rice_lines())

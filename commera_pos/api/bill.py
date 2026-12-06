@@ -9,7 +9,7 @@ from commera_pos.api.catalog import get_item_unit_rules, get_price_list, get_sel
 from commera_pos.api.shift import get_open_shift
 from commera_pos.context import get_pos_profile, get_walk_in_customer
 from commera_pos.install import POS_ORDER_TYPE
-from commera_pos.voice.review import save_billed_lines
+from commera_pos.voice.review import VOICE_LOG_DOCTYPE, save_billed_lines
 
 RECEIPT_PRINT_FORMAT = "Commera POS Receipt"
 ESTIMATE_PRINT_FORMAT = "Commera POS Estimate"
@@ -149,6 +149,8 @@ def get_held_bills() -> list[dict]:
 @frappe.whitelist(methods=["POST"])
 def discard_bill(name: str) -> dict:
 	quotation = get_pos_quotation(name, get_pos_profile(), "write")
+	# voice and photo logs outlive the bill; without this the delete fails with LinkExistsError
+	frappe.db.set_value(VOICE_LOG_DOCTYPE, {"bill": quotation.name}, "bill", None, update_modified=False)
 	frappe.delete_doc("Quotation", quotation.name, ignore_permissions=True)
 	return {"name": quotation.name}
 
