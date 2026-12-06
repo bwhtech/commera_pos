@@ -18,6 +18,7 @@ from commera_pos.voice.parser import (
 	phonetic_key,
 	spoken_uom,
 )
+from commera_pos.voice.resolver import AI_REASONS, resolve_unsure_lines
 from commera_pos.voice.speech import SpeechServiceError, transcribe
 
 VOICE_LOG_DOCTYPE = "Commera POS Voice Log"
@@ -33,6 +34,7 @@ PICK_REASONS = {
 	"qty_without_item": "Heard '{heard}' — no item name, pick one",
 	"alone_before_first_qty": "Heard '{heard}' on its own — may be a greeting, remove it if so",
 	"pack_size_mismatch": "Heard '{heard}' — the spoken size does not match this pack, check it",
+	**AI_REASONS,
 }
 
 
@@ -61,13 +63,14 @@ def read_order(recorded_seconds: float | None = None) -> dict:
 		frappe.db.commit()
 		raise
 
-	lines = read_lines(speech["transcript"], catalog, pos_profile)
+	lines, ai_call = read_lines(speech["transcript"], catalog, pos_profile)
 	voice_log.latency_seconds = flt(time.monotonic() - started, 3)
 	voice_log.sent_seconds = speech["seconds"]
 	voice_log.cost_inr = speech["cost_inr"]
 	voice_log.request_id = speech["request_id"]
 	voice_log.transcript = speech["transcript"]
 	voice_log.lines = frappe.as_json(lines)
+	add_ai_call(voice_log, ai_call)
 	save_voice_log(voice_log, audio_bytes)
 	return {"transcript": speech["transcript"], "voice_log": voice_log.name, "lines": lines}
 
@@ -79,7 +82,7 @@ def parse_order_text(text: str) -> dict:
 	if not text:
 		frappe.throw(_("Type the order first."))
 	catalog = get_voice_lexicon(get_price_list(pos_profile))
-	return {"transcript": text, "voice_log": None, "lines": read_lines(text, catalog, pos_profile)}
+	return {"transcript": text, "voice_log": None, "lines": read_lines(text, catalog, pos_profile)[0]}
 
 
 @frappe.whitelist(methods=["GET"])
@@ -202,11 +205,12 @@ def save_voice_log(voice_log, audio_bytes: bytes):
 	voice_log.db_set("audio", audio_file.file_url)
 
 
-def read_lines(transcript: str, catalog: dict, pos_profile) -> list[dict]:
+def read_lines(transcript: str, catalog: dict, pos_profile) -> tuple[list[dict], dict | None]:
 	if not transcript:
-		return []
+		return [], None
 	parsed = check_bill(parse_order(transcript, catalog["lexicon"], catalog["index"]), catalog["index"])
-	item_codes = list({line["item_code"] for line in parsed["lines"] if line["item_code"]})
+	parsed_lines, ai_call = resolve_unsure_lines(transcript, parsed["lines"], catalog, get_ai_models())
+	item_codes = list({line["item_code"] for line in parsed_lines if line["item_code"]})
 	items = (
 		frappe.get_all(
 			"Item",
@@ -218,7 +222,24 @@ def read_lines(transcript: str, catalog: dict, pos_profile) -> list[dict]:
 	)
 	units_map = get_item_units_map(items, get_price_list(pos_profile)) if items else {}
 	allow_rate_change = cint(pos_profile.allow_rate_change)
-	return [format_line(line, units_map, catalog, allow_rate_change) for line in parsed["lines"]]
+	return [format_line(line, units_map, catalog, allow_rate_change) for line in parsed_lines], ai_call
+
+
+def get_ai_models() -> list[str]:
+	settings = get_pos_settings()
+	if not cint(settings.enable_ai_resolution):
+		return []
+	return [model for model in (settings.ai_model, settings.ai_fallback_model) if model]
+
+
+def add_ai_call(voice_log, ai_call: dict | None):
+	if not ai_call:
+		return
+	voice_log.ai_model = ai_call.get("model")
+	voice_log.ai_rows_changed = ai_call["rows_changed"]
+	voice_log.ai_latency_seconds = ai_call.get("latency_seconds")
+	voice_log.ai_cost_inr = ai_call.get("cost_inr")
+	voice_log.ai_call = frappe.as_json(ai_call)
 
 
 def format_line(line: dict, units_map: dict, catalog: dict, allow_rate_change: int) -> dict:
@@ -255,6 +276,7 @@ def format_line(line: dict, units_map: dict, catalog: dict, allow_rate_change: i
 		"reasons": reasons,
 		"heard": line["heard"],
 		"suggestions": line.get("suggestions") or [],
+		"resolved_by": line.get("resolved_by"),
 	}
 
 

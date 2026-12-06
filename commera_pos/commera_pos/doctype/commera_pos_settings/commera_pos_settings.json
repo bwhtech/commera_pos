@@ -10,7 +10,10 @@
   "favorites_item_group",
   "voice_billing_section",
   "enable_voice_billing",
-  "sarvam_api_key"
+  "sarvam_api_key",
+  "enable_ai_resolution",
+  "ai_model",
+  "ai_fallback_model"
  ],
  "fields": [
   {
@@ -53,12 +56,36 @@
    "fieldtype": "Password",
    "label": "Sarvam API Key",
    "length": 255
+  },
+  {
+   "default": "0",
+   "depends_on": "enable_voice_billing",
+   "description": "When the parser is unsure about a line, ask an AI model to pick among close items. The line stays flagged for the cashier. Keys come from Flow Provider records.",
+   "fieldname": "enable_ai_resolution",
+   "fieldtype": "Check",
+   "label": "Resolve Unsure Lines with AI"
+  },
+  {
+   "default": "groq/openai/gpt-oss-120b",
+   "depends_on": "enable_ai_resolution",
+   "description": "LiteLLM model id, for example groq/openai/gpt-oss-120b",
+   "fieldname": "ai_model",
+   "fieldtype": "Data",
+   "label": "AI Model"
+  },
+  {
+   "default": "groq/openai/gpt-oss-20b",
+   "depends_on": "enable_ai_resolution",
+   "description": "Used only when the AI model fails or times out",
+   "fieldname": "ai_fallback_model",
+   "fieldtype": "Data",
+   "label": "AI Fallback Model"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-05 18:00:00.000000",
+ "modified": "2026-12-06 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Commera POS",
  "name": "Commera POS Settings",
