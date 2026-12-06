@@ -57,7 +57,7 @@ const { shiftRequest, openShiftOpen, closeShiftOpen, shiftMissing, shiftOutdated
 	useShift(phone)
 
 const catalogPane = ref(null)
-const { photoPanelOpen } = useListPhoto()
+const { photoPanelOpen, dismissListPhoto, picks: photoPicks } = useListPhoto()
 const cartBar = ref(null)
 const paymentBusy = ref(false)
 const menuOpen = ref(false)
@@ -233,6 +233,16 @@ function openCommera() {
 	navigate('/')
 }
 
+async function clearCart() {
+	if (saveState.value === 'saving') await save()
+	if (!(await held.discardOpenBill())) return
+	dismissListPhoto()
+	photoPicks.value = []
+	views.closeSheet()
+	startNewSale()
+	toast.success(__('Cart cleared'))
+}
+
 function startNewSale() {
 	paymentResult.value = null
 	held.heldRequest.reload()
@@ -270,6 +280,7 @@ const cartEvents = {
 	pay,
 	retrySave: save,
 	reload: reloadBill,
+	clearCart,
 	viewListPhoto: () => (compact.value ? views.showView({ name: 'list-photo' }) : (photoPanelOpen.value = true)),
 	// both start inside the tap so Safari allows the mic; on a phone the cart sheet closes to show progress
 	speak: () => {
@@ -444,9 +455,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 			:loading="held.heldRequest.loading"
 			v-model:estimate="held.estimateName.value"
 			:discarding="held.discardingName.value"
+			:discarding-all="held.discardingAll.value"
 			:format-money="formatMoney"
 			@resume="held.resumeBill"
 			@discard="held.discardBill"
+			@discard-all="held.discardAllBills"
 		/>
 		<OpenShiftDialog
 			v-model:open="openShiftOpen"

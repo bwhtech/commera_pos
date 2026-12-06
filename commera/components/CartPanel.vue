@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Badge, Button, ContextMenu, Skeleton } from 'frappe-ui'
 import { EmptyState, __ } from '@commera/admin'
 import { formatQty, itemCount } from '../shared/format'
@@ -44,11 +44,26 @@ const emit = defineEmits([
 	'view-list-photo',
 	'speak',
 	'photo',
+	'clear-cart',
 ])
 
 const controlSize = useControlSize()
 const menuLine = ref(null)
 const photoInput = ref(null)
+const confirmingClear = ref(false)
+watch(
+	() => props.bill.lines.length,
+	() => (confirmingClear.value = false)
+)
+
+function clearCart() {
+	if (!confirmingClear.value) {
+		confirmingClear.value = true
+		return
+	}
+	confirmingClear.value = false
+	emit('clear-cart')
+}
 const menuOptions = computed(() => {
 	const line = menuLine.value
 	if (!line) return []
@@ -84,6 +99,18 @@ const itemsText = computed(() => {
 				<span class="min-w-0 flex-1 truncate">{{ hasCustomer ? bill.customer_name : __('Walk-in customer') }}</span>
 				<span class="lucide-chevron-right size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
 			</RowButton>
+			<Button
+				v-if="hasLines"
+				theme="red"
+				:variant="confirmingClear ? 'solid' : 'ghost'"
+				:size="controlSize"
+				:class="HIT_AREA"
+				:icon="confirmingClear ? undefined : 'lucide-trash-2'"
+				:label="confirmingClear ? __('Clear cart') : undefined"
+				:tooltip="confirmingClear ? undefined : __('Clear cart')"
+				:aria-label="__('Clear cart')"
+				@click="clearCart"
+			/>
 		</header>
 
 		<ContextMenu :options="menuOptions">

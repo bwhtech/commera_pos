@@ -149,10 +149,24 @@ def get_held_bills() -> list[dict]:
 @frappe.whitelist(methods=["POST"])
 def discard_bill(name: str) -> dict:
 	quotation = get_pos_quotation(name, get_pos_profile(), "write")
+	delete_pos_bill(quotation)
+	return {"name": quotation.name}
+
+
+@frappe.whitelist(methods=["POST"])
+def discard_held_bills(names: list | str) -> list[str]:
+	pos_profile = get_pos_profile()
+	# every bill passes the same counter and write checks as a single discard before any is deleted
+	quotations = [get_pos_quotation(name, pos_profile, "write") for name in frappe.parse_json(names)]
+	for quotation in quotations:
+		delete_pos_bill(quotation)
+	return [quotation.name for quotation in quotations]
+
+
+def delete_pos_bill(quotation):
 	# voice and photo logs outlive the bill; without this the delete fails with LinkExistsError
 	frappe.db.set_value(VOICE_LOG_DOCTYPE, {"bill": quotation.name}, "bill", None, update_modified=False)
 	frappe.delete_doc("Quotation", quotation.name, ignore_permissions=True)
-	return {"name": quotation.name}
 
 
 @frappe.whitelist(methods=["POST"])

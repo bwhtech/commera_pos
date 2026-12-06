@@ -300,6 +300,20 @@ class TestBill(IntegrationTestCase):
 		self.assertFalse(frappe.db.exists("Quotation", saved["name"]))
 		self.assertIsNone(frappe.db.get_value(VOICE_LOG_DOCTYPE, voice_log.name, "bill"))
 
+	def test_discard_all_held_bills_deletes_each_or_none(self):
+		first = bill.save_bill(lines=self.rice_lines())
+		second = bill.save_bill(lines=self.rice_lines())
+
+		self.assertEqual(
+			bill.discard_held_bills([first["name"], second["name"]]), [first["name"], second["name"]]
+		)
+		self.assertFalse(frappe.db.exists("Quotation", {"name": ["in", [first["name"], second["name"]]]}))
+
+		kept = bill.save_bill(lines=self.rice_lines())
+		with self.assertRaises(frappe.DoesNotExistError):
+			bill.discard_held_bills(frappe.as_json([kept["name"], "SAL-QTN-NOT-A-BILL"]))
+		self.assertTrue(frappe.db.exists("Quotation", kept["name"]))
+
 	def test_paid_bill_cannot_be_read_edited_or_discarded(self):
 		saved = bill.save_bill(lines=self.rice_lines())
 		bill.pay_bill(saved["name"], [{"mode_of_payment": "Cash", "amount": 755}])

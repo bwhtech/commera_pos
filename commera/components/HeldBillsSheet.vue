@@ -12,15 +12,17 @@ const props = defineProps({
 	bills: { type: Array, default: () => [] },
 	loading: { type: Boolean, default: false },
 	discarding: { type: String, default: null },
+	discardingAll: { type: Boolean, default: false },
 	formatMoney: { type: Function, required: true },
 })
 const open = defineModel('open', { type: Boolean, default: false })
 const estimateName = defineModel('estimate', { type: String, default: null })
-const emit = defineEmits(['resume', 'discard'])
+const emit = defineEmits(['resume', 'discard', 'discard-all'])
 
 const controlSize = useControlSize()
 const SEARCH_FROM = 10
 const confirming = ref(null)
+const confirmingAll = ref(false)
 const search = ref('')
 const title = computed(() => (estimateName.value ? __('Estimate') : __('Held bills')))
 const shownBills = computed(() => {
@@ -32,6 +34,7 @@ const shownBills = computed(() => {
 })
 watch(open, () => {
 	confirming.value = null
+	confirmingAll.value = false
 	estimateName.value = null
 	search.value = ''
 })
@@ -43,6 +46,15 @@ function discard(name) {
 	}
 	confirming.value = null
 	emit('discard', name)
+}
+
+function discardAll() {
+	if (!confirmingAll.value) {
+		confirmingAll.value = true
+		return
+	}
+	confirmingAll.value = false
+	emit('discard-all')
 }
 
 function heldAt(modified) {
@@ -91,6 +103,26 @@ function heldAt(modified) {
 					icon="lucide-search"
 					:title="__('No held bills match “{0}”', [search.trim()])"
 				/>
+				<div v-if="bills.length > 1 && !search.trim()" class="flex justify-end gap-2 pb-1">
+					<Button
+						v-if="confirmingAll"
+						variant="subtle"
+						:size="controlSize"
+						:class="HIT_AREA"
+						:label="__('Cancel')"
+						@click="confirmingAll = false"
+					/>
+					<Button
+						theme="red"
+						:variant="confirmingAll ? 'solid' : 'ghost'"
+						:size="controlSize"
+						:class="HIT_AREA"
+						:icon-left="confirmingAll ? undefined : 'lucide-trash-2'"
+						:label="confirmingAll ? __('Discard {0} bills', [bills.length]) : __('Discard all')"
+						:loading="discardingAll"
+						@click="discardAll"
+					/>
+				</div>
 				<ul v-if="shownBills.length" class="divide-y divide-outline-gray-1">
 					<li v-for="heldBill in shownBills" :key="heldBill.name" class="flex items-center gap-2 py-2">
 						<RowButton variant="ghost" class="flex-1 px-2" @click="emit('resume', heldBill.name)">
