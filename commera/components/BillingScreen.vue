@@ -406,6 +406,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', readShortcut))
 					@pick-unit="cart.pickUnit"
 					@payment-busy="paymentBusy = $event"
 					@new-sale="finishSale"
+					@review-lines="navigation.reset()"
 					@outdated-shift="shiftRequest.reload()"
 					@reload="reloadBill"
 				/>

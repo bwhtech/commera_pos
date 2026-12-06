@@ -22,6 +22,7 @@ defineProps({
 })
 const paymentResult = defineModel('paymentResult', { type: Object, default: null })
 const emit = defineEmits([
+	'review-lines',
 	'pick-customer',
 	'create-customer',
 	'apply-quantity',
@@ -52,6 +53,8 @@ const emit = defineEmits([
 		:format-money="formatMoney"
 		:save="saveForPayment"
 		:active="active"
+		:check-count="Object.keys(cartProps.checkReasons).length"
+		@review="emit('review-lines')"
 		@busy="emit('payment-busy', $event)"
 		@new-sale="emit('new-sale')"
 		@outdated-shift="emit('outdated-shift')"

@@ -16,9 +16,10 @@ const props = defineProps({
 	formatMoney: { type: Function, required: true },
 	save: { type: Function, required: true },
 	active: { type: Boolean, default: true },
+	checkCount: { type: Number, default: 0 },
 })
 const result = defineModel('result', { type: Object, default: null })
-const emit = defineEmits(['new-sale', 'outdated-shift', 'reload', 'busy'])
+const emit = defineEmits(['new-sale', 'outdated-shift', 'reload', 'busy', 'review'])
 
 const QUICK_CASH_STEPS = [50, 100, 500]
 const TAP_GUARD_MS = 400
@@ -179,6 +180,11 @@ useKeypadKeys(() => props.active && !paying.value, {
 
 	<div v-else class="flex min-h-0 flex-1 flex-col">
 		<div class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-3" :class="SHORT_SCREEN_GAP">
+			<div v-if="checkCount" class="flex items-center gap-2 rounded-6 bg-surface-amber-2 py-1 pe-1 ps-3 text-base text-ink-amber-8">
+				<span class="lucide-triangle-alert size-4 shrink-0" aria-hidden="true" />
+				<span class="min-w-0 flex-1">{{ checkCount === 1 ? __('1 line not checked') : __('{0} lines not checked', [checkCount]) }}</span>
+				<Button variant="ghost" :size="controlSize" :class="HIT_AREA" :label="__('Review')" @click="emit('review')" />
+			</div>
 			<div class="flex items-baseline justify-between gap-3 px-1">
 				<span class="text-base text-ink-gray-6">{{ __('Total') }}</span>
 				<span class="text-2xl font-semibold tabular-nums text-ink-gray-9">{{ formatMoney(required) }}</span>
