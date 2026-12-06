@@ -135,8 +135,9 @@ export function useVoiceOrder({ addLines }) {
 		if (reading.value || recorder.recording.value || !file) return
 		problem.value = ''
 		let photo
+		let quality
 		try {
-			photo = await shrinkPhoto(file)
+			;({ blob: photo, ...quality } = await shrinkPhoto(file))
 		} catch {
 			problem.value = __('That photo could not be opened. Take it again.')
 			return
@@ -153,7 +154,17 @@ export function useVoiceOrder({ addLines }) {
 			const order = await sendOrderFile('read_list_photo', form, photoRequest.signal)
 			await applyOrder(order, billName, 'photo')
 			if (order.lines?.length) {
-				setListPhoto({ url, bill: bill.name, lineCount: order.lines.length, notSold: order.not_sold?.length ?? 0 })
+				setListPhoto({
+					url,
+					bill: bill.name,
+					lineCount: order.lines.length,
+					notSold: order.not_sold?.length ?? 0,
+					warning: quality.blurry
+						? __('Blurry photo: retake if lines look wrong')
+						: quality.dark
+							? __('Dark photo: retake if lines look wrong')
+							: '',
+				})
 				return
 			}
 			problem.value = __('No items found in the photo. Take it again, closer and in good light.')

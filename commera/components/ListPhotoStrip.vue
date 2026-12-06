@@ -45,6 +45,9 @@ const status = computed(() => {
 			<span class="text-sm" :class="toCheck ? 'text-ink-amber-7' : 'text-ink-gray-5'">
 				{{ status }}
 			</span>
+			<span v-if="listPhoto.warning" class="text-sm font-medium text-ink-amber-8">
+				{{ listPhoto.warning }}
+			</span>
 		</div>
 		<Button variant="subtle" :size="controlSize" :class="HIT_AREA" :label="__('View list')" @click="emit('view')" />
 		<Button
