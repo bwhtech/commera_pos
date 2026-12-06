@@ -518,7 +518,7 @@ class TestVoice(IntegrationTestCase):
 
 		request = completion.call_args.kwargs
 		self.assertEqual((request["model"], request["timeout"]), (PHOTO_MODEL, photo.TIMEOUT_SECONDS))
-		image = request["messages"][1]["content"][0]["image_url"]["url"]
+		image = request["messages"][2]["content"][0]["image_url"]["url"]
 		self.assertTrue(image.startswith("data:image/jpeg;base64,"))
 		kilo, quarter, no_qty, doubted = result["lines"]
 		self.assertEqual(
@@ -536,6 +536,80 @@ class TestVoice(IntegrationTestCase):
 		self.assertTrue(frappe.db.get_value("File", {"file_url": voice_log.photo}, "is_private"))
 		self.assertEqual(frappe.parse_json(voice_log.photo_call)["rows"][0]["text"], "चीनी")
 		self.assertEqual(frappe.parse_json(voice_log.lines), result["lines"])
+
+	def test_list_photo_sends_the_counter_catalogue_as_a_stable_cached_block(self):
+		self.enable_photo()
+		requests = []
+		for _attempt in range(2):
+			clear_voice_catalog()
+			self.set_photo_request()
+			with self.patch_ai(photo_answer([photo_row("चीनी", 2, "kg")])) as completion:
+				voice.read_list_photo()
+			requests.append(completion.call_args.kwargs)
+
+		rules, catalogue, image = requests[0]["messages"]
+		self.assertEqual(
+			[message["role"] for message in (rules, catalogue, image)], ["system", "system", "user"]
+		)
+		self.assertNotIn("cache_control", rules["content"][0])
+		self.assertEqual(catalogue["content"][0]["cache_control"], {"type": "ephemeral"})
+		catalogue_text = catalogue["content"][0]["text"]
+		self.assertIn(self.sugar, catalogue_text)
+		self.assertIn("शक्कर", catalogue_text)
+		self.assertNotIn("rate", catalogue_text)
+		self.assertEqual(requests[1]["messages"][1], catalogue)
+		row_schema = requests[0]["response_format"]["json_schema"]["schema"]["properties"]["rows"]["items"]
+		self.assertEqual(row_schema["properties"]["item_code"], {"type": "string"})
+
+		frappe.db.set_single_value(SETTINGS_DOCTYPE, "photo_model", ANTHROPIC_MODEL)
+		frappe.clear_document_cache(SETTINGS_DOCTYPE, SETTINGS_DOCTYPE)
+		self.set_photo_request()
+		with self.patch_ai(photo_answer([photo_row("चीनी", 2, "kg")])) as completion:
+			voice.read_list_photo()
+		request = completion.call_args.kwargs
+		self.assertEqual(request["messages"][1]["content"][0]["cache_control"], {"type": "ephemeral"})
+		self.assertEqual(request["messages"][1]["content"][0]["text"], catalogue_text)
+		self.assertIn(
+			"item_code",
+			request["output_config"]["format"]["schema"]["properties"]["rows"]["items"]["required"],
+		)
+
+	def test_list_photo_keeps_a_parser_match_the_model_agrees_with(self):
+		self.enable_photo()
+		self.set_photo_request()
+		with self.patch_ai(photo_answer([photo_row("चीनी", 2, "kg", item_code=self.sugar)])):
+			[line] = voice.read_list_photo()["lines"]
+		self.assertEqual((line["item_code"], line["qty"], line["amber"]), (self.sugar, 2, False))
+		self.assertIsNone(line["resolved_by"])
+
+	def test_model_item_fills_a_parser_miss_in_the_item_unit_and_is_not_sent_to_ai_again(self):
+		self.enable_ai()
+		self.enable_photo()
+		self.set_photo_request()
+		rows = [photo_row("मीठा पाउडर", 200, "g", item_code=self.sugar)]
+		with self.patch_ai(photo_answer(rows)) as completion:
+			[line] = voice.read_list_photo()["lines"]
+
+		self.assertEqual(completion.call_count, 1)
+		self.assertEqual(
+			(line["item_code"], line["qty"], line["uom"], line["rate"]), (self.sugar, 0.2, KG_UOM, 60)
+		)
+		self.assertEqual((line["amber"], line["resolved_by"], line["heard"]), (True, "ai", "मीठा पाउडर"))
+		self.assertEqual(line["reasons"], [f"Read 'मीठा पाउडर', AI picked {PREFIX} Loose Sugar, check it"])
+
+	def test_model_item_outside_the_catalogue_is_ignored(self):
+		self.enable_photo()
+		self.set_photo_request()
+		rows = [
+			photo_row("मीठा पाउडर", 2, "kg", item_code=f"{PREFIX}-NOT-SOLD"),
+			photo_row("चीनी", 1, "kg", item_code=f"{PREFIX}-NOT-SOLD"),
+		]
+		with self.patch_ai(photo_answer(rows)):
+			missed, sugar = voice.read_list_photo()["lines"]
+		self.assertEqual((missed["item_code"], missed["resolved_by"], missed["amber"]), (None, None, True))
+		self.assertEqual(
+			(sugar["item_code"], sugar["resolved_by"], sugar["amber"]), (self.sugar, None, False)
+		)
 
 	def test_list_photo_flags_a_match_on_part_of_the_written_name(self):
 		self.enable_photo()
@@ -658,8 +732,15 @@ def ai_answer(action: str, item_code: str, qty: float, uom: str, row: str = "row
 	)
 
 
-def photo_row(text: str, qty: float | None, unit: str, unsure: bool = False) -> dict:
-	return {"text": text, "qty": qty, "unit": unit, "unsure": unsure, "reason": "smudged" if unsure else ""}
+def photo_row(text: str, qty: float | None, unit: str, unsure: bool = False, item_code: str = "") -> dict:
+	return {
+		"text": text,
+		"item_code": item_code,
+		"qty": qty,
+		"unit": unit,
+		"unsure": unsure,
+		"reason": "smudged" if unsure else "",
+	}
 
 
 def photo_answer(rows: list[dict]):

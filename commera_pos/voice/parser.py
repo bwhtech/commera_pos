@@ -976,14 +976,7 @@ def build_lines(elements: list[dict], index: dict) -> dict:
 			continue
 
 		item = index["items"][item_code]
-		uom = spoken_uom((element["qty"] or {}).get("unit"), item) or item["uom"]
-		qty, qty_spoken = convert_quantity(element["qty"], uom)
-		pack_size_mismatch = False
-		if spoken_grams and not spoken_uom(element["qty"]["unit"], item):
-			pack_grams = get_pack_grams(item["item_name"])
-			if pack_grams:
-				qty = 1.0
-				pack_size_mismatch = pack_grams != spoken_grams
+		uom, qty, qty_spoken, pack_size_mismatch = fit_quantity(element["qty"], item)
 		rate = element["rate"] if element["rate"] is not None else list_rate(item, uom)
 		if element["amount"] is not None and not qty_spoken and rate:
 			qty, qty_spoken = round(element["amount"] / rate, 6), True
@@ -1029,6 +1022,24 @@ def build_lines(elements: list[dict], index: dict) -> dict:
 		line_by_item[(item_code, uom)] = line
 		lines.append(line)
 	return {"lines": lines}
+
+
+def parse_quantity(text: str, index: dict) -> dict | None:
+	elements = build_elements(tag_items(normalize_text(text).split(), index), index)
+	return next((element for element in elements if element["type"] == "qty"), None)
+
+
+def fit_quantity(quantity: dict | None, item: dict) -> tuple[str, float, bool, bool]:
+	uom = spoken_uom((quantity or {}).get("unit"), item) or item["uom"]
+	qty, qty_spoken = convert_quantity(quantity, uom)
+	spoken_grams = get_spoken_grams(quantity)
+	pack_size_mismatch = False
+	if spoken_grams and not spoken_uom(quantity["unit"], item):
+		pack_grams = get_pack_grams(item["item_name"])
+		if pack_grams:
+			qty = 1.0
+			pack_size_mismatch = pack_grams != spoken_grams
+	return uom, qty, qty_spoken, pack_size_mismatch
 
 
 def get_pack_grams(item_name: str) -> float | None:

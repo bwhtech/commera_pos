@@ -6,8 +6,16 @@ from frappe import _
 from frappe.utils.data import cstr, flt
 from PIL import Image, UnidentifiedImageError
 
-from commera_pos.voice.parser import is_function_word, is_number_token, normalize_text, parse_order
-from commera_pos.voice.resolver import call_model
+from commera_pos.voice.parser import (
+	fit_quantity,
+	is_function_word,
+	is_number_token,
+	list_rate,
+	normalize_text,
+	parse_order,
+	parse_quantity,
+)
+from commera_pos.voice.resolver import CATALOGUE_HEADING, call_model
 
 MAX_PHOTO_BYTES = 5 * 1024 * 1024
 PHOTO_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
@@ -40,6 +48,11 @@ Rules:
 - In a column, a quantity sits on the same ruled line as its item; if the writing drifts, keep the order:
   the Nth quantity belongs to the Nth item.
 - Skip crossed-out or ticked-off lines, page numbers, dates and headers.
+- item_code is the catalogue item the row asks for, copied exactly from the catalogue. Match the written name
+  against each item's item_name and other names, allowing for spelling, Hindi/English and short forms.
+  If no catalogue item is that product, item_code is "". Do not pick a different product that is merely
+  similar (चावल is not आटा, घी is not तेल). A different size or brand of the same product is fine.
+- text is only the item name, without the quantity, as written, whatever item_code you pick.
 - unsure is true when you are not confident about the item or its quantity; say why in reason, else reason is ""."""
 
 
@@ -63,12 +76,10 @@ def validate_photo(photo_bytes: bytes, content_type: str):
 		frappe.throw(_("The photo could not be opened. Take it again."), title=_("Unreadable photo"))
 
 
-def read_photo_rows(photo_bytes: bytes, content_type: str, models: list[str]) -> tuple[list[dict], dict]:
-	image_url = f"data:{content_type};base64,{base64.b64encode(photo_bytes).decode()}"
-	messages = [
-		{"role": "system", "content": SYSTEM_PROMPT},
-		{"role": "user", "content": [{"type": "image_url", "image_url": {"url": image_url}}]},
-	]
+def read_photo_rows(
+	photo_bytes: bytes, content_type: str, models: list[str], catalog_items: list[dict]
+) -> tuple[list[dict], dict]:
+	messages = build_messages(photo_bytes, content_type, catalog_items)
 	errors = []
 	for model in models:
 		try:
@@ -88,17 +99,41 @@ def read_photo_rows(photo_bytes: bytes, content_type: str, models: list[str]) ->
 	)
 
 
+def build_messages(photo_bytes: bytes, content_type: str, catalog_items: list[dict]) -> list[dict]:
+	image_url = f"data:{content_type};base64,{base64.b64encode(photo_bytes).decode()}"
+	return [
+		{"role": "system", "content": SYSTEM_PROMPT},
+		{"role": "system", "content": format_catalogue(catalog_items)},
+		{"role": "user", "content": [{"type": "image_url", "image_url": {"url": image_url}}]},
+	]
+
+
+def format_catalogue(catalog_items: list[dict]) -> str:
+	catalogue = [
+		{
+			"item_code": item["item_code"],
+			"item_name": item["item_name"],
+			**({"other_names": sorted(set(item["aliases"]))} if item["aliases"] else {}),
+		}
+		for item in sorted(catalog_items, key=lambda item: item["item_code"])
+	]
+	return CATALOGUE_HEADING + "\n".join(
+		frappe.as_json(item, indent=None, ensure_ascii=False) for item in catalogue
+	)
+
+
 def build_schema() -> dict:
 	row = {
 		"type": "object",
 		"properties": {
 			"text": {"type": "string"},
+			"item_code": {"type": "string"},
 			"qty": {"type": ["number", "null"]},
 			"unit": {"type": "string", "enum": list(UNITS)},
 			"unsure": {"type": "boolean"},
 			"reason": {"type": "string"},
 		},
-		"required": ["text", "qty", "unit", "unsure", "reason"],
+		"required": ["text", "item_code", "qty", "unit", "unsure", "reason"],
 		"additionalProperties": False,
 	}
 	return {
@@ -128,6 +163,7 @@ def clean_rows(rows: list) -> list[dict]:
 		cleaned.append(
 			{
 				"text": cstr(row["text"]).strip(),
+				"item_code": cstr(row.get("item_code")).strip(),
 				"qty": qty if qty and qty > 0 else None,
 				"unit": unit if qty else NO_UNIT,
 				"unsure": bool(row.get("unsure")),
@@ -148,17 +184,42 @@ def parse_photo_rows(rows: list[dict], catalog: dict) -> list[dict]:
 	lines = []
 	for row in rows:
 		line = parse_row(row, catalog)
-		if not line:
-			continue
-		if not line.get("reason"):
+		if line and not line.get("reason"):
 			if line["item_code"] and is_partial_match(line["heard"], row["text"], catalog["index"]):
 				line["reason"] = "photo_partial"
 			elif row["qty"] is None:
 				line["reason"] = "photo_no_qty"
 			elif row["unsure"]:
 				line["reason"] = "photo_unsure"
-		lines.append(dict(line, heard=row["text"]))
+		model_item = catalog["index"]["items"].get(row.get("item_code"))
+		if model_item and model_item["item_code"] != (line or {}).get("item_code"):
+			line = build_model_line(row, model_item, catalog["index"])
+		if line:
+			lines.append(dict(line, heard=row["text"]))
 	return lines
+
+
+def build_model_line(row: dict, item: dict, index: dict) -> dict:
+	quantity = parse_quantity(format_row_text(dict(row, text="")), index) if row["qty"] is not None else None
+	uom, qty, qty_spoken = fit_quantity(quantity, item)[:3]
+	rate = list_rate(item, uom)
+	return {
+		"item_code": item["item_code"],
+		"item_name": item["item_name"],
+		"qty": qty,
+		"uom": uom,
+		"rate": rate,
+		"amount": flt(qty * rate, 2),
+		"heard": row["text"],
+		"confidence": 0.0,
+		"qty_spoken": qty_spoken,
+		"rate_spoken": False,
+		"amber": True,
+		"reason": "photo_ai_picked",
+		"resolved_by": "ai",
+		"suggestions": [],
+		"flag_reasons": [],
+	}
 
 
 def is_partial_match(heard: str, text: str, index: dict) -> bool:

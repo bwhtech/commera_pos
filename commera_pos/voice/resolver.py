@@ -72,7 +72,11 @@ def resolve_unsure_lines(
 	if not models:
 		return lines, None
 	index = catalog["index"]
-	shortlists = {row: get_candidates(line, index) for row, line in enumerate(lines) if line.get("amber")}
+	shortlists = {
+		row: get_candidates(line, index)
+		for row, line in enumerate(lines)
+		if line.get("amber") and line.get("resolved_by") != "ai"
+	}
 	if not send_full_catalogue:
 		shortlists = {row: item_codes for row, item_codes in shortlists.items() if item_codes}
 	if not shortlists:
@@ -281,7 +285,10 @@ def call_model(model: str, messages: list[dict], schema: dict, timeout: int = TI
 		"latency_seconds": flt(latency, 3),
 		"prompt_tokens": getattr(usage, "prompt_tokens", 0),
 		"cached_tokens": cint(getattr(prompt_details, "cached_tokens", 0)),
-		"cache_write_tokens": cint(getattr(usage, "cache_creation_input_tokens", 0)),
+		"cache_write_tokens": cint(
+			getattr(usage, "cache_creation_input_tokens", 0)
+			or getattr(prompt_details, "cache_write_tokens", 0)
+		),
 		"completion_tokens": getattr(usage, "completion_tokens", 0),
 		"cost_usd": cost_usd,
 		"cost_inr": flt(cost_usd * USD_TO_INR, 6),
@@ -299,7 +306,7 @@ def get_provider_params(provider: str, messages: list[dict], schema: dict) -> di
 			},
 		}
 	return {
-		"messages": messages,
+		"messages": add_cache_control(messages) if provider == "openrouter" else messages,
 		"temperature": 0,
 		"reasoning_effort": REASONING_EFFORT,
 		"response_format": {

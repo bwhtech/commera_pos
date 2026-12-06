@@ -46,6 +46,7 @@ PICK_REASONS = {
 	"photo_no_qty": "No quantity written for '{heard}', check it",
 	"photo_partial": "Matched only part of '{heard}', check the item",
 	"photo_unsure": "Could not read '{heard}' clearly in the photo, check it",
+	"photo_ai_picked": "Read '{heard}', AI picked {item_name}, check it",
 	**AI_REASONS,
 }
 PHOTO_REASONS = {key: reason.replace("Heard '", "Read '", 1) for key, reason in PICK_REASONS.items()}
@@ -106,7 +107,9 @@ def read_list_photo(bill: str | None = None) -> dict:
 	extension = PHOTO_TYPES[photo.mimetype]
 	started = time.monotonic()
 	try:
-		rows, photo_call = read_photo_rows(photo_bytes, photo.mimetype, models)
+		rows, photo_call = read_photo_rows(
+			photo_bytes, photo.mimetype, models, get_catalog_items(pos_profile)
+		)
 	except frappe.ValidationError as error:
 		voice_log.latency_seconds = flt(time.monotonic() - started, 3)
 		voice_log.error = cstr(error)
@@ -352,7 +355,8 @@ def drop_not_sold(lines: list[dict], index: dict) -> tuple[list[dict], list[str]
 		return lines, []
 	kept, skipped = [], []
 	for line in lines:
-		if not line["item_code"] and phonetic_key(item_words(line["heard"], index)) in not_sold_keys:
+		is_guess = not line["item_code"] or line.get("resolved_by") == "ai"
+		if is_guess and phonetic_key(item_words(line["heard"], index)) in not_sold_keys:
 			skipped.append(line["heard"])
 		else:
 			kept.append(line)
@@ -400,7 +404,11 @@ def format_line(
 ) -> dict:
 	spoken_rate = flt(line["rate"]) if line.get("rate_spoken") else None
 	item_units = units_map.get(line["item_code"])
-	reasons = [reason_texts[line["reason"]].format(heard=line["heard"])] if line.get("reason") else []
+	reasons = (
+		[reason_texts[line["reason"]].format(heard=line["heard"], item_name=line.get("item_name") or "")]
+		if line.get("reason")
+		else []
+	)
 	if item_units:
 		item_code, uom, qty = line["item_code"], line["uom"], flt(line["qty"])
 		unit = next((unit for unit in item_units["uoms"] if unit["uom"] == uom), None)
