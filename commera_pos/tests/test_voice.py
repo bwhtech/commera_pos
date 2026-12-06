@@ -6,13 +6,14 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import random_string
 from frappe.utils.password import set_encrypted_password
+from PIL import Image
 from werkzeug.test import EnvironBuilder
 
 from commera_pos.api import bill, shift, voice
 from commera_pos.context import SETTINGS_DOCTYPE
 from commera_pos.tests.test_bill import add_counter, add_stock_item
 from commera_pos.tests.test_catalog import add_item_price, add_uom, save_counter_item_groups
-from commera_pos.voice import resolver, speech
+from commera_pos.voice import photo, resolver, speech
 from commera_pos.voice.catalog import ALIAS_DOCTYPE, clear_voice_catalog, get_keyterms, get_voice_lexicon
 
 PREFIX = f"TVOI{random_string(4).upper()}"
@@ -23,6 +24,8 @@ TRANSCRIPT = "2 किलो चीनी, 1 बोरी शक्कर, 1 क
 AI_MODEL = "groq/openai/gpt-oss-120b"
 AI_FALLBACK_MODEL = "mistral/mistral-small-latest"
 ANTHROPIC_MODEL = "anthropic/claude-haiku-5-5"
+PHOTO_MODEL = "openrouter/google/gemini-3.1-flash-lite"
+PHOTO_FALLBACK_MODEL = "openrouter/anthropic/claude-haiku-5.5"
 
 
 class FakeResponse:
@@ -76,7 +79,9 @@ class TestVoice(IntegrationTestCase):
 	def setUp(self):
 		clear_voice_catalog()
 		set_encrypted_password(SETTINGS_DOCTYPE, SETTINGS_DOCTYPE, "test-key", "sarvam_api_key")
-		frappe.db.set_single_value(SETTINGS_DOCTYPE, "enable_ai_resolution", 0)
+		frappe.db.set_single_value(
+			SETTINGS_DOCTYPE, {"enable_ai_resolution": 0, "photo_model": None, "photo_fallback_model": None}
+		)
 		frappe.clear_document_cache(SETTINGS_DOCTYPE, SETTINGS_DOCTYPE)
 		frappe.set_user(self.counter.cashier)
 
@@ -499,6 +504,95 @@ class TestVoice(IntegrationTestCase):
 		self.assertIsNone(line["resolved_by"])
 		self.assertTrue(line["amber"])
 
+	def test_list_photo_becomes_bill_lines_and_flags_what_the_model_doubts(self):
+		self.enable_photo()
+		self.set_photo_request()
+		rows = [
+			photo_row("चीनी", 2, "kg"),
+			photo_row("शक्कर", 1, "pav"),
+			photo_row("चीनी", None, "none"),
+			photo_row("शक्कर", 1, "kg", unsure=True),
+		]
+		with self.patch_ai(photo_answer(rows)) as completion:
+			result = voice.read_list_photo()
+
+		request = completion.call_args.kwargs
+		self.assertEqual((request["model"], request["timeout"]), (PHOTO_MODEL, photo.TIMEOUT_SECONDS))
+		image = request["messages"][1]["content"][0]["image_url"]["url"]
+		self.assertTrue(image.startswith("data:image/jpeg;base64,"))
+		kilo, quarter, no_qty, doubted = result["lines"]
+		self.assertEqual(
+			(kilo["item_code"], kilo["qty"], kilo["rate"], kilo["amber"]), (self.sugar, 2, 60, False)
+		)
+		self.assertEqual((quarter["qty"], quarter["uom"], quarter["amber"]), (0.25, KG_UOM, False))
+		self.assertEqual((no_qty["item_code"], no_qty["qty"]), (self.sugar, 1))
+		self.assertEqual(no_qty["reasons"], ["No quantity written for 'चीनी', check it"])
+		self.assertEqual(doubted["reasons"], ["Could not read 'शक्कर' clearly in the photo, check it"])
+		self.assertEqual(result["transcript"].splitlines()[1], "250 ग्राम शक्कर")
+
+		voice_log = frappe.get_doc(voice.VOICE_LOG_DOCTYPE, result["voice_log"])
+		self.assertEqual((voice_log.source, voice_log.photo_model), ("Photo", PHOTO_MODEL))
+		self.assertIsNone(voice_log.audio)
+		self.assertTrue(frappe.db.get_value("File", {"file_url": voice_log.photo}, "is_private"))
+		self.assertEqual(frappe.parse_json(voice_log.photo_call)["rows"][0]["text"], "चीनी")
+		self.assertEqual(frappe.parse_json(voice_log.lines), result["lines"])
+
+	def test_list_photo_flags_a_match_on_part_of_the_written_name(self):
+		self.enable_photo()
+		self.set_photo_request()
+		with self.patch_ai(photo_answer([photo_row("खास शक्कर", 2, "kg")])):
+			[line] = voice.read_list_photo()["lines"]
+		self.assertEqual((line["item_code"], line["qty"], line["heard"]), (self.sugar, 2, "खास शक्कर"))
+		self.assertEqual(line["reasons"], ["Matched only part of 'खास शक्कर', check the item"])
+
+	def test_list_photo_needs_a_model_and_an_image_before_any_call(self):
+		self.set_photo_request()
+		with self.patch_ai() as completion:
+			with self.assertRaisesRegex(frappe.ValidationError, "Set a photo model"):
+				voice.read_list_photo()
+			self.enable_photo()
+			self.set_photo_request(content_type="image/gif")
+			with self.assertRaisesRegex(frappe.ValidationError, "JPEG, PNG or WebP"):
+				voice.read_list_photo()
+			with self.assertRaisesRegex(frappe.ValidationError, "could not be opened"):
+				photo.validate_photo(b"\xff\xd8\xff not a photo", "image/jpeg")
+		completion.assert_not_called()
+
+	def test_list_photo_falls_back_then_logs_a_failed_reading(self):
+		self.enable_photo()
+		self.set_photo_request()
+		with self.patch_ai(side_effect=[TimeoutError("slow"), photo_answer([photo_row("चीनी", 2, "kg")])]):
+			result = voice.read_list_photo()
+		photo_call = frappe.parse_json(
+			frappe.db.get_value(voice.VOICE_LOG_DOCTYPE, result["voice_log"], "photo_call")
+		)
+		self.assertEqual((photo_call["model"], photo_call["fallback"]), (PHOTO_FALLBACK_MODEL, True))
+
+		self.set_photo_request()
+		with (
+			self.patch_ai(side_effect=TimeoutError("slow")),
+			patch.object(photo.frappe, "log_error") as log_error,
+			patch.object(voice.frappe.db, "commit"),
+		):
+			with self.assertRaises(photo.PhotoReadingError):
+				voice.read_list_photo()
+		log_error.assert_called_once()
+		failed = frappe.get_last_doc(voice.VOICE_LOG_DOCTYPE, filters={"source": "Photo"})
+		self.assertIn("Could not read the photo", failed.error)
+		self.assertTrue(failed.photo)
+
+	def enable_photo(self):
+		frappe.db.set_single_value(
+			SETTINGS_DOCTYPE, {"photo_model": PHOTO_MODEL, "photo_fallback_model": PHOTO_FALLBACK_MODEL}
+		)
+		frappe.clear_document_cache(SETTINGS_DOCTYPE, SETTINGS_DOCTYPE)
+
+	def set_photo_request(self, content_type: str = "image/jpeg"):
+		builder = EnvironBuilder(
+			method="POST", data={"photo": (io.BytesIO(make_jpeg()), "list.jpg", content_type)}
+		)
+		frappe.local.request = builder.get_request()
+
 	def enable_ai(self, **settings):
 		frappe.db.set_single_value(
 			SETTINGS_DOCTYPE,
@@ -546,6 +640,18 @@ def ai_answer(action: str, item_code: str, qty: float, uom: str, row: str = "row
 	)
 
 
+def photo_row(text: str, qty: float | None, unit: str, unsure: bool = False) -> dict:
+	return {"text": text, "qty": qty, "unit": unit, "unsure": unsure, "reason": "smudged" if unsure else ""}
+
+
+def photo_answer(rows: list[dict]):
+	return frappe._dict(
+		choices=[frappe._dict(message=frappe._dict(content=frappe.as_json({"rows": rows})))],
+		usage=frappe._dict(prompt_tokens=1400, completion_tokens=200),
+		_hidden_params={"response_cost": 0.001},
+	)
+
+
 def add_alias(item_code: str, alias_text: str, status: str = "Active") -> str:
 	alias = frappe.new_doc(ALIAS_DOCTYPE)
 	alias.item = item_code
@@ -561,6 +667,12 @@ def add_voice_log(user: str) -> str:
 	voice_log.transcript = "1 किलो तुवर"
 	voice_log.insert(ignore_permissions=True)
 	return voice_log.name
+
+
+def make_jpeg() -> bytes:
+	buffer = io.BytesIO()
+	Image.new("RGB", (8, 8), "white").save(buffer, "JPEG")
+	return buffer.getvalue()
 
 
 def make_wav(seconds: float) -> bytes:

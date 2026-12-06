@@ -15,7 +15,9 @@
   "enable_ai_resolution",
   "ai_model",
   "ai_fallback_model",
-  "ai_send_full_catalogue"
+  "ai_send_full_catalogue",
+  "photo_model",
+  "photo_fallback_model"
  ],
  "fields": [
   {
@@ -62,7 +64,7 @@
   {
    "default": "90",
    "depends_on": "enable_voice_billing",
-   "description": "Recordings older than this are deleted. Transcripts and bill comparisons stay. 0 keeps recordings forever.",
+   "description": "Recordings and list photos older than this are deleted. Transcripts and bill comparisons stay. 0 keeps them forever.",
    "fieldname": "voice_audio_retention_days",
    "fieldtype": "Int",
    "label": "Keep Recordings For (Days)",
@@ -99,12 +101,26 @@
    "fieldname": "ai_send_full_catalogue",
    "fieldtype": "Check",
    "label": "Send Full Catalogue to AI"
+  },
+  {
+   "depends_on": "enable_voice_billing",
+   "description": "LiteLLM model id that reads photos of handwritten lists, for example openrouter/google/gemini-3.1-flash-lite. Leave empty to turn list photos off. Keys come from Flow Provider records.",
+   "fieldname": "photo_model",
+   "fieldtype": "Data",
+   "label": "List Photo Model"
+  },
+  {
+   "depends_on": "photo_model",
+   "description": "Used only when the list photo model fails or times out",
+   "fieldname": "photo_fallback_model",
+   "fieldtype": "Data",
+   "label": "List Photo Fallback Model"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-06 23:00:00.000000",
+ "modified": "2026-12-06 23:10:00.000000",
  "modified_by": "Administrator",
  "module": "Commera POS",
  "name": "Commera POS Settings",

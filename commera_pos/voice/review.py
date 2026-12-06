@@ -190,7 +190,8 @@ def delete_old_voice_audio():
 
 	voice_logs = frappe.get_all(
 		VOICE_LOG_DOCTYPE,
-		filters={"creation": ["<", add_days(now_datetime(), -retention_days)], "audio": ["is", "set"]},
+		filters={"creation": ["<", add_days(now_datetime(), -retention_days)]},
+		or_filters={"audio": ["is", "set"], "photo": ["is", "set"]},
 		pluck="name",
 		order_by="creation asc",
 		limit=AUDIO_DELETE_BATCH,
@@ -217,7 +218,7 @@ def delete_voice_audio(voice_log: str, file_names: list[str]):
 		frappe.db.set_value(
 			VOICE_LOG_DOCTYPE,
 			voice_log,
-			{"audio": None, "audio_deleted_on": now_datetime()},
+			{"audio": None, "photo": None, "audio_deleted_on": now_datetime()},
 			update_modified=False,
 		)
 		for file_name in file_names:

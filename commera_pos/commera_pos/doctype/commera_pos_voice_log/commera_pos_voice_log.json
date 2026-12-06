@@ -6,6 +6,7 @@
  "engine": "InnoDB",
  "field_order": [
   "user",
+  "source",
   "pos_profile",
   "pos_opening_entry",
   "column_break_timing",
@@ -22,6 +23,7 @@
   "audio_deleted_on",
   "order_section",
   "audio",
+  "photo",
   "transcript",
   "lines",
   "corrections",
@@ -35,7 +37,10 @@
   "column_break_ai",
   "ai_latency_seconds",
   "ai_cost_inr",
-  "ai_call"
+  "ai_call",
+  "photo_section",
+  "photo_model",
+  "photo_call"
  ],
  "fields": [
   {
@@ -45,6 +50,16 @@
    "options": "User",
    "in_list_view": 1,
    "in_standard_filter": 1
+  },
+  {
+   "default": "Voice",
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "label": "Source",
+   "options": "Voice\nPhoto",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1
   },
   {
    "fieldname": "pos_profile",
@@ -142,7 +157,14 @@
   {
    "fieldname": "audio",
    "fieldtype": "Attach",
-   "label": "Audio"
+   "label": "Audio",
+   "depends_on": "eval:doc.source!='Photo'"
+  },
+  {
+   "fieldname": "photo",
+   "fieldtype": "Attach Image",
+   "label": "List Photo",
+   "depends_on": "eval:doc.source=='Photo'"
   },
   {
    "fieldname": "transcript",
@@ -228,12 +250,31 @@
    "fieldtype": "JSON",
    "label": "AI Call",
    "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "depends_on": "eval:doc.source=='Photo'",
+   "fieldname": "photo_section",
+   "fieldtype": "Section Break",
+   "label": "Photo Reading"
+  },
+  {
+   "fieldname": "photo_model",
+   "fieldtype": "Data",
+   "label": "Photo Model",
+   "read_only": 1
+  },
+  {
+   "fieldname": "photo_call",
+   "fieldtype": "JSON",
+   "label": "Photo Call",
+   "read_only": 1
   }
  ],
  "in_create": 1,
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-06 23:00:00.000000",
+ "modified": "2026-12-06 23:10:00.000000",
  "modified_by": "Administrator",
  "module": "Commera POS",
  "name": "Commera POS Voice Log",

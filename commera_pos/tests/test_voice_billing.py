@@ -13,7 +13,7 @@ from commera_pos.context import SETTINGS_DOCTYPE
 from commera_pos.install import POS_MANAGER_ROLE
 from commera_pos.tests.test_bill import add_counter, add_stock_item
 from commera_pos.tests.test_catalog import add_item_price, add_user
-from commera_pos.tests.test_voice import FakeResponse, make_wav
+from commera_pos.tests.test_voice import FakeResponse, make_jpeg, make_wav
 from commera_pos.voice import review, speech
 from commera_pos.voice.catalog import ALIAS_DOCTYPE
 
@@ -201,6 +201,27 @@ class TestVoiceBilling(IntegrationTestCase):
 		self.assertTrue(frappe.db.get_value(VOICE_LOG_DOCTYPE, recent_log, "audio"))
 		self.assertTrue(frappe.db.exists("File", {"attached_to_name": recent_log}))
 
+	def test_retention_deletes_old_list_photos(self):
+		frappe.set_user("Administrator")
+		frappe.db.set_single_value(SETTINGS_DOCTYPE, "voice_audio_retention_days", 90)
+		voice_log = frappe.new_doc(VOICE_LOG_DOCTYPE)
+		voice_log.user = self.cashier
+		voice_log.source = "Photo"
+		voice_log.transcript = "1 किलो चावल"
+		voice.save_voice_log(voice_log, make_jpeg(), "photo", "jpg")
+		frappe.db.set_value(
+			VOICE_LOG_DOCTYPE,
+			voice_log.name,
+			"creation",
+			add_days(now_datetime(), -91),
+			update_modified=False,
+		)
+
+		review.delete_old_voice_audio()
+
+		self.assertIsNone(frappe.db.get_value(VOICE_LOG_DOCTYPE, voice_log.name, "photo"))
+		self.assertFalse(frappe.db.exists("File", {"attached_to_name": voice_log.name}))
+
 	def test_zero_retention_keeps_recordings_forever(self):
 		frappe.set_user("Administrator")
 		frappe.db.set_single_value(SETTINGS_DOCTYPE, "voice_audio_retention_days", 0)
@@ -261,7 +282,7 @@ def add_voice_log_with_audio(user: str) -> str:
 	voice_log.user = user
 	voice_log.transcript = "1 किलो चावल"
 	voice_log.lines = "[]"
-	voice.save_voice_log(voice_log, make_wav(0.1))
+	voice.save_voice_log(voice_log, make_wav(0.1), "audio", "wav")
 	frappe.set_user(current_user)
 	return voice_log.name
 

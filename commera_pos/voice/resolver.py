@@ -252,7 +252,7 @@ def build_catalogue_schema(index: dict) -> dict:
 	}
 
 
-def call_model(model: str, messages: list[dict], schema: dict) -> dict:
+def call_model(model: str, messages: list[dict], schema: dict, timeout: int = TIMEOUT_SECONDS) -> dict:
 	import litellm
 
 	provider = litellm.get_llm_provider(model)[1]
@@ -265,7 +265,7 @@ def call_model(model: str, messages: list[dict], schema: dict) -> dict:
 		model=model_id,
 		api_key=credentials["api_key"],
 		api_base=api_base,
-		timeout=TIMEOUT_SECONDS,
+		timeout=timeout,
 		num_retries=0,
 		drop_params=True,
 		**get_provider_params(provider, messages, schema),

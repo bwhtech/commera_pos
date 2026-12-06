@@ -19,6 +19,13 @@ from commera_pos.voice.parser import (
 	phonetic_key,
 	spoken_uom,
 )
+from commera_pos.voice.photo import (
+	PHOTO_TYPES,
+	format_row_text,
+	parse_photo_rows,
+	read_photo_rows,
+	validate_photo,
+)
 from commera_pos.voice.resolver import AI_REASONS, resolve_unsure_lines
 from commera_pos.voice.review import VOICE_LOG_DOCTYPE
 from commera_pos.voice.speech import SpeechServiceError, transcribe
@@ -35,8 +42,12 @@ PICK_REASONS = {
 	"qty_without_item": "Heard '{heard}' — no item name, pick one",
 	"alone_before_first_qty": "Heard '{heard}' on its own — may be a greeting, remove it if so",
 	"pack_size_mismatch": "Heard '{heard}' — the spoken size does not match this pack, check it",
+	"photo_no_qty": "No quantity written for '{heard}', check it",
+	"photo_partial": "Matched only part of '{heard}', check the item",
+	"photo_unsure": "Could not read '{heard}' clearly in the photo, check it",
 	**AI_REASONS,
 }
+PHOTO_REASONS = {key: reason.replace("Heard '", "Read '", 1) for key, reason in PICK_REASONS.items()}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -51,19 +62,15 @@ def read_order(recorded_seconds: float | None = None, bill: str | None = None) -
 	audio_bytes = audio.read()
 	catalog = get_voice_lexicon(get_price_list(pos_profile), pos_profile)
 
-	voice_log = frappe.new_doc(VOICE_LOG_DOCTYPE)
-	voice_log.user = frappe.session.user
-	voice_log.pos_profile = pos_profile.name
-	voice_log.pos_opening_entry = shift.name
+	voice_log = new_voice_log(pos_profile, shift, bill)
 	voice_log.recorded_seconds = flt(recorded_seconds, 3) or None
-	voice_log.bill = bill or None
 	started = time.monotonic()
 	try:
 		speech = transcribe(audio_bytes, "order.wav", catalog["keyterms"])
 	except SpeechServiceError as error:
 		voice_log.latency_seconds = flt(time.monotonic() - started, 3)
 		voice_log.error = cstr(error)
-		save_voice_log(voice_log, audio_bytes)
+		save_voice_log(voice_log, audio_bytes, "audio", "wav")
 		frappe.db.commit()
 		raise
 
@@ -75,8 +82,50 @@ def read_order(recorded_seconds: float | None = None, bill: str | None = None) -
 	voice_log.transcript = speech["transcript"]
 	voice_log.lines = frappe.as_json(lines)
 	add_ai_call(voice_log, ai_call)
-	save_voice_log(voice_log, audio_bytes)
+	save_voice_log(voice_log, audio_bytes, "audio", "wav")
 	return {"transcript": speech["transcript"], "voice_log": voice_log.name, "lines": lines}
+
+
+@frappe.whitelist(methods=["POST"])
+def read_list_photo(bill: str | None = None) -> dict:
+	pos_profile = get_voice_pos_profile()
+	models = get_photo_models()
+	shift = get_required_shift(pos_profile)
+	if bill:
+		bill = get_pos_quotation(bill, pos_profile, "write").name
+	photo = frappe.request.files.get("photo") if frappe.request else None
+	if not photo:
+		frappe.throw(_("Send the list as an image file named photo."), title=_("No photo"))
+	photo_bytes = photo.read()
+	validate_photo(photo_bytes, photo.mimetype)
+	catalog = get_voice_lexicon(get_price_list(pos_profile), pos_profile)
+
+	voice_log = new_voice_log(pos_profile, shift, bill)
+	voice_log.source = "Photo"
+	extension = PHOTO_TYPES[photo.mimetype]
+	started = time.monotonic()
+	try:
+		rows, photo_call = read_photo_rows(photo_bytes, photo.mimetype, models)
+	except frappe.ValidationError as error:
+		voice_log.latency_seconds = flt(time.monotonic() - started, 3)
+		voice_log.error = cstr(error)
+		save_voice_log(voice_log, photo_bytes, "photo", extension)
+		frappe.db.commit()
+		raise
+
+	transcript = "\n".join(format_row_text(row) for row in rows)
+	lines, ai_call = price_lines(
+		transcript, parse_photo_rows(rows, catalog), catalog, pos_profile, PHOTO_REASONS
+	)
+	voice_log.latency_seconds = flt(time.monotonic() - started, 3)
+	voice_log.photo_model = photo_call["model"]
+	voice_log.cost_inr = photo_call["cost_inr"]
+	voice_log.photo_call = frappe.as_json(photo_call)
+	voice_log.transcript = transcript
+	voice_log.lines = frappe.as_json(lines)
+	add_ai_call(voice_log, ai_call)
+	save_voice_log(voice_log, photo_bytes, "photo", extension)
+	return {"transcript": transcript, "voice_log": voice_log.name, "lines": lines}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -224,26 +273,46 @@ def get_voice_pos_profile():
 	return pos_profile
 
 
-def save_voice_log(voice_log, audio_bytes: bytes):
+def new_voice_log(pos_profile, shift, bill: str | None):
+	voice_log = frappe.new_doc(VOICE_LOG_DOCTYPE)
+	voice_log.user = frappe.session.user
+	voice_log.pos_profile = pos_profile.name
+	voice_log.pos_opening_entry = shift.name
+	voice_log.bill = bill or None
+	return voice_log
+
+
+def save_voice_log(voice_log, content: bytes, fieldname: str, extension: str):
 	voice_log.insert(ignore_permissions=True)
-	audio_file = frappe.new_doc("File")
-	audio_file.file_name = f"{voice_log.name}.wav"
-	audio_file.content = audio_bytes
-	audio_file.is_private = 1
-	audio_file.attached_to_doctype = VOICE_LOG_DOCTYPE
-	audio_file.attached_to_name = voice_log.name
-	audio_file.attached_to_field = "audio"
-	audio_file.insert(ignore_permissions=True)
-	voice_log.db_set("audio", audio_file.file_url)
+	attachment = frappe.new_doc("File")
+	attachment.file_name = f"{voice_log.name}.{extension}"
+	attachment.content = content
+	attachment.is_private = 1
+	attachment.attached_to_doctype = VOICE_LOG_DOCTYPE
+	attachment.attached_to_name = voice_log.name
+	attachment.attached_to_field = fieldname
+	attachment.insert(ignore_permissions=True)
+	voice_log.db_set(fieldname, attachment.file_url)
 
 
 def read_lines(transcript: str, catalog: dict, pos_profile) -> tuple[list[dict], dict | None]:
 	if not transcript:
 		return [], None
-	parsed = check_bill(parse_order(transcript, catalog["lexicon"], catalog["index"]), catalog["index"])
+	return price_lines(
+		transcript,
+		parse_order(transcript, catalog["lexicon"], catalog["index"])["lines"],
+		catalog,
+		pos_profile,
+	)
+
+
+def price_lines(
+	transcript: str, parsed_lines: list[dict], catalog: dict, pos_profile, reasons: dict = PICK_REASONS
+) -> tuple[list[dict], dict | None]:
+	checked = check_bill({"lines": parsed_lines}, catalog["index"])
 	parsed_lines, ai_call = resolve_unsure_lines(
 		transcript,
-		parsed["lines"],
+		checked["lines"],
 		catalog,
 		get_ai_models(),
 		cint(get_pos_settings().ai_send_full_catalogue),
@@ -260,7 +329,20 @@ def read_lines(transcript: str, catalog: dict, pos_profile) -> tuple[list[dict],
 	)
 	units_map = get_item_units_map(items, get_price_list(pos_profile)) if items else {}
 	allow_rate_change = cint(pos_profile.allow_rate_change)
-	return [format_line(line, units_map, catalog, allow_rate_change) for line in parsed_lines], ai_call
+	return [
+		format_line(line, units_map, catalog, allow_rate_change, reasons) for line in parsed_lines
+	], ai_call
+
+
+def get_photo_models() -> list[str]:
+	settings = get_pos_settings()
+	models = [model for model in (settings.photo_model, settings.photo_fallback_model) if model]
+	if not models:
+		frappe.throw(
+			_("Set a photo model in Commera POS Settings to read list photos."),
+			title=_("List photos not set up"),
+		)
+	return models
 
 
 def get_ai_models() -> list[str]:
@@ -280,10 +362,12 @@ def add_ai_call(voice_log, ai_call: dict | None):
 	voice_log.ai_call = frappe.as_json(ai_call)
 
 
-def format_line(line: dict, units_map: dict, catalog: dict, allow_rate_change: int) -> dict:
+def format_line(
+	line: dict, units_map: dict, catalog: dict, allow_rate_change: int, reason_texts: dict = PICK_REASONS
+) -> dict:
 	spoken_rate = flt(line["rate"]) if line.get("rate_spoken") else None
 	item_units = units_map.get(line["item_code"])
-	reasons = [PICK_REASONS[line["reason"]].format(heard=line["heard"])] if line.get("reason") else []
+	reasons = [reason_texts[line["reason"]].format(heard=line["heard"])] if line.get("reason") else []
 	if item_units:
 		item_code, uom, qty = line["item_code"], line["uom"], flt(line["qty"])
 		unit = next((unit for unit in item_units["uoms"] if unit["uom"] == uom), None)
