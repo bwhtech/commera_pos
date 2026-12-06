@@ -1,64 +1,75 @@
 <script setup>
-import { computed, ref } from 'vue'
-import { Button, FormControl } from 'frappe-ui'
+import { computed } from 'vue'
+import { Button } from 'frappe-ui'
 import { __ } from '@commera/admin'
-import { HIT_AREA, useControlSize } from '../shared/sizes'
+import { useKeypadKeys, useNumberEntry } from '../shared/keypad'
+import { HIT_AREA, KEYPAD_KEY, useControlSize } from '../shared/sizes'
+import Keypad from './Keypad.vue'
+import SummaryBox from './SummaryBox.vue'
 
 const props = defineProps({
 	line: { type: Object, required: true },
 	formatMoney: { type: Function, required: true },
+	active: { type: Boolean, default: true },
 })
 const emit = defineEmits(['apply'])
 const controlSize = useControlSize()
 
-const rate = ref(String(props.line.rate))
-const rateNumber = computed(() => Number(rate.value))
-const isValid = computed(() => rate.value !== '' && Number.isFinite(rateNumber.value) && rateNumber.value >= 0)
+const { value: entry, set: setEntry, press } = useNumberEntry(() => ({ maxDecimals: 2, maxIntegerDigits: 7 }))
+setEntry(String(props.line.rate))
+
+const currencySymbol = computed(() => props.formatMoney(0).replace(/[\d.,\s]/g, ''))
+const isValid = computed(() => entry.value !== '' && entry.value !== '.')
+const rateNumber = computed(() => Number(entry.value) || 0)
 
 function apply() {
 	if (!isValid.value) return
 	const isListPrice = Math.abs(rateNumber.value - props.line.price_list_rate) < 0.0001
 	emit('apply', isListPrice ? null : rateNumber.value)
 }
+
+useKeypadKeys(() => props.active, { press, enter: apply })
 </script>
 
 <template>
-	<form class="flex flex-col gap-4" @submit.prevent="apply">
-		<div class="flex items-baseline justify-between gap-3 text-base">
-			<span class="truncate text-ink-gray-9">{{ line.uom }}</span>
-			<span class="shrink-0 tabular-nums text-ink-gray-6">
-				{{ __('List price {0}', [formatMoney(line.price_list_rate)]) }}
+	<div class="flex flex-col gap-3">
+		<SummaryBox>
+			<template #label>
+				<span class="flex min-w-0 flex-col">
+					<span class="text-3xl font-semibold tabular-nums text-ink-gray-9">
+						<span class="text-lg font-normal text-ink-gray-5">{{ currencySymbol }}</span>
+						{{ entry || '0' }}
+					</span>
+					<span class="text-sm text-ink-gray-5 [overflow-wrap:anywhere]">
+						{{ __('per {0}', [line.uom]) }}
+					</span>
+				</span>
+			</template>
+			<span class="min-w-0 text-right text-base tabular-nums text-ink-gray-6 [overflow-wrap:anywhere]">
+				= {{ formatMoney(rateNumber * line.qty) }}
 			</span>
-		</div>
-		<FormControl
-			v-model="rate"
-			type="number"
-			:size="controlSize"
-			:label="__('Price per {0}', [line.uom])"
-			inputmode="decimal"
-			min="0"
-			step="0.01"
-			autofocus
-			:error="rate !== '' && !isValid ? __('Enter a price of 0 or more') : ''"
+		</SummaryBox>
+		<p class="text-sm text-ink-gray-5">
+			{{ __('List price {0}', [formatMoney(line.price_list_rate)]) }} / {{ line.uom }}
+		</p>
+		<Keypad allow-decimals @press="press" />
+		<Button
+			variant="solid"
+			size="lg"
+			class="w-full"
+			:class="KEYPAD_KEY"
+			:label="__('Apply')"
+			:disabled="!isValid"
+			@click="apply"
 		/>
-		<div class="flex gap-2">
-			<Button
-				class="flex-1"
-				:class="HIT_AREA"
-				variant="subtle"
-				:size="controlSize"
-				:label="__('Use list price')"
-				:disabled="line.override_rate == null"
-				@click="emit('apply', null)"
-			/>
-			<Button
-				variant="solid"
-				size="lg"
-				class="flex-1"
-				type="submit"
-				:label="__('Apply')"
-				:disabled="!isValid"
-			/>
-		</div>
-	</form>
+		<Button
+			class="w-full"
+			:class="HIT_AREA"
+			variant="subtle"
+			:size="controlSize"
+			:label="__('Use list price')"
+			:disabled="line.override_rate == null"
+			@click="emit('apply', null)"
+		/>
+	</div>
 </template>

@@ -85,6 +85,7 @@ const emit = defineEmits([
 			v-else-if="view.name === 'price' && viewLine"
 			:line="viewLine"
 			:format-money="formatMoney"
+			:active="active"
 			@apply="emit('apply-price', $event)"
 		/>
 		<UnitPicker
