@@ -23,7 +23,7 @@ export function formatQty(qty) {
 }
 
 export function roundQty(qty, mustBeWholeNumber) {
-	return mustBeWholeNumber ? Math.round(qty) : Math.round(qty * 1000) / 1000
+	return mustBeWholeNumber ? Math.round(qty) : Math.round(qty * 1e6) / 1e6
 }
 
 export function errorText(error) {

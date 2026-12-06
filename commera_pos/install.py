@@ -11,6 +11,8 @@ POS_MANAGER_ROLE = "POS Manager"
 COMMERA_USER_ROLE = "Commera User"
 POS_ORDER_TYPE = "POS"
 ORDER_TYPE_DOCTYPES = ("Quotation", "Sales Order")
+BILL_ITEM_DOCTYPES = ("Quotation Item", "Sales Order Item", "Sales Invoice Item")
+LOOSE_QTY_PRECISION = 6
 
 CASHIER_PERMISSIONS = {
 	"Item": ("read",),
@@ -40,6 +42,7 @@ MANAGER_CANCEL_DOCTYPES = (
 def after_install():
 	add_roles()
 	add_order_type_option()
+	add_loose_qty_precision()
 	add_quotation_pos_profile_field()
 	add_permissions(POS_CASHIER_ROLE, CASHIER_PERMISSIONS)
 	add_permissions(
@@ -78,6 +81,16 @@ def add_order_type_option():
 			"\n".join([*options, POS_ORDER_TYPE]),
 			"Text",
 			validate_fields_for_doctype=False,
+		)
+
+
+# Selling ₹100 of a loose item needs qty to 6 decimals, or the amount drifts (0.31 kg x 322.08 = 99.84).
+def add_loose_qty_precision():
+	for doctype in BILL_ITEM_DOCTYPES:
+		if cint(frappe.get_meta(doctype).get_field("qty").precision) >= LOOSE_QTY_PRECISION:
+			continue
+		make_property_setter(
+			doctype, "qty", "precision", str(LOOSE_QTY_PRECISION), "Select", validate_fields_for_doctype=False
 		)
 
 
