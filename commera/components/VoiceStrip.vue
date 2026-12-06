@@ -7,9 +7,9 @@ import { HIT_AREA, useControlSize } from '../shared/sizes'
 // A fade only on the side that has more chips, so a full row never looks cut off by accident.
 const EDGE_FADES = {
 	none: '',
-	end: '[mask-image:linear-gradient(to_right,black_80%,transparent)]',
-	start: '[mask-image:linear-gradient(to_left,black_80%,transparent)]',
-	both: '[mask-image:linear-gradient(to_right,transparent,black_15%,black_85%,transparent)]',
+	end: '[mask-image:linear-gradient(to_right,black_65%,transparent_95%)]',
+	start: '[mask-image:linear-gradient(to_left,black_75%,transparent)]',
+	both: '[mask-image:linear-gradient(to_right,transparent,black_20%,black_65%,transparent_95%)]',
 }
 
 const props = defineProps({
@@ -33,6 +33,13 @@ function measureEdges() {
 	if (!row) return
 	const scrolled = Math.abs(row.scrollLeft)
 	edges.value = { start: scrolled > 2, end: scrolled + row.clientWidth < row.scrollWidth - 2 }
+}
+
+function scrollChips() {
+	const row = chipRow.value
+	if (!row) return
+	const direction = getComputedStyle(row).direction === 'rtl' ? -1 : 1
+	row.scrollBy({ left: direction * row.clientWidth * 0.8, behavior: 'smooth' })
 }
 
 const resizeObserver = new ResizeObserver(measureEdges)
@@ -94,10 +101,10 @@ onBeforeUnmount(() => resizeObserver.disconnect())
 				/>
 			</div>
 			<!-- one scrolling row keeps the strip one chip tall however long the list; contain stops Android's back swipe -->
+			<div v-if="picks.length" class="relative -me-1 -ms-3">
 			<div
-				v-if="picks.length"
 				ref="chipRow"
-				class="-me-1 -ms-3 flex gap-1.5 overflow-x-auto overscroll-x-contain pb-1.5 pe-1 ps-3 [scrollbar-width:none]"
+				class="flex gap-1.5 overflow-x-auto overscroll-x-contain pb-1.5 pe-12 ps-3 [scrollbar-width:none]"
 				:class="edgeFade"
 				@scroll.passive="measureEdges"
 			>
@@ -124,6 +131,18 @@ onBeforeUnmount(() => resizeObserver.disconnect())
 						@click="emit('skip', pick)"
 					/>
 				</span>
+			</div>
+			<span v-if="edges.end" class="absolute inset-y-0 end-1.5 flex items-center pb-1.5">
+				<Button
+					variant="outline"
+					size="sm"
+					class="rounded-full shadow-md"
+					:class="HIT_AREA"
+					icon="lucide-chevron-right"
+					:aria-label="__('More names')"
+					@click="scrollChips"
+				/>
+			</span>
 			</div>
 			<button
 				v-if="picks.length && transcript"
