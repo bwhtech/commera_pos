@@ -95,6 +95,7 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 
 	async function addVoiceLines(lines) {
 		const unmatched = []
+		let arrivalOrder = 0
 		for (const line of lines) {
 			const product = line.item_code ? await catalog.findProduct(line.item_code) : null
 			if (!product) {
@@ -111,7 +112,7 @@ export function useCartActions({ views, catalog, isBusy, onAdded }) {
 				unmatched.push(line)
 				continue
 			}
-			markVoiceLine(key, line.resolved_by === 'ai')
+			markVoiceLine(key, line.resolved_by === 'ai', arrivalOrder++)
 			if (line.amber) flagForCheck(key, line.reasons?.[0] || __('Check this line'))
 			else if (line.uom && !unit) flagForCheck(key, __('Unit {0} not found', [line.uom]))
 			else if (qty !== spokenQty) flagForCheck(key, __('Quantity rounded to {0}', [qty]))

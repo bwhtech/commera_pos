@@ -56,6 +56,7 @@ function createBillStore() {
 	const roundsTotal = ref(true)
 	const checkReasons = reactive({})
 	const voiceLines = reactive({})
+	const voiceArrivals = reactive({})
 	const saveRequest = useMethodAction(`${BILL_API}save_bill`, { quiet: true })
 	const getRequest = useMethodRead(`${BILL_API}get_bill`, { immediate: false })
 	let revision = 0
@@ -94,8 +95,15 @@ function createBillStore() {
 		checkReasons[key] = reason
 	}
 
-	function markVoiceLine(key, pickedByAi = false) {
+	function markVoiceLine(key, pickedByAi = false, arrivalOrder = 0) {
 		voiceLines[key] = pickedByAi ? 'ai' : 'voice'
+		voiceArrivals[key] = arrivalOrder
+	}
+
+	function takeVoiceArrival(key) {
+		const arrivalOrder = voiceArrivals[key]
+		delete voiceArrivals[key]
+		return arrivalOrder
 	}
 
 	function clearCheck(key) {
@@ -105,6 +113,7 @@ function createBillStore() {
 	function clearLineMarks() {
 		for (const key of Object.keys(checkReasons)) delete checkReasons[key]
 		for (const key of Object.keys(voiceLines)) delete voiceLines[key]
+		for (const key of Object.keys(voiceArrivals)) delete voiceArrivals[key]
 	}
 
 	function addProduct(product, uom, qty = 1) {
@@ -359,7 +368,9 @@ function createBillStore() {
 		roundsTotal,
 		checkReasons,
 		voiceLines,
+		voiceArrivals,
 		markVoiceLine,
+		takeVoiceArrival,
 		rounding,
 		lineCount,
 		localSubtotal,

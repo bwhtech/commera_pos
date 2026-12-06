@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Button } from 'frappe-ui'
 import { __ } from '@commera/admin'
 import { useBill } from '../shared/bill'
@@ -16,11 +16,39 @@ const props = defineProps({
 })
 const emit = defineEmits(['open', 'step', 'menu', 'remove'])
 
-const { voiceLines } = useBill()
+const { voiceLines, voiceArrivals, takeVoiceArrival } = useBill()
 const phone = usePhone()
 const controlSize = useControlSize()
 const content = ref(null)
 const swipe = useSwipeReveal(content, { onCommit: () => emit('remove', props.line) })
+
+const item = ref(null)
+const sweep = ref(null)
+const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
+
+// Plays once when a voice order lands: the lines arrive 60 ms apart with one soft sweep, never again.
+watch(
+	() => voiceArrivals[props.line.key],
+	(arrivalOrder) => {
+		if (arrivalOrder == null || !item.value) return
+		takeVoiceArrival(props.line.key)
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+		const delay = arrivalOrder * 60
+		item.value.animate(
+			[
+				{ opacity: 0, transform: 'translateY(6px)' },
+				{ opacity: 1, transform: 'none' },
+			],
+			{ duration: 320, delay, easing: EASE_OUT, fill: 'backwards' },
+		)
+		sweep.value?.animate([{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }], {
+			duration: 900,
+			delay: delay + 200,
+			easing: EASE_OUT,
+		})
+	},
+	{ immediate: true, flush: 'post' },
+)
 
 const isOverride = computed(() => props.line.override_rate != null)
 const removesOnMinus = computed(() => props.line.qty <= 1)
@@ -28,6 +56,7 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 
 <template>
 	<li
+		ref="item"
 		class="relative shrink-0 touch-pan-y overflow-hidden rounded-6"
 		data-cart-line
 		@contextmenu="emit('menu', line)"
@@ -51,6 +80,11 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 			:class="flashed ? 'bg-surface-gray-3' : checkReason ? 'bg-surface-amber-1' : 'bg-surface-gray-1'"
 			v-bind="swipe.handlers"
 		>
+			<span
+				ref="sweep"
+				class="pointer-events-none absolute inset-0 -translate-x-full rounded-6 bg-[linear-gradient(100deg,transparent_30%,var(--surface-violet-3)_50%,transparent_70%)] opacity-70"
+				aria-hidden="true"
+			/>
 			<button
 				type="button"
 				class="flex min-w-0 items-start gap-3 rounded-4 pt-0.5 text-left touch-manipulation select-none [-webkit-tap-highlight-color:transparent] active:bg-surface-gray-2"
@@ -67,20 +101,6 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 						<span class="min-w-0 text-base font-medium leading-snug text-ink-gray-9 [overflow-wrap:anywhere]">
 							{{ line.item_name }}
 						</span>
-						<span
-							v-if="voiceLines[line.key] === 'ai'"
-							class="lucide-sparkle size-3.5 shrink-0 text-ink-violet-6"
-							role="img"
-							:aria-label="__('Picked by AI')"
-							:title="__('Picked by AI')"
-						/>
-						<span
-							v-else-if="voiceLines[line.key]"
-							class="lucide-mic size-3.5 shrink-0 text-ink-gray-5"
-							role="img"
-							:aria-label="__('Added by voice')"
-							:title="__('Added by voice')"
-						/>
 					</span>
 					<span v-if="checkReason && !phone" class="flex min-w-0 items-start gap-1 text-sm text-ink-amber-7">
 						<span class="lucide-triangle-alert mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
@@ -104,6 +124,16 @@ const removesOnMinus = computed(() => props.line.qty <= 1)
 					</span>
 					<span v-if="isOverride" class="shrink-0 text-ink-amber-7" :title="__('Price changed')">
 						<span class="lucide-pencil size-3" aria-hidden="true" />
+					</span>
+					<span v-if="voiceLines[line.key] === 'ai'" class="flex shrink-0 items-center gap-1 text-ink-violet-6">
+						<span class="text-ink-gray-4" aria-hidden="true">·</span>
+						<span class="lucide-sparkle size-3" aria-hidden="true" />
+						{{ __('AI pick') }}
+					</span>
+					<span v-else-if="voiceLines[line.key]" class="flex shrink-0 items-center gap-1">
+						<span class="text-ink-gray-4" aria-hidden="true">·</span>
+						<span class="lucide-mic size-3" aria-hidden="true" />
+						{{ __('Voice') }}
 					</span>
 				</button>
 
